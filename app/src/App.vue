@@ -1,0 +1,50 @@
+<script>
+import { isLogin } from '@/utils/auth';
+import { connectNotify } from '@/utils/socket';
+import { startCapture, isRunning } from '@/services/capture';
+import { initLocalDb, syncOutbox } from '@/services/localdb';
+
+export default {
+  onLaunch() {
+    initLocalDb();
+    if (isLogin()) {
+      connectNotify();
+      // 仅在用户此前开启过抓取时自动恢复监听，默认不读取任何应用
+      if (isRunning()) startCapture();
+    }
+  },
+  onShow() {
+    if (!isLogin()) return;
+    connectNotify();
+    // 联网后自动补传离线创建的待办
+    syncOutbox().then((res) => {
+      if (res.synced > 0) {
+        uni.showToast({
+          title: `已同步 ${res.synced} 条离线待办`,
+          icon: 'none'
+        });
+      }
+    });
+  },
+  onHide() {
+    // 保留连接，后台仍可接收授权/提醒消息
+  }
+};
+</script>
+
+<style>
+@import './styles/theme.css';
+
+view,
+text,
+input,
+textarea,
+button {
+  box-sizing: border-box;
+}
+
+/* 适配全面屏底部安全区 */
+.safe-bottom {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+</style>

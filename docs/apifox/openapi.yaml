@@ -1,0 +1,5564 @@
+openapi: 3.0.3
+info:
+  title: AI 智能行程协同 API
+  version: 1.0.0
+  description: |-
+    AI 智能行程协同（Android APP + Web 管理后台）后端接口。
+
+    **鉴权**：登录后在请求头携带 `satoken: {token}`。
+
+    **统一响应**：HTTP 状态码通常为 200，业务结果由 `code` 表示：200 成功、400 参数/业务错误、401 未登录、403 无权限、500 服务异常。
+
+    **边界**：通知抓取、链接复制均在 APP 端完成；Web 后台仅只读展示与少量配置写入。
+  contact:
+    name: Smart-Scheduling Team
+servers:
+  - url: http://localhost:8080
+    description: 本地开发环境
+  - url: http://127.0.0.1:8080
+    description: 本地（IP）
+tags:
+  - name: 认证
+  - name: 用户
+  - name: 待办
+  - name: 行程
+  - name: AI
+  - name: 好友
+  - name: 授权
+  - name: 分享
+  - name: 通知抓取
+  - name: 地图
+  - name: 管理后台
+  - name: 健康检查
+security:
+  - SaToken: []
+paths:
+  /api/auth/send-code:
+    post:
+      tags:
+        - 认证
+      summary: 发送登录验证码
+      operationId: 发送登录验证码
+      responses:
+        '200':
+          description: 验证码发送结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          sent:
+                            type: boolean
+                            example: true
+                          devCode:
+                            type: string
+                            description: 演示模式直接返回验证码，生产环境不返回
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendCodeRequest'
+      security: []
+  /api/auth/login:
+    post:
+      tags:
+        - 认证
+      summary: 手机验证码登录（未注册自动创建账号）
+      operationId: 手机验证码登录（未注册自动创建账号）
+      responses:
+        '200':
+          description: 登录成功返回 token 与用户信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LoginVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      security: []
+  /api/health:
+    get:
+      tags:
+        - 健康检查
+      summary: 服务健康检查
+      operationId: 服务健康检查
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: UP
+                          time:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      security: []
+  /api/user/me:
+    get:
+      tags:
+        - 用户
+      summary: 获取当前用户信息
+      operationId: 获取当前用户信息
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+    put:
+      tags:
+        - 用户
+      summary: 更新当前用户信息
+      operationId: 更新当前用户信息
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+  /api/user/logout:
+    post:
+      tags:
+        - 用户
+      summary: 退出登录
+      operationId: 退出登录
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/todo:
+    post:
+      tags:
+        - 待办
+      summary: 新建待办（自动去重合并）
+      operationId: 新建待办（自动去重合并）
+      responses:
+        '200':
+          description: 返回新建或合并后的待办
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: 相同标题+时间+地点会合并为一条
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoCreateRequest'
+    get:
+      tags:
+        - 待办
+      summary: 分页查询待办
+      operationId: 分页查询待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PageResultTodo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: current
+          in: query
+          required: false
+          description: 页码
+          schema:
+            type: integer
+            default: 1
+        - name: size
+          in: query
+          required: false
+          description: 每页条数
+          schema:
+            type: integer
+            default: 10
+        - name: status
+          in: query
+          required: false
+          description: 状态：0 待办，1 完成，2 延期，3 放弃，-1 全部
+          schema:
+            type: integer
+        - name: tag
+          in: query
+          required: false
+          description: 标签：学习/生活/工作/出行
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          description: 标题关键字
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          required: false
+          description: 开始日期
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+        - name: endDate
+          in: query
+          required: false
+          description: 结束日期
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+  /api/todo/tags:
+    get:
+      tags:
+        - 待办
+      summary: 标签字典
+      operationId: 标签字典
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/todo/{id}:
+    get:
+      tags:
+        - 待办
+      summary: 待办详情
+      operationId: 待办详情
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+    put:
+      tags:
+        - 待办
+      summary: 更新待办
+      operationId: 更新待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoUpdateRequest'
+    delete:
+      tags:
+        - 待办
+      summary: 删除待办
+      operationId: 删除待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+  /api/todo/{id}/complete:
+    post:
+      tags:
+        - 待办
+      summary: 标记待办完成
+      operationId: 标记待办完成
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+  /api/todo/{id}/postpone:
+    post:
+      tags:
+        - 待办
+      summary: 延期待办
+      operationId: 延期待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+        - name: minutes
+          in: query
+          required: false
+          description: 延期分钟数
+          schema:
+            type: integer
+            default: 30
+  /api/todo/{id}/abandon:
+    post:
+      tags:
+        - 待办
+      summary: 放弃待办
+      operationId: 放弃待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 待办 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule:
+    post:
+      tags:
+        - 行程
+      summary: 新建行程
+      operationId: 新建行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleCreateRequest'
+    get:
+      tags:
+        - 行程
+      summary: 按日期查询行程
+      operationId: 按日期查询行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          description: 开始日期，默认今天
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+        - name: endDate
+          in: query
+          required: false
+          description: 结束日期，默认与开始日期相同
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+  /api/schedule/{id}:
+    get:
+      tags:
+        - 行程
+      summary: 行程详情
+      operationId: 行程详情
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+    put:
+      tags:
+        - 行程
+      summary: 更新行程
+      operationId: 更新行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleCreateRequest'
+    delete:
+      tags:
+        - 行程
+      summary: 删除行程
+      operationId: 删除行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule/{id}/complete:
+    post:
+      tags:
+        - 行程
+      summary: 完成行程
+      operationId: 完成行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule/{id}/cancel:
+    post:
+      tags:
+        - 行程
+      summary: 取消行程
+      operationId: 取消行程
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule/plan:
+    post:
+      tags:
+        - 行程
+      summary: AI 生成排程建议（不落库）
+      operationId: AI_生成排程建议（不落库）
+      responses:
+        '200':
+          description: 建议列表，需用户确认后写入
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PlanItemVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+  /api/schedule/confirm:
+    post:
+      tags:
+        - 行程
+      summary: 确认排程建议并批量写入
+      operationId: 确认排程建议并批量写入
+      responses:
+        '200':
+          description: 写入后的行程列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/PlanItemVO'
+  /api/schedule/{id}/conflicts:
+    get:
+      tags:
+        - 行程
+      summary: 冲突改期方案（提前/延后/次日）
+      operationId: 冲突改期方案（提前/延后/次日）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ConflictSolutionVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule/commute:
+    get:
+      tags:
+        - 行程
+      summary: 通勤时长预估（高德，未配置 Key 时按直线距离）
+      operationId: 通勤时长预估（高德，未配置_Key_时按直线距离）
+      responses:
+        '200':
+          description: 预估通勤分钟数
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: integer
+                        example: 35
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: fromLng
+          in: query
+          required: true
+          description: 出发地经度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+        - name: fromLat
+          in: query
+          required: true
+          description: 出发地纬度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+        - name: toLng
+          in: query
+          required: true
+          description: 目的地经度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+        - name: toLat
+          in: query
+          required: true
+          description: 目的地纬度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+  /api/schedule/{id}/commute:
+    get:
+      tags:
+        - 行程
+      summary: 前置提醒建议：按通勤时长提前提醒
+      operationId: 前置提醒建议：按通勤时长提前提醒
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          commuteMinutes:
+                            type: integer
+                          suggestOffsetMinutes:
+                            type: integer
+                          remindTime:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+                            nullable: true
+                          fallback:
+                            type: boolean
+                            description: true 表示未配置高德 Key，按直线距离估算
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+        - name: fromLng
+          in: query
+          required: true
+          description: 当前位置经度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+        - name: fromLat
+          in: query
+          required: true
+          description: 当前位置纬度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+  /api/schedule/{id}/replan:
+    post:
+      tags:
+        - 行程
+      summary: 超时/异常后的 AI 重排建议（不落库）
+      operationId: 超时/异常后的_AI_重排建议（不落库）
+      responses:
+        '200':
+          description: 无可用时段时 data 为 null
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          scheduleId:
+                            type: integer
+                            format: int64
+                          title:
+                            type: string
+                          originalStart:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+                          originalEnd:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+                          proposedStart:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+                          proposedEnd:
+                            type: string
+                            format: date-time
+                            example: '2026-12-06T15:00:00'
+                          reason:
+                            type: string
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+  /api/schedule/{id}/apply-replan:
+    post:
+      tags:
+        - 行程
+      summary: 用户确认应用重排时间
+      operationId: 用户确认应用重排时间
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 行程 ID
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplanApplyRequest'
+  /api/ai/parse:
+    post:
+      tags:
+        - AI
+      summary: 解析通知/自然语言文本（不落库）
+      operationId: 解析通知/自然语言文本（不落库）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ParsedTodo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParseTextRequest'
+  /api/ai/todo:
+    post:
+      tags:
+        - AI
+      summary: 解析并直接创建待办
+      operationId: 解析并直接创建待办
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Todo'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParseTextRequest'
+  /api/friend/request:
+    post:
+      tags:
+        - 好友
+      summary: 发起好友申请
+      operationId: 发起好友申请
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Friendship'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: friendId
+          in: query
+          required: true
+          description: 对方用户 ID
+          schema:
+            type: integer
+            format: int64
+  /api/friend/{id}/accept:
+    post:
+      tags:
+        - 好友
+      summary: 同意好友申请
+      operationId: 同意好友申请
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Friendship'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 好友关系 ID
+          schema:
+            type: integer
+            format: int64
+  /api/friend/{id}/reject:
+    post:
+      tags:
+        - 好友
+      summary: 拒绝好友申请
+      operationId: 拒绝好友申请
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Friendship'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 好友关系 ID
+          schema:
+            type: integer
+            format: int64
+  /api/friend/{id}:
+    delete:
+      tags:
+        - 好友
+      summary: 删除好友关系
+      operationId: 删除好友关系
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 好友关系 ID
+          schema:
+            type: integer
+            format: int64
+  /api/friend/list:
+    get:
+      tags:
+        - 好友
+      summary: 好友列表
+      operationId: 好友列表
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FriendVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/friend/pending:
+    get:
+      tags:
+        - 好友
+      summary: 收到的好友申请
+      operationId: 收到的好友申请
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FriendVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/grant:
+    post:
+      tags:
+        - 授权
+      summary: 发起/更新授权（两级授权 + 临时共享）
+      operationId: 发起/更新授权（两级授权_+_临时共享）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/GrantRecord'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantRequest'
+  /api/grant/{id}:
+    delete:
+      tags:
+        - 授权
+      summary: 撤回授权
+      operationId: 撤回授权
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 授权记录 ID
+          schema:
+            type: integer
+            format: int64
+  /api/grant/outgoing:
+    get:
+      tags:
+        - 授权
+      summary: 我发出的授权
+      operationId: 我发出的授权
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GrantRecord'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/grant/incoming:
+    get:
+      tags:
+        - 授权
+      summary: 我收到的授权
+      operationId: 我收到的授权
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GrantRecord'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/grant/busy/{userId}:
+    get:
+      tags:
+        - 授权
+      summary: 好友忙闲视图（授权1即可）
+      operationId: 好友忙闲视图（授权1即可）
+      responses:
+        '200':
+          description: 授权1 时 title/location/remark 为空且 masked=true
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/BusySlotVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 好友用户 ID
+          schema:
+            type: integer
+            format: int64
+        - name: date
+          in: query
+          required: true
+          description: 日期
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+  /api/grant/schedules/{userId}:
+    get:
+      tags:
+        - 授权
+      summary: 好友完整行程（需授权2）
+      operationId: 好友完整行程（需授权2）
+      responses:
+        '200':
+          description: 备注需二次授权，否则为空
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SharedScheduleVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 好友用户 ID
+          schema:
+            type: integer
+            format: int64
+        - name: date
+          in: query
+          required: true
+          description: 日期
+          schema:
+            type: string
+            format: date
+            example: '2026-12-06'
+  /api/share:
+    post:
+      tags:
+        - 分享
+      summary: 生成行程分享链接（APP 端发起）
+      operationId: 生成行程分享链接（APP_端发起）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ShareLinkVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareCreateRequest'
+  /api/share/{code}:
+    get:
+      tags:
+        - 分享
+      summary: 解析分享内容（受两级授权约束）
+      operationId: 解析分享内容（受两级授权约束）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SharedScheduleVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: 分享码或完整链接
+          schema:
+            type: string
+            example: smartschedule://share/ZM6GPQ8A
+  /api/share/copy:
+    post:
+      tags:
+        - 分享
+      summary: 单向复制为本人独立行程
+      operationId: 单向复制为本人独立行程
+      responses:
+        '200':
+          description: 复制后的独立行程，无任何同步关系
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyShareRequest'
+  /api/notification/read:
+    post:
+      tags:
+        - 通知抓取
+      summary: 上报跨应用通知读取（仅留痕，不上传全文）
+      operationId: 上报跨应用通知读取（仅留痕，不上传全文）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AccessLog'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationLogRequest'
+  /api/notification/records:
+    get:
+      tags:
+        - 通知抓取
+      summary: 本人抓取记录自查
+      operationId: 本人抓取记录自查
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AccessLog'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: 条数，最大 100
+          schema:
+            type: integer
+            default: 30
+    delete:
+      tags:
+        - 通知抓取
+      summary: 一键清空历史抓取记录
+      operationId: 一键清空历史抓取记录
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          removed:
+                            type: integer
+                            example: 12
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/map/geocode:
+    get:
+      tags:
+        - 地图
+      summary: 地址转经纬度（未配置 AMAP_KEY 时 data=null）
+      operationId: 地址转经纬度（未配置_AMAP_KEY_时_data=null）
+      responses:
+        '200':
+          description: data 为 null 时客户端应允许手动填写经纬度
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        nullable: true
+                        properties:
+                          longitude:
+                            type: number
+                            format: double
+                            example: 118.09
+                          latitude:
+                            type: number
+                            format: double
+                            example: 118.09
+                          formattedAddress:
+                            type: string
+                          level:
+                            type: string
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: address
+          in: query
+          required: true
+          description: 地点名称
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          description: 城市（可选）
+          schema:
+            type: string
+  /api/map/regeo:
+    get:
+      tags:
+        - 地图
+      summary: 经纬度转地址（未配置 Key 时 data=null）
+      operationId: 经纬度转地址（未配置_Key_时_data=null）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: string
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: lng
+          in: query
+          required: true
+          description: 经度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+        - name: lat
+          in: query
+          required: true
+          description: 纬度
+          schema:
+            type: number
+            format: double
+            example: 118.09
+  /api/admin/stats:
+    get:
+      tags:
+        - 管理后台
+      summary: 数据看板统计（管理员）
+      operationId: 数据看板统计（管理员）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StatsVO'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/admin/users:
+    get:
+      tags:
+        - 管理后台
+      summary: 用户列表（管理员）
+      operationId: 用户列表（管理员）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PageResultUser'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: 手机号/昵称关键字
+          schema:
+            type: string
+        - name: current
+          in: query
+          required: false
+          description: 页码
+          schema:
+            type: integer
+            default: 1
+        - name: size
+          in: query
+          required: false
+          description: 每页条数
+          schema:
+            type: integer
+            default: 10
+  /api/admin/logs:
+    get:
+      tags:
+        - 管理后台
+      summary: 访问日志审计（管理员）
+      operationId: 访问日志审计（管理员）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PageResultAccessLog'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: current
+          in: query
+          required: false
+          description: 页码
+          schema:
+            type: integer
+            default: 1
+        - name: size
+          in: query
+          required: false
+          description: 每页条数
+          schema:
+            type: integer
+            default: 10
+  /api/admin/configs:
+    get:
+      tags:
+        - 管理后台
+      summary: 运营配置列表（管理员）
+      operationId: 运营配置列表（管理员）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SysConfig'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/admin/configs/{key}:
+    put:
+      tags:
+        - 管理后台
+      summary: 更新运营配置（管理员）
+      operationId: 更新运营配置（管理员）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SysConfig'
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: 配置键
+          schema:
+            type: string
+            example: notice.content
+        - name: value
+          in: query
+          required: true
+          description: 配置值
+          schema:
+            type: string
+components:
+  securitySchemes:
+    SaToken:
+      type: apiKey
+      in: header
+      name: satoken
+      description: 登录接口返回的 token
+  schemas:
+    ResultBase:
+      type: object
+      description: 统一响应外壳。业务错误同样返回 HTTP 200，需判断 code。
+      properties:
+        code:
+          type: integer
+          example: 200
+          description: 200 成功；400 参数/业务错误；401 未登录；403 无权限；500 服务异常
+        message:
+          type: string
+          example: success
+        timestamp:
+          type: integer
+          format: int64
+          example: 1796457967801
+      required:
+        - code
+        - message
+        - timestamp
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        phone:
+          type: string
+          example: '13900000001'
+        nickname:
+          type: string
+          example: 用户0001
+        avatar:
+          type: string
+          nullable: true
+        role:
+          type: integer
+          description: 0 普通用户，1 管理员
+          example: 0
+        status:
+          type: integer
+          description: 1 正常，0 禁用
+          example: 1
+        pushCid:
+          type: string
+          nullable: true
+          description: UniPush 客户端标识
+        quietStart:
+          type: string
+          example: '23:00:00'
+          nullable: true
+          description: 免打扰开始
+        quietEnd:
+          type: string
+          example: '23:00:00'
+          nullable: true
+          description: 免打扰结束
+        lastLoginTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deleted:
+          type: integer
+          example: 0
+    Todo:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        title:
+          type: string
+          example: 大创项目讨论
+        description:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+          example: 图书馆三楼
+        longitude:
+          type: number
+          format: double
+          example: 118.09
+          nullable: true
+        latitude:
+          type: number
+          format: double
+          example: 118.09
+          nullable: true
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        tag:
+          type: string
+          enum:
+            - 学习
+            - 生活
+            - 工作
+            - 出行
+          nullable: true
+        priority:
+          type: integer
+          description: 1 低，2 中，3 高
+          example: 3
+        status:
+          type: integer
+          description: 0 待办，1 完成，2 延期，3 放弃
+          example: 0
+        confidence:
+          type: integer
+          description: 1 高置信，2 低置信
+          example: 1
+        source:
+          type: integer
+          description: 1 通知抓取，2 手动，3 语音/自然语言，4 链接复制
+          example: 1
+        hashFingerprint:
+          type: string
+          nullable: true
+          description: 去重指纹（标题+时间+地点 MD5）
+        rrule:
+          type: string
+          nullable: true
+          example: FREQ=WEEKLY;BYDAY=WE
+        parentId:
+          type: integer
+          format: int64
+          nullable: true
+        completedTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deleted:
+          type: integer
+          example: 0
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        title:
+          type: string
+          example: 项目评审会
+        location:
+          type: string
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          example: 118.09
+          nullable: true
+        latitude:
+          type: number
+          format: double
+          example: 118.09
+          nullable: true
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        hardConstraint:
+          type: integer
+          description: 1 硬约束锁定，0 软约束
+          example: 1
+        status:
+          type: integer
+          description: 0 待开始，1 进行中，2 已完成，3 已取消
+          example: 0
+        sourceTodoId:
+          type: integer
+          format: int64
+          nullable: true
+        source:
+          type: integer
+          description: 1 AI 排程，2 手动，3 链接复制，4 系统日历
+          example: 2
+        remark:
+          type: string
+          nullable: true
+          description: 敏感备注云端留空
+        remarkLocalOnly:
+          type: integer
+          description: 1 表示备注仅存本机
+          example: 0
+        remindOffsetMinutes:
+          type: integer
+          example: 15
+        remindTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        reminded:
+          type: integer
+          example: 0
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deleted:
+          type: integer
+          example: 0
+    PageResultTodo:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        current:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+    PageResultUser:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        current:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PageResultAccessLog:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        current:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessLog'
+    AccessLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+          description: 被访问者
+        visitorId:
+          type: integer
+          format: int64
+          nullable: true
+          description: 访问者
+        action:
+          type: string
+          enum:
+            - read_busy
+            - read_detail
+            - read_remark
+            - copy_schedule
+            - notification_read
+        targetType:
+          type: string
+          nullable: true
+        targetId:
+          type: integer
+          format: int64
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        ip:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+    Friendship:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        friendId:
+          type: integer
+          format: int64
+        status:
+          type: integer
+          description: 0 待确认，1 已同意，2 已拒绝
+          example: 0
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deleted:
+          type: integer
+    FriendVO:
+      type: object
+      properties:
+        friendshipId:
+          type: integer
+          format: int64
+        friendId:
+          type: integer
+          format: int64
+        nickname:
+          type: string
+        phone:
+          type: string
+          description: 脱敏手机号
+          example: 139****0001
+        avatar:
+          type: string
+          nullable: true
+        status:
+          type: integer
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+    GrantRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        grantorId:
+          type: integer
+          format: int64
+        granteeId:
+          type: integer
+          format: int64
+        level:
+          type: integer
+          description: 1 忙闲掩码，2 完整行程
+          example: 1
+        allowRemark:
+          type: integer
+          description: 1 允许查看敏感备注
+          example: 0
+        expireTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+          description: 空表示长期有效
+        status:
+          type: integer
+          description: 0 生效，1 已撤回，2 已过期
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deleted:
+          type: integer
+    BusySlotVO:
+      type: object
+      properties:
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        busy:
+          type: boolean
+        title:
+          type: string
+          nullable: true
+          description: 仅授权2返回
+        location:
+          type: string
+          nullable: true
+          description: 仅授权2返回
+        remark:
+          type: string
+          nullable: true
+          description: 需二次授权
+        masked:
+          type: boolean
+          description: true 表示内容被掩码
+    SharedScheduleVO:
+      type: object
+      properties:
+        scheduleId:
+          type: integer
+          format: int64
+        title:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        remark:
+          type: string
+          nullable: true
+        level:
+          type: integer
+        masked:
+          type: boolean
+    ShareLinkVO:
+      type: object
+      properties:
+        shareCode:
+          type: string
+          example: ZM6GPQ8A
+        link:
+          type: string
+          example: smartschedule://share/ZM6GPQ8A
+        level:
+          type: integer
+        allowRemark:
+          type: integer
+        expireTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+    PlanItemVO:
+      type: object
+      properties:
+        todoId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        location:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        priority:
+          type: integer
+        reason:
+          type: string
+          example: 高优先级优先安排
+    ConflictSolutionVO:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - shift_earlier
+            - shift_later
+            - next_day
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        description:
+          type: string
+    ParsedTodo:
+      type: object
+      properties:
+        title:
+          type: string
+          example: 讨论大创项目
+        description:
+          type: string
+        location:
+          type: string
+          nullable: true
+          example: 图书馆三楼
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        tag:
+          type: string
+          enum:
+            - 学习
+            - 生活
+            - 工作
+            - 出行
+        eventType:
+          type: string
+          example: 课程
+        confidence:
+          type: integer
+          description: 1 高置信，2 低置信
+        score:
+          type: number
+          format: double
+          example: 0.85
+    LoginVO:
+      type: object
+      properties:
+        token:
+          type: string
+        tokenName:
+          type: string
+          example: satoken
+        user:
+          $ref: '#/components/schemas/User'
+    SysConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        configKey:
+          type: string
+        configValue:
+          type: string
+          nullable: true
+        remark:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+        updateTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+          nullable: true
+    StatsVO:
+      type: object
+      properties:
+        userCount:
+          type: integer
+          format: int64
+        todoCount:
+          type: integer
+          format: int64
+        scheduleCount:
+          type: integer
+          format: int64
+        aiSuccessRate:
+          type: number
+          format: double
+          example: 92.3
+        activeUserCount:
+          type: integer
+          format: int64
+        accessLogCount:
+          type: integer
+          format: int64
+    SendCodeRequest:
+      type: object
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          pattern: ^1[3-9]\d{9}$
+          example: '13900000001'
+    LoginRequest:
+      type: object
+      required:
+        - phone
+        - code
+      properties:
+        phone:
+          type: string
+          example: '13900000001'
+        code:
+          type: string
+          example: '123456'
+    TodoCreateRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          example: 大创项目讨论
+        description:
+          type: string
+        location:
+          type: string
+          example: 图书馆三楼
+        longitude:
+          type: number
+          format: double
+          example: 118.09
+        latitude:
+          type: number
+          format: double
+          example: 118.09
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        tag:
+          type: string
+          enum:
+            - 学习
+            - 生活
+            - 工作
+            - 出行
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 3
+          default: 2
+        confidence:
+          type: integer
+          enum:
+            - 1
+            - 2
+          default: 1
+        source:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 3
+            - 4
+          default: 2
+        rrule:
+          type: string
+          example: FREQ=WEEKLY;BYDAY=WE
+    TodoUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        longitude:
+          type: number
+          format: double
+          example: 118.09
+        latitude:
+          type: number
+          format: double
+          example: 118.09
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        tag:
+          type: string
+        priority:
+          type: integer
+        status:
+          type: integer
+        rrule:
+          type: string
+    ScheduleCreateRequest:
+      type: object
+      required:
+        - title
+        - startTime
+        - endTime
+      properties:
+        title:
+          type: string
+          example: 项目评审会
+        location:
+          type: string
+        longitude:
+          type: number
+          format: double
+          example: 118.09
+        latitude:
+          type: number
+          format: double
+          example: 118.09
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        hardConstraint:
+          type: integer
+          enum:
+            - 0
+            - 1
+          default: 0
+        remark:
+          type: string
+        remarkLocalOnly:
+          type: integer
+          enum:
+            - 0
+            - 1
+          default: 0
+        remindOffsetMinutes:
+          type: integer
+          default: 15
+        source:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 3
+            - 4
+          default: 2
+    ReplanApplyRequest:
+      type: object
+      required:
+        - startTime
+        - endTime
+      properties:
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+        endTime:
+          type: string
+          format: date-time
+          example: '2026-12-06T15:00:00'
+    PlanRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-12-06'
+          description: 为空则按今天
+    ParseTextRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          example: 明天下午三点图书馆三楼讨论大创项目，请携带电脑
+    GrantRequest:
+      type: object
+      required:
+        - granteeId
+        - level
+      properties:
+        granteeId:
+          type: integer
+          format: int64
+        level:
+          type: integer
+          enum:
+            - 1
+            - 2
+        allowRemark:
+          type: integer
+          enum:
+            - 0
+            - 1
+          default: 0
+        durationHours:
+          type: integer
+          nullable: true
+          description: 空或 0 表示长期
+          example: 24
+    ShareCreateRequest:
+      type: object
+      required:
+        - scheduleId
+        - level
+      properties:
+        scheduleId:
+          type: integer
+          format: int64
+        level:
+          type: integer
+          enum:
+            - 1
+            - 2
+        allowRemark:
+          type: integer
+          enum:
+            - 0
+            - 1
+          default: 0
+        expireHours:
+          type: integer
+          nullable: true
+          example: 24
+    CopyShareRequest:
+      type: object
+      required:
+        - shareCode
+      properties:
+        shareCode:
+          type: string
+          example: ZM6GPQ8A
+    NotificationLogRequest:
+      type: object
+      required:
+        - packageName
+      properties:
+        packageName:
+          type: string
+          example: com.tencent.mm
+        appName:
+          type: string
+          example: 微信
+        title:
+          type: string
+          example: 课程通知
+        snippet:
+          type: string
+          description: 正文摘要，客户端截断至 60 字
+          example: 明天下午三点图书馆三楼讨论
+    UserUpdateRequest:
+      type: object
+      properties:
+        nickname:
+          type: string
+        avatar:
+          type: string
+        quietStart:
+          type: string
+          example: '23:00:00'
+        quietEnd:
+          type: string
+          example: '23:00:00'
+        pushCid:
+          type: string
+          description: UniPush 客户端标识

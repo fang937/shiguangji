@@ -1,0 +1,275 @@
+/**
+ * 全局视觉规范（参考飞书移动端的克制、留白与信息层级）
+ * - 主色 #f2664c，页面底色 #f7f3ee，正文 #2b2622
+ * - 卡片白底 + 1rpx 分隔线，不用重阴影
+ * - 字号：标题 34/32rpx，正文 30rpx，辅助 26/24rpx
+ * 本文件由 App.vue 全局引入，页面只保留自身布局样式。
+ */
+
+page {
+  background-color: #f7f3ee;
+  color: #2b2622;
+  font-size: 30rpx;
+  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC',
+    'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 布局 ---------- */
+.page {
+  padding: 20rpx 24rpx 60rpx;
+  box-sizing: border-box;
+  min-height: 100vh;
+  background-color: #f7f3ee;
+}
+.row {
+  display: flex;
+  align-items: center;
+}
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.gap {
+  gap: 16rpx;
+}
+.gap-s {
+  gap: 20rpx;
+}
+.flex-1 {
+  flex: 1;
+}
+.mt {
+  margin-top: 20rpx;
+}
+.mt-s {
+  margin-top: 8rpx;
+}
+.mb {
+  margin-bottom: 20rpx;
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: #ffffff;
+  border: 1rpx solid #efe7dd;
+  border-radius: 16rpx;
+  padding: 26rpx 28rpx;
+  margin-bottom: 16rpx;
+  box-shadow: none;
+}
+.section-title {
+  font-size: 26rpx;
+  color: #a79c90;
+  padding: 20rpx 8rpx 12rpx;
+}
+.title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2b2622;
+}
+.sub {
+  font-size: 26rpx;
+  color: #7a7168;
+}
+.muted {
+  font-size: 24rpx;
+  color: #a79c90;
+}
+.divider {
+  height: 1rpx;
+  background: #f1ebe3;
+  margin: 16rpx 0;
+}
+
+/* ---------- 按钮 ---------- */
+.btn-primary {
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  background: #f2664c;
+  color: #ffffff;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+.btn-primary:active {
+  background: #d9533b;
+}
+.btn-ghost {
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  background: #f1ebe3;
+  color: #2b2622;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+.btn-ghost:active {
+  background: #efe9e1;
+}
+.btn-text {
+  color: #f2664c;
+  font-size: 28rpx;
+}
+
+/* ---------- 标签 ---------- */
+.tag {
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  background: #f1ebe3;
+  color: #7a7168;
+}
+.tag.ok {
+  background: #e8f6ee;
+  color: #2e9e6b;
+}
+.tag.warn {
+  background: #fdf0e2;
+  color: #e08a2b;
+}
+.tag.danger {
+  background: #fbeae7;
+  color: #d9483b;
+}
+.tag.info {
+  background: #efedfd;
+  color: #7a6ff0;
+}
+/* 分类标签：用不同色相区分学习/工作/出行/生活 */
+.tag.study {
+  background: #e6f4f1;
+  color: #2a9d8f;
+}
+.tag.work {
+  background: #efedfd;
+  color: #7a6ff0;
+}
+.tag.travel {
+  background: #fcf2e2;
+  color: #c8871f;
+}
+.tag.life {
+  background: #fcebf1;
+  color: #d95c8b;
+}
+
+/* ---------- 表单 ---------- */
+.field {
+  margin-bottom: 24rpx;
+}
+.label {
+  display: block;
+  font-size: 26rpx;
+  color: #7a7168;
+  margin-bottom: 12rpx;
+}
+.input {
+  height: 84rpx;
+  background: #f7f3ee;
+  border-radius: 12rpx;
+  padding: 0 22rpx;
+  font-size: 30rpx;
+  box-sizing: border-box;
+  color: #2b2622;
+}
+.textarea {
+  width: 100%;
+  background: #f7f3ee;
+  border-radius: 12rpx;
+  padding: 18rpx 22rpx;
+  font-size: 30rpx;
+  box-sizing: border-box;
+}
+.picker {
+  height: 84rpx;
+  line-height: 84rpx;
+  background: #f7f3ee;
+  border-radius: 12rpx;
+  padding: 0 22rpx;
+  font-size: 28rpx;
+  text-align: center;
+  color: #2b2622;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f7f3ee;
+  border-radius: 12rpx;
+  padding: 20rpx 22rpx;
+}
+
+/* ---------- 列表 ---------- */
+.cell {
+  display: flex;
+  align-items: center;
+  min-height: 96rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f1ebe3;
+}
+.cell:last-child {
+  border-bottom: none;
+}
+.cell-main {
+  flex: 1;
+  min-width: 0;
+}
+.cell-title {
+  font-size: 30rpx;
+  color: #2b2622;
+}
+.cell-desc {
+  font-size: 24rpx;
+  color: #a79c90;
+  margin-top: 4rpx;
+}
+.chevron {
+  color: #cbbfb2;
+  font-size: 32rpx;
+  margin-left: 12rpx;
+}
+
+/* ---------- 空态 ---------- */
+.empty {
+  text-align: center;
+  color: #a79c90;
+  font-size: 26rpx;
+  padding: 48rpx 0;
+}
+
+/* ---------- 分段控件 ---------- */
+.segmented {
+  display: flex;
+  background: #f1ebe3;
+  border-radius: 10rpx;
+  padding: 4rpx;
+}
+.segmented-item {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  color: #7a7168;
+  padding: 12rpx 0;
+  border-radius: 8rpx;
+}
+.segmented-item.active {
+  background: #ffffff;
+  color: #2b2622;
+  font-weight: 500;
+}
+
+/* 提示条 */
+.tip-bar {
+  background: #fdf0e2;
+  color: #e08a2b;
+  font-size: 24rpx;
+  padding: 16rpx 22rpx;
+  border-radius: 12rpx;
+  margin-bottom: 16rpx;
+}

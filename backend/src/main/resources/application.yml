@@ -1,0 +1,77 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: smart-schedule-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:smart_schedule}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: 0
+    timeout: 3000ms
+  jackson:
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+sa-token:
+  token-name: satoken
+  timeout: 604800
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false
+  is-read-cookie: false
+  is-print: false
+
+smart-schedule:
+  sms:
+    # 演示模式：验证码直接返回给客户端；接入阿里云短信后改为 false
+    dev-mode: ${SMS_DEV_MODE:true}
+    expire-seconds: 300
+    provider: ${SMS_PROVIDER:}
+    access-key-id: ${SMS_ACCESS_KEY_ID:}
+    access-key-secret: ${SMS_ACCESS_KEY_SECRET:}
+    sign-name: ${SMS_SIGN_NAME:}
+    template-code: ${SMS_TEMPLATE_CODE:}
+  push:
+    unipush:
+      app-id: ${UNIPUSH_APP_ID:}
+      app-key: ${UNIPUSH_APP_KEY:}
+      master-secret: ${UNIPUSH_MASTER_SECRET:}
+      base-url: https://restapi.getui.com
+  ai:
+    deepseek:
+      base-url: https://api.deepseek.com
+      api-key: ${DEEPSEEK_API_KEY:}
+      model: deepseek-chat
+      timeout-millis: 15000
+  map:
+    amap:
+      key: ${AMAP_KEY:}
+  reminder:
+    default-offset-minutes: 15
+    scan-interval-millis: 60000
+  expiry:
+    scan-interval-millis: 300000
+  replan:
+    scan-interval-millis: 60000
