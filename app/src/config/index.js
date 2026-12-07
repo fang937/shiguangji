@@ -6,7 +6,7 @@
 export const BASE_URL = '/api';
 // #endif
 // #ifndef H5
-export const BASE_URL = 'http://192.168.1.100:8080/api';
+export const BASE_URL = 'http://192.168.1.149:8080/api';
 // #endif
 
 /** WebSocket 地址（不含 /api 前缀） */

@@ -1,3 +1,100 @@
+/* 微信 WeUI 风格色板 */
+:root {
+  --wx-green: #07c160;
+  --wx-green-dark: #06ad56;
+  --wx-green-tint: #e8f8f0;
+  --wx-blue: #10aeff;
+  --wx-blue-tint: #e6f6ff;
+  --wx-orange: #fa9d3b;
+  --wx-orange-tint: #fff3e6;
+  --wx-purple: #6467f0;
+  --wx-purple-tint: #ececfe;
+  --wx-red: #fa5151;
+  --wx-red-tint: #ffecec;
+  --wx-yellow: #ffc300;
+  --wx-link: #576b95;
+
+  --wx-bg: #ededed;
+  --wx-card: #ffffff;
+  --wx-text-1: #191919;
+  --wx-text-2: #7f7f7f;
+  --wx-text-3: #b2b2b2;
+  --wx-line: #e5e5e5;
+
+  /* Element Plus 主题变量对齐微信 */
+  --el-color-primary: #07c160;
+  --el-color-primary-light-3: #51d490;
+  --el-color-primary-light-5: #83e0b0;
+  --el-color-primary-light-7: #b5eccf;
+  --el-color-primary-light-8: #cdf3df;
+  --el-color-primary-light-9: #e6f9ef;
+  --el-color-primary-dark-2: #069a4d;
+
+  --el-color-success: #07c160;
+  --el-color-success-light-3: #51d490;
+  --el-color-success-light-5: #83e0b0;
+  --el-color-success-light-7: #b5eccf;
+  --el-color-success-light-8: #cdf3df;
+  --el-color-success-light-9: #e6f9ef;
+  --el-color-success-dark-2: #069a4d;
+
+  --el-color-warning: #fa9d3b;
+  --el-color-warning-light-3: #fcba76;
+  --el-color-warning-light-5: #fdce9d;
+  --el-color-warning-light-7: #fee2c4;
+  --el-color-warning-light-8: #feebd8;
+  --el-color-warning-light-9: #fff5eb;
+  --el-color-warning-dark-2: #c87e2f;
+
+  --el-color-danger: #fa5151;
+  --el-color-error: #fa5151;
+  --el-color-danger-light-3: #fc8585;
+  --el-color-danger-light-5: #fda8a8;
+  --el-color-danger-light-7: #fecbcb;
+  --el-color-danger-light-8: #fedcdc;
+  --el-color-danger-light-9: #ffeeee;
+  --el-color-danger-dark-2: #c84141;
+  --el-color-error-light-3: #fc8585;
+  --el-color-error-light-5: #fda8a8;
+  --el-color-error-light-7: #fecbcb;
+  --el-color-error-light-8: #fedcdc;
+  --el-color-error-light-9: #ffeeee;
+  --el-color-error-dark-2: #c84141;
+
+  --el-color-info: #8c8c8c;
+  --el-color-info-light-3: #aeaeae;
+  --el-color-info-light-5: #c6c6c6;
+  --el-color-info-light-7: #dddddd;
+  --el-color-info-light-8: #e8e8e8;
+  --el-color-info-light-9: #f4f4f4;
+  --el-color-info-dark-2: #707070;
+
+  --el-text-color-primary: #191919;
+  --el-text-color-regular: #4a4a4a;
+  --el-text-color-secondary: #7f7f7f;
+  --el-text-color-placeholder: #b2b2b2;
+  --el-text-color-disabled: #c8c8c8;
+
+  --el-border-color: #e5e5e5;
+  --el-border-color-light: #ebebeb;
+  --el-border-color-lighter: #f0f0f0;
+  --el-border-color-extra-light: #f5f5f5;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #ededed;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f7f7f7;
+  --el-fill-color-lighter: #fafafa;
+
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  --el-menu-bg-color: #ffffff;
+  --el-menu-text-color: #191919;
+  --el-menu-active-color: #07c160;
+  --el-menu-hover-bg-color: #f7f7f7;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -8,26 +105,28 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: #f5f7fb;
-  color: #1f2733;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  background: var(--wx-bg);
+  color: var(--wx-text-1);
 }
 
 .page-card {
-  background: #ffffff;
+  background: var(--wx-card);
   border-radius: 12px;
   padding: 20px;
-  box-shadow: 0 4px 18px rgba(31, 39, 51, 0.05);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
 
 .page-title {
   font-size: 20px;
   font-weight: 600;
   margin: 0 0 6px;
+  color: var(--wx-text-1);
 }
 
 .page-desc {
-  color: #6b7686;
+  color: var(--wx-text-2);
   font-size: 13px;
   margin: 0 0 18px;
 }
@@ -39,21 +138,158 @@ body,
   margin-bottom: 16px;
 }
 
+/* 统计卡：左侧色条 + 右上角浅色圆点，数值用强调色 */
 .stat-card {
-  background: #ffffff;
+  --accent: var(--wx-green);
+  --accent-tint: var(--wx-green-tint);
+  position: relative;
+  overflow: hidden;
+  background: var(--wx-card);
   border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 18px rgba(31, 39, 51, 0.05);
+  padding: 20px 20px 20px 24px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+}
+
+/* 右上角彩色图标块 */
+.stat-icon {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-card.accent-green {
+  --accent: var(--wx-green);
+  --accent-tint: var(--wx-green-tint);
+}
+
+.stat-card.accent-blue {
+  --accent: var(--wx-blue);
+  --accent-tint: var(--wx-blue-tint);
+}
+
+.stat-card.accent-orange {
+  --accent: var(--wx-orange);
+  --accent-tint: var(--wx-orange-tint);
+}
+
+.stat-card.accent-purple {
+  --accent: var(--wx-purple);
+  --accent-tint: var(--wx-purple-tint);
+}
+
+.stat-card.accent-red {
+  --accent: var(--wx-red);
+  --accent-tint: var(--wx-red-tint);
 }
 
 .stat-label {
-  color: #6b7686;
+  position: relative;
+  z-index: 1;
+  color: var(--wx-text-2);
   font-size: 13px;
 }
 
 .stat-value {
+  position: relative;
+  z-index: 1;
   font-size: 30px;
   font-weight: 700;
   margin-top: 8px;
-  color: #2f6bff;
+  color: var(--accent);
+}
+
+/* 表格：表头浅灰底、圆角表头，接近微信列表观感 */
+.el-table th.el-table__cell {
+  background: #f7f7f7;
+  color: var(--wx-text-2);
+  font-weight: 500;
+}
+
+.el-table .el-table__cell {
+  border-bottom-color: var(--wx-line);
+}
+
+.el-card {
+  border-radius: 12px;
+  border-color: var(--wx-line);
+}
+
+/* 页面头部：标题 + 说明在左，操作按钮在右 */
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-head .page-title {
+  margin-bottom: 4px;
+}
+
+.page-head .page-desc {
+  margin-bottom: 0;
+}
+
+/* 页面切换淡入淡出 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d8d8d8;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bdbdbd;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 窄屏：统计卡两列 / 单列 */
+@media (max-width: 1280px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
 }

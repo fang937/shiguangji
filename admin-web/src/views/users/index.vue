@@ -13,6 +13,11 @@
         @clear="search"
       />
       <el-button type="primary" @click="search">查询</el-button>
+      <el-button @click="reset">重置</el-button>
+      <el-button :loading="loading" @click="load">
+        <el-icon><Refresh /></el-icon>
+        <span>刷新</span>
+      </el-button>
     </div>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -53,6 +58,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
+import { Refresh } from '@element-plus/icons-vue';
 import http from '@/utils/request';
 
 const list = ref([]);
@@ -80,6 +86,12 @@ async function load() {
 }
 
 function search() {
+  current.value = 1;
+  load();
+}
+
+function reset() {
+  keyword.value = '';
   current.value = 1;
   load();
 }

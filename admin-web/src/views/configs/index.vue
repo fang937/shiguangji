@@ -5,6 +5,14 @@
       大模型 API、地图 Key、提醒与免打扰默认配置（仅管理员可改）
     </p>
 
+    <div class="toolbar">
+      <el-button :loading="loading" @click="load">
+        <el-icon><Refresh /></el-icon>
+        <span>刷新</span>
+      </el-button>
+      <span class="toolbar-tip">共 {{ list.length }} 项配置</span>
+    </div>
+
     <el-table :data="list" v-loading="loading" border stripe>
       <el-table-column prop="configKey" label="配置键" min-width="220" />
       <el-table-column
@@ -48,6 +56,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { Refresh } from '@element-plus/icons-vue';
 import http from '@/utils/request';
 
 const list = ref([]);
@@ -91,3 +100,16 @@ async function save() {
 
 onMounted(load);
 </script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.toolbar-tip {
+  font-size: 12px;
+  color: var(--wx-text-2);
+}
+</style>
