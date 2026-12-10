@@ -84,14 +84,19 @@
     </view>
     <view class="card">
       <view v-if="todos.length === 0" class="empty">暂无待办</view>
-      <view v-for="todo in todos" :key="todo.id" class="cell">
+      <view v-for="todo in todos" :key="todo.id" class="cell" @click="goTodo(todo.id)">
         <view class="dot" :class="priorityClass(todo.priority)"></view>
         <view class="cell-main">
           <view class="cell-title line-clamp">{{ todo.title }}</view>
+          <view class="cell-desc">
+            开始 {{ formatTime(todo.startTime) || '未设置' }} · 截止
+            {{ formatTime(todo.deadline) || '未设置' }}
+          </view>
         </view>
         <text class="tag" :class="tagClass(todo.tag)">{{
           todo.tag || '未分类'
         }}</text>
+        <text class="chevron">›</text>
       </view>
     </view>
   </view>
@@ -104,7 +109,7 @@ import { todoApi } from '@/api/todo';
 import { scheduleApi } from '@/api/schedule';
 import { userApi } from '@/api/user';
 import { getUser, requireLogin, setUser } from '@/utils/auth';
-import { formatClock, today } from '@/utils/format';
+import { formatClock, formatTime, today } from '@/utils/format';
 
 const user = ref(getUser() || {});
 const schedules = ref([]);
@@ -151,12 +156,18 @@ function go(url) {
   }
 }
 
+/** 点击待办速览进入该任务详情 */
+function goTodo(id) {
+  uni.navigateTo({ url: `/pages/todo/edit?id=${id}` });
+}
+
 async function load() {
   if (!requireLogin()) return;
   const date = today();
   const [list, todoPage, profile] = await Promise.all([
     scheduleApi.list({ startDate: date, endDate: date }),
-    todoApi.page({ current: 1, size: 5, status: 0 }),
+    // 待办数与待办列表口径一致：含已延期任务
+    todoApi.page({ current: 1, size: 5, statuses: [0, 2] }),
     userApi.me().catch(() => null)
   ]);
   if (profile) {

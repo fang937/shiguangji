@@ -31,7 +31,7 @@ Smart-Scheduling/
 │   └── native/android/notification-listener/   无障碍通知读取原生插件源码（可选）
 ├── admin-web/        Vue3 + Element Plus + ECharts 管理后台
 ├── docs/
-│   ├── apifox/       OpenAPI 规范（48 paths / 33 schemas）+ 联调说明
+│   ├── apifox/       OpenAPI 规范（49 paths / 34 schemas）+ 联调说明
 │   ├── 打包指南.md    Android 云打包 / 本地打包、iOS 边界与降级步骤
 │   ├── 测试记录.md    基线 → 清理 → 格式化 → 回归全记录
 │   └── 前端设计规范.md
@@ -136,7 +136,7 @@ cd /d <项目路径>\Smart-Scheduling\app       && npm run build:app  :: 产物 
 | 三级提醒 + WebSocket | 通过 |
 | 定时任务（到期回收、自动重排推送） | 2 / 2 通过 |
 | 前端 UI 自动化（后台 4 项 + APP 10 项） | 14 / 14 通过 |
-| OpenAPI 规范校验 | VALID（48 paths / 33 schemas） |
+| OpenAPI 规范校验 | VALID（49 paths / 34 schemas） |
 
 明细见 `开发进度与测试报告.md` 与 `docs/测试记录.md`。
 

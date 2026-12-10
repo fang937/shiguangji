@@ -4,7 +4,9 @@
       <view class="avatar">{{ (user.nickname || 'U').slice(0, 1) }}</view>
       <view class="profile-main">
         <view class="name">{{ user.nickname || '未设置昵称' }}</view>
-        <view class="phone">{{ maskPhone(user.phone) }}</view>
+        <view class="phone">
+          ID {{ user.id || '-' }} · {{ maskPhone(user.phone) }}
+        </view>
       </view>
       <text class="tag info">{{
         user.role === 1 ? '管理员' : '普通用户'
@@ -71,6 +73,13 @@
         </view>
         <text class="chevron">›</text>
       </view>
+      <view class="cell" @click="closeQuiet">
+        <view class="cell-main">
+          <view class="cell-title">关闭免打扰</view>
+          <view class="cell-desc">清空免打扰时段，恢复全部提醒</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
     </view>
 
     <view class="section-head">
@@ -127,13 +136,18 @@ async function load() {
   const profile = await userApi.me();
   user.value = profile;
   setUser(profile);
-  if (profile.quietStart)
-    quietStart.value = String(profile.quietStart).slice(0, 5);
-  if (profile.quietEnd) quietEnd.value = String(profile.quietEnd).slice(0, 5);
+  quietStart.value = profile.quietStart
+    ? String(profile.quietStart).slice(0, 5)
+    : '';
+  quietEnd.value = profile.quietEnd ? String(profile.quietEnd).slice(0, 5) : '';
   listening.value = isRunning();
 }
 
 async function saveQuiet() {
+  if (!quietStart.value || !quietEnd.value) {
+    uni.showToast({ title: '请先选择免打扰时段', icon: 'none' });
+    return;
+  }
   const payload = {
     quietStart: `${quietStart.value}:00`,
     quietEnd: `${quietEnd.value}:00`
@@ -141,6 +155,21 @@ async function saveQuiet() {
   const updated = await userApi.update(payload);
   setUser(updated);
   uni.showToast({ title: '已保存', icon: 'success' });
+}
+
+/** 关闭免打扰：清空时段，提醒不再顺延 */
+async function closeQuiet() {
+  const res = await uni.showModal({
+    title: '关闭免打扰',
+    content: '关闭后所有提醒恢复正常推送，确定关闭？'
+  });
+  if (!res.confirm) return;
+  const updated = await userApi.update({ clearQuiet: true });
+  user.value = updated;
+  setUser(updated);
+  quietStart.value = '';
+  quietEnd.value = '';
+  uni.showToast({ title: '已关闭免打扰', icon: 'success' });
 }
 
 function toggleListen(e) {

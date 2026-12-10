@@ -47,7 +47,7 @@
     <view v-for="item in list" :key="item.id" class="card todo-card">
       <view class="todo-row">
         <view
-          v-if="item.status === 0"
+          v-if="item.status === 0 || item.status === 2"
           class="checkbox"
           @click.stop="complete(item)"
         ></view>
@@ -64,6 +64,7 @@
             <text class="priority" :class="priorityClass(item.priority)">{{
               priorityText(item.priority)
             }}</text>
+            <text v-if="item.status === 2" class="tag warn">已延期</text>
             <text v-if="item.deadline" class="meta-text"
               >截止 {{ formatTime(item.deadline) }}</text
             >
@@ -79,12 +80,17 @@
         <text v-if="item.confidence === 2" class="tag warn">待确认</text>
       </view>
 
-      <view v-if="item.status === 0" class="todo-actions">
+      <view
+        v-if="item.status === 0 || item.status === 2"
+        class="todo-actions"
+      >
         <text class="action" @click="postpone(item)">延期 30 分钟</text>
         <text class="action danger" @click="abandon(item)">放弃</text>
+        <text class="action danger" @click="remove(item)">删除</text>
       </view>
       <view v-else class="todo-actions">
         <text class="meta-text">{{ statusText(item.status) }}</text>
+        <text class="action danger" @click="remove(item)">删除</text>
       </view>
     </view>
 
@@ -102,9 +108,9 @@ import { requireLogin } from '@/utils/auth';
 import { formatTime } from '@/utils/format';
 import {
   PRIORITY_TEXT,
-  RRULE_PRESETS,
   TAGS,
-  TODO_STATUS_TEXT
+  TODO_STATUS_TEXT,
+  describeRrule
 } from '@/utils/constants';
 import { readCache, saveCache } from '@/utils/offline';
 
@@ -145,8 +151,7 @@ function priorityClass(priority) {
   return 'mid';
 }
 function rruleText(rrule) {
-  const preset = RRULE_PRESETS.find((p) => p.value === rrule);
-  return preset ? preset.label : rrule;
+  return describeRrule(rrule) || rrule;
 }
 
 async function load(reset = true) {
@@ -159,7 +164,12 @@ async function load(reset = true) {
   const cacheKey = `todo_${query.value.status}_${query.value.tag || 'all'}_${current.value}`;
   try {
     const params = { current: current.value, size };
-    if (query.value.status >= 0) params.status = query.value.status;
+    if (query.value.status === 0) {
+      // 待办列表同时展示已延期的任务，延期后不会从待办里消失
+      params.statuses = [0, 2];
+    } else if (query.value.status >= 0) {
+      params.status = query.value.status;
+    }
     if (query.value.tag) params.tag = query.value.tag;
     const page = await todoApi.page(params);
     const records = page.records || [];
@@ -227,6 +237,17 @@ async function abandon(item) {
   if (!res.confirm) return;
   await todoApi.abandon(item.id);
   uni.showToast({ title: '已放弃', icon: 'none' });
+  load();
+}
+
+async function remove(item) {
+  const res = await uni.showModal({
+    title: '删除待办',
+    content: `确定删除「${item.title}」？删除后不可恢复`
+  });
+  if (!res.confirm) return;
+  await todoApi.remove(item.id);
+  uni.showToast({ title: '已删除', icon: 'none' });
   load();
 }
 

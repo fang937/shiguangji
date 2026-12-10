@@ -51,10 +51,34 @@ public class SchedulingEngine {
             .reversed()
             .thenComparing(t -> t.getDeadline() == null ? LocalDateTime.MAX : t.getDeadline()));
 
+    // 用户已指定开始时间的待办视为固定时段：先按原时间落位，AI 不再擅自改期
+    List<Todo> fixedTodos =
+        sorted.stream()
+            .filter(todo -> todo.getStartTime() != null)
+            .sorted(Comparator.comparing(Todo::getStartTime))
+            .toList();
+    List<Todo> flexibleTodos =
+        sorted.stream().filter(todo -> todo.getStartTime() == null).toList();
+
     Todo previousTodo = null;
     LocalDateTime previousEnd = null;
 
-    for (Todo todo : sorted) {
+    for (Todo todo : fixedTodos) {
+      int duration = estimateDuration(todo);
+      LocalDateTime slot = todo.getStartTime();
+      LocalDateTime end = slot.plusMinutes(duration);
+      if (overlapsAny(slot, end, occupied)) {
+        // 与已有行程冲突时不自动改期，交由用户手动处理
+        continue;
+      }
+      occupied.add(new TimeRange(slot, end));
+      occupied.add(new TimeRange(end, end.plusMinutes(BUFFER_MINUTES)));
+      plans.add(buildPlanItem(todo, slot, end, "按你设定的开始时间安排"));
+      previousTodo = todo;
+      previousEnd = end;
+    }
+
+    for (Todo todo : flexibleTodos) {
       int duration = estimateDuration(todo);
       LocalDateTime latestEnd =
           todo.getDeadline() != null && todo.getDeadline().isBefore(windowEnd)
@@ -75,20 +99,29 @@ public class SchedulingEngine {
       occupied.add(new TimeRange(slot, end));
       occupied.add(new TimeRange(end, end.plusMinutes(BUFFER_MINUTES)));
 
-      PlanItemVO vo = new PlanItemVO();
-      vo.setTodoId(todo.getId());
-      vo.setTitle(todo.getTitle());
-      vo.setLocation(todo.getLocation());
-      vo.setStartTime(slot);
-      vo.setEndTime(end);
-      vo.setPriority(todo.getPriority());
-      vo.setReason(buildReason(todo, previousTodo));
-      plans.add(vo);
+      plans.add(buildPlanItem(todo, slot, end, buildReason(todo, previousTodo)));
 
       previousTodo = todo;
       previousEnd = end;
     }
     return plans;
+  }
+
+  private PlanItemVO buildPlanItem(
+      Todo todo, LocalDateTime slot, LocalDateTime end, String reason) {
+    PlanItemVO vo = new PlanItemVO();
+    vo.setTodoId(todo.getId());
+    vo.setTitle(todo.getTitle());
+    vo.setLocation(todo.getLocation());
+    vo.setStartTime(slot);
+    vo.setEndTime(end);
+    vo.setPriority(todo.getPriority());
+    vo.setReason(reason);
+    return vo;
+  }
+
+  private boolean overlapsAny(LocalDateTime start, LocalDateTime end, List<TimeRange> occupied) {
+    return occupied.stream().anyMatch(range -> overlaps(start, end, range.start, range.end));
   }
 
   /** 冲突改期方案：提前 / 延后 / 次日同时段 */

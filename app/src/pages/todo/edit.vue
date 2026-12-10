@@ -99,14 +99,45 @@
       </view>
 
       <view class="field">
-        <text class="label">周期重复</text>
-        <picker
-          :range="rruleLabels"
-          :value="rruleIndex"
-          @change="onRruleChange"
+        <text class="label">是否重复</text>
+        <view class="chip-row">
+          <view
+            v-for="mode in repeatModes"
+            :key="mode.value"
+            class="chip"
+            :class="{ active: repeatMode === mode.value }"
+            @click="repeatMode = mode.value"
+            >{{ mode.label }}</view
+          >
+        </view>
+        <view v-if="repeatMode === 'weekly'" class="chip-row mt-s">
+          <view
+            v-for="day in RRULE_WEEKDAYS"
+            :key="day.value"
+            class="chip"
+            :class="{ active: byDay.includes(day.value) }"
+            @click="toggleDay(day.value)"
+            >{{ day.label }}</view
+          >
+        </view>
+        <view v-if="repeatMode === 'monthly'" class="day-grid">
+          <view
+            v-for="day in monthDays"
+            :key="day"
+            class="day-cell"
+            :class="{ active: byMonthDay.includes(day) }"
+            @click="toggleMonthDay(day)"
+            >{{ day }}</view
+          >
+        </view>
+        <view v-if="repeatMode === 'weekly' && byDay.length === 0" class="muted mt-s"
+          >请至少选择一天</view
         >
-          <view class="picker full">{{ rruleLabels[rruleIndex] }}</view>
-        </picker>
+        <view
+          v-if="repeatMode === 'monthly' && byMonthDay.length === 0"
+          class="muted mt-s"
+          >请至少选择一号</view
+        >
       </view>
 
       <view class="btn-primary" @click="save">{{
@@ -117,11 +148,11 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { todoApi } from '@/api/todo';
 import { enqueue } from '@/services/localdb';
-import { RRULE_PRESETS, TAGS } from '@/utils/constants';
+import { RRULE_WEEKDAYS, TAGS } from '@/utils/constants';
 import { today } from '@/utils/format';
 
 const id = ref(null);
@@ -145,14 +176,75 @@ const priorities = [
   { label: '高', value: 3 }
 ];
 
-const rruleLabels = RRULE_PRESETS.map((p) => p.label);
-const rruleIndex = computed(() => {
-  const idx = RRULE_PRESETS.findIndex((p) => p.value === form.value.rrule);
-  return idx < 0 ? 0 : idx;
-});
+const repeatModes = [
+  { label: '不重复', value: 'none' },
+  { label: '每天', value: 'daily' },
+  { label: '按星期', value: 'weekly' },
+  { label: '按日历', value: 'monthly' }
+];
+const repeatMode = ref('none');
+const byDay = ref([]);
+const byMonthDay = ref([]);
+const monthDays = Array.from({ length: 31 }, (_, i) => i + 1);
 
-function onRruleChange(e) {
-  form.value.rrule = RRULE_PRESETS[Number(e.detail.value)].value;
+function toggleDay(value) {
+  const index = byDay.value.indexOf(value);
+  if (index >= 0) {
+    byDay.value.splice(index, 1);
+  } else {
+    byDay.value.push(value);
+  }
+}
+
+function toggleMonthDay(day) {
+  const index = byMonthDay.value.indexOf(day);
+  if (index >= 0) {
+    byMonthDay.value.splice(index, 1);
+  } else {
+    byMonthDay.value.push(day);
+    byMonthDay.value.sort((a, b) => a - b);
+  }
+}
+
+/** 由「是否重复」选项拼出 RRule */
+function buildRrule() {
+  if (repeatMode.value === 'daily') {
+    return 'FREQ=DAILY;INTERVAL=1';
+  }
+  if (repeatMode.value === 'weekly') {
+    return byDay.value.length
+      ? `FREQ=WEEKLY;INTERVAL=1;BYDAY=${byDay.value.join(',')}`
+      : '';
+  }
+  if (repeatMode.value === 'monthly') {
+    return byMonthDay.value.length
+      ? `FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=${byMonthDay.value.join(',')}`
+      : '';
+  }
+  return '';
+}
+
+/** 把已有 RRule 还原成选项状态 */
+function parseRrule(rrule) {
+  const rule = String(rrule || '').toUpperCase();
+  byDay.value = [];
+  byMonthDay.value = [];
+  repeatMode.value = 'none';
+  if (!rule) return;
+  const freq = (rule.match(/FREQ=([A-Z]+)/) || [])[1];
+  const byDayMatch = (rule.match(/BYDAY=([A-Z,]+)/) || [])[1];
+  const byMonthDayMatch = (rule.match(/BYMONTHDAY=([0-9,]+)/) || [])[1];
+  if (freq === 'DAILY') {
+    repeatMode.value = 'daily';
+  } else if (freq === 'WEEKLY') {
+    repeatMode.value = 'weekly';
+    byDay.value = byDayMatch ? byDayMatch.split(',') : [];
+  } else if (freq === 'MONTHLY') {
+    repeatMode.value = 'monthly';
+    byMonthDay.value = byMonthDayMatch
+      ? byMonthDayMatch.split(',').map((item) => Number(item))
+      : [];
+  }
 }
 
 function buildDateTime(date, clock) {
@@ -170,6 +262,7 @@ async function loadDetail(todoId) {
     priority: data.priority || 2,
     rrule: data.rrule || ''
   };
+  parseRrule(data.rrule);
   if (data.startTime) {
     startDate.value = String(data.startTime).slice(0, 10);
     startClock.value = String(data.startTime).slice(11, 16);
@@ -185,10 +278,25 @@ async function save() {
     uni.showToast({ title: '请填写标题', icon: 'none' });
     return;
   }
+  const startTime = buildDateTime(startDate.value, startClock.value);
+  const deadline = buildDateTime(deadlineDate.value, deadlineClock.value);
+  if (startTime && deadline && deadline < startTime) {
+    uni.showToast({ title: '截止时间不能早于开始时间', icon: 'none' });
+    return;
+  }
+  const rrule = buildRrule();
+  if (
+    (repeatMode.value === 'weekly' || repeatMode.value === 'monthly') &&
+    !rrule
+  ) {
+    uni.showToast({ title: '请选择重复的星期或日期', icon: 'none' });
+    return;
+  }
   const payload = {
     ...form.value,
-    startTime: buildDateTime(startDate.value, startClock.value),
-    deadline: buildDateTime(deadlineDate.value, deadlineClock.value)
+    rrule,
+    startTime,
+    deadline
   };
   try {
     if (id.value) {
@@ -279,6 +387,29 @@ onLoad((options) => {
   font-size: 26rpx;
 }
 .chip.active {
+  background: #f2664c;
+  color: #ffffff;
+}
+.mt-s {
+  margin-top: 12rpx;
+}
+.day-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.day-cell {
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  text-align: center;
+  border-radius: 12rpx;
+  background: #f7f3ee;
+  color: #7a7168;
+  font-size: 24rpx;
+}
+.day-cell.active {
   background: #f2664c;
   color: #ffffff;
 }

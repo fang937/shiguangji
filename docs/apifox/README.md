@@ -7,7 +7,8 @@
 | `openapi.yaml` | 推荐导入，可读性好 |
 | `openapi.json` | 等价 JSON，便于脚本处理 |
 
-规范已通过 `@apidevtools/swagger-parser` 校验（48 个路径、33 个数据模型）。
+规范已通过校验（49 个路径、34 个数据模型）；`openapi.yaml` 与 `openapi.json` 内容等价。
+所有操作均带 `summary`/`description`，请求体与成功响应示例已按实际返回结构填写。
 
 ---
 
@@ -91,7 +92,8 @@ satoken: {{token}}
 5. `好友 / 发起申请` → 另一个账号登录 → `好友 / 同意申请`
 6. `授权 / 发起授权（level=1）` → `授权 / 好友忙闲视图`（验证 masked=true）
    → 再次授权 level=2 → `授权 / 好友完整行程`（验证备注为空）
-7. `分享 / 生成链接` → `分享 / 解析` → `分享 / 单向复制`
+7. `分享 / 生成链接`（`scheduleIds` 可多选）→ `分享 / 解析`（返回数组）
+   → `分享 / 单向复制`（每条行程用自己的 `shareCode`）→ `分享 / 发送给好友`
 8. `通知抓取 / 上报读取` → `通知抓取 / 记录自查` → `通知抓取 / 清空`
 9. `管理后台 / 数据看板` → `管理后台 / 访问日志`
 
@@ -116,3 +118,19 @@ satoken: {{token}}
 1. 按 Controller/DTO 字段更新 `paths` 与 `components.schemas`；
 2. 校验：`npx @apidevtools/swagger-parser` 或 `redocly lint openapi.yaml`；
 3. 导出 YAML/JSON 后重新导入 Apifox（增量更新，保留原有用例）。
+
+---
+
+## 六、接口格式约定（2026-12-10）
+
+| 位置 | 约定 |
+| --- | --- |
+| `GET /api/todo` | `statuses` 用逗号分隔（如 `0,2` 表示待办+已延期），传入时优先于 `status` |
+| `POST /api/share` | `scheduleIds` 可一次传多条行程；`scheduleId` 保留兼容，二者至少传其一 |
+| `GET /api/share/{code}` | 返回数组；每项带自身 `shareCode`，复制单条行程时传给 `/api/share/copy` |
+| `POST /api/share/send` | 把链接推送给好友，需双方已是好友 |
+| `UserUpdateRequest.clearQuiet` | `true` 表示关闭免打扰，清空 `quietStart`/`quietEnd` |
+| `remindOffsetMinutes` | `0` 表示不提醒，此时 `remindTime` 为 `null` |
+| 字段命名 | 所有请求/响应字段统一 camelCase，与后端 DTO/VO 一致 |
+| 响应示例 | 成功示例按实际返回结构填写；`data: null` 仅用于确实无返回数据的接口（登出、删除等） |
+| `operationId` | 统一使用中文操作名作为 Apifox 展示标识（全规范一致，未做大小写混排） |

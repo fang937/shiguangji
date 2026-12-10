@@ -98,6 +98,10 @@ public class ReminderService {
     if (schedule.getStartTime() == null) {
       return 0;
     }
+    // 提前量为 0 表示用户选择「不提醒」
+    if (schedule.getRemindOffsetMinutes() != null && schedule.getRemindOffsetMinutes() <= 0) {
+      return 0;
+    }
     LocalDateTime start = schedule.getStartTime();
     LocalDateTime remindTime =
         schedule.getRemindTime() != null

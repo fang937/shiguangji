@@ -126,6 +126,9 @@
       <view class="btn-primary" @click="save">{{
         id ? '保存修改' : '创建行程'
       }}</view>
+      <view v-if="id" class="btn-ghost danger-btn" @click="remove"
+        >删除行程</view
+      >
     </view>
   </view>
 </template>
@@ -154,16 +157,17 @@ const form = ref({
 });
 
 const remindOptions = [
+  '不提醒',
   '提前 5 分钟',
   '提前 15 分钟',
   '提前 30 分钟',
   '提前 60 分钟',
   '按通勤时间'
 ];
-const remindValues = [5, 15, 30, 60];
+const remindValues = [0, 5, 15, 30, 60];
 const remindIndex = computed(() => {
   const idx = remindValues.indexOf(form.value.remindOffsetMinutes);
-  return idx < 0 ? 1 : idx;
+  return idx < 0 ? remindValues.indexOf(15) : idx;
 });
 
 const customOffset = ref(false);
@@ -270,7 +274,10 @@ async function loadDetail(scheduleId) {
     hardConstraint: data.hardConstraint || 0,
     remark: data.remark || '',
     remarkLocalOnly: data.remarkLocalOnly || 0,
-    remindOffsetMinutes: data.remindOffsetMinutes || 15
+    remindOffsetMinutes:
+      data.remindOffsetMinutes === null || data.remindOffsetMinutes === undefined
+        ? 15
+        : data.remindOffsetMinutes
   };
   customOffset.value = remindValues.indexOf(form.value.remindOffsetMinutes) < 0;
   if (data.startTime) {
@@ -287,6 +294,30 @@ async function loadDetail(scheduleId) {
   }
 }
 
+/** 保存前检查与当天已有行程是否时间冲突 */
+async function findConflicts(startTime, endTime) {
+  const list = await scheduleApi.list({
+    startDate: dateValue.value,
+    endDate: dateValue.value
+  });
+  return (list || []).filter((item) => {
+    if (id.value && item.id === id.value) return false;
+    if (item.status === 3) return false;
+    return item.startTime < endTime && startTime < item.endTime;
+  });
+}
+
+async function remove() {
+  const res = await uni.showModal({
+    title: '删除行程',
+    content: '确定删除该行程？删除后不可恢复'
+  });
+  if (!res.confirm) return;
+  await scheduleApi.remove(id.value);
+  uni.showToast({ title: '已删除', icon: 'none' });
+  setTimeout(() => uni.navigateBack(), 600);
+}
+
 async function save() {
   if (!form.value.title.trim()) {
     uni.showToast({ title: '请填写标题', icon: 'none' });
@@ -297,6 +328,18 @@ async function save() {
   if (endTime <= startTime) {
     uni.showToast({ title: '结束时间必须晚于开始时间', icon: 'none' });
     return;
+  }
+
+  const conflicts = await findConflicts(startTime, endTime);
+  if (conflicts.length > 0) {
+    const names = conflicts.map((item) => `「${item.title}」`).join('、');
+    const res = await uni.showModal({
+      title: '时间冲突',
+      content: `与${names}时间冲突，是否仍然保存？`,
+      confirmText: '仍然保存',
+      cancelText: '取消'
+    });
+    if (!res.confirm) return;
   }
 
   const payload = {
@@ -396,5 +439,9 @@ onLoad((options) => {
   background: #f7f3ee;
   border-radius: 14rpx;
   padding: 20rpx 22rpx;
+}
+.danger-btn {
+  margin-top: 20rpx;
+  color: #d9483b;
 }
 </style>

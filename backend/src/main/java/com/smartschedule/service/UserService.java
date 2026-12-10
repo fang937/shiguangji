@@ -1,6 +1,7 @@
 package com.smartschedule.service;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.smartschedule.common.BusinessException;
 import com.smartschedule.dto.UserUpdateRequest;
 import com.smartschedule.entity.User;
@@ -27,6 +28,16 @@ public class UserService {
 
   public User updateProfile(Long userId, UserUpdateRequest request) {
     User user = getProfile(userId);
+    if (Boolean.TRUE.equals(request.getClearQuiet())) {
+      // 关闭免打扰：显式置空两个时段（updateById 默认忽略 null 字段）
+      userMapper.update(
+          null,
+          Wrappers.<User>lambdaUpdate()
+              .eq(User::getId, userId)
+              .set(User::getQuietStart, null)
+              .set(User::getQuietEnd, null));
+      return getProfile(userId);
+    }
     if (request.getNickname() != null) {
       user.setNickname(request.getNickname());
     }

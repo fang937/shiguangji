@@ -73,7 +73,8 @@ async function load() {
   try {
     const page = await http.get('/admin/users', {
       params: {
-        keyword: keyword.value || undefined,
+        // 去掉首尾空格，避免复制粘贴带空格时查不到数据
+        keyword: keyword.value.trim() || undefined,
         current: current.value,
         size: size.value
       }

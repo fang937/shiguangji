@@ -13,6 +13,9 @@ public class SharedScheduleVO {
   private LocalDateTime startTime;
   private LocalDateTime endTime;
 
+  /** 该行程对应的分享码，用于单条复制 */
+  private String shareCode;
+
   /** 授权1为空 */
   private String remark;
 

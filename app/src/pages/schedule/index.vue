@@ -34,8 +34,8 @@
           <view class="schedule-meta">
             <text class="meta-text">{{ item.location || '未填写地点' }}</text>
             <text v-if="item.hardConstraint === 1" class="tag info">锁定</text>
-            <text class="tag" :class="statusClass(item.status)">{{
-              statusText(item.status)
+            <text class="tag" :class="displayStatus(item).cls">{{
+              displayStatus(item).text
             }}</text>
           </view>
         </view>
@@ -45,6 +45,9 @@
       <view v-if="item.remarkLocalOnly === 1" class="remark muted"
         >敏感备注仅保存在本机</view
       >
+      <view class="schedule-actions">
+        <text class="action danger" @click="remove(item)">删除</text>
+      </view>
     </view>
 
     <view class="section-head">
@@ -93,10 +96,20 @@ const dateLabel = computed(() => {
 function statusText(status) {
   return SCHEDULE_STATUS_TEXT[status] || '';
 }
-function statusClass(status) {
-  if (status === 2) return 'ok';
-  if (status === 3) return '';
-  return '';
+
+/** 展示状态以实际时间为准：未到开始时间=待开始，进行中=进行中，已过结束时间=已结束 */
+function displayStatus(item) {
+  if (item.status === 3) return { text: '已取消', cls: '' };
+  if (item.status === 2) return { text: '已完成', cls: 'ok' };
+  const now = new Date();
+  const start = item.startTime ? new Date(item.startTime) : null;
+  const end = item.endTime ? new Date(item.endTime) : null;
+  if (start && now < start) return { text: '待开始', cls: '' };
+  if (start && end && now >= start && now < end) {
+    return { text: '进行中', cls: 'info' };
+  }
+  if (end && now >= end) return { text: '已结束', cls: 'warn' };
+  return { text: statusText(item.status), cls: '' };
 }
 
 function shift(delta) {
@@ -136,6 +149,17 @@ function goPaste() {
 }
 function goGrant() {
   uni.navigateTo({ url: '/pages/grant/busy' });
+}
+
+async function remove(item) {
+  const res = await uni.showModal({
+    title: '删除行程',
+    content: `确定删除「${item.title}」？删除后不可恢复`
+  });
+  if (!res.confirm) return;
+  await scheduleApi.remove(item.id);
+  uni.showToast({ title: '已删除', icon: 'none' });
+  load();
 }
 
 onShow(load);
@@ -232,6 +256,20 @@ onShow(load);
   background: #f7f3ee;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
+}
+.schedule-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f1ebe3;
+}
+.action {
+  font-size: 24rpx;
+  color: #f2664c;
+}
+.action.danger {
+  color: #d9483b;
 }
 .section-head {
   padding: 24rpx 8rpx 12rpx;

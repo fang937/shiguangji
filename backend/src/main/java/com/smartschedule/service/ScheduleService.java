@@ -51,6 +51,17 @@ public class ScheduleService {
 
   public Schedule create(Long userId, ScheduleCreateRequest request) {
     validateTime(request.getStartTime(), request.getEndTime());
+    // 行程去重：标题 + 时间 + 地点完全一致时不再重复落库
+    Schedule duplicate =
+        findDuplicate(
+            userId,
+            request.getTitle(),
+            request.getStartTime(),
+            request.getEndTime(),
+            request.getLocation());
+    if (duplicate != null) {
+      return duplicate;
+    }
     Schedule schedule = new Schedule();
     schedule.setUserId(userId);
     applyFields(schedule, request);
@@ -111,8 +122,18 @@ public class ScheduleService {
   /** AI 排程建议（只返回建议，用户确认后才写入） */
   public List<PlanItemVO> plan(Long userId, LocalDate date) {
     LocalDate planDate = date == null ? LocalDate.now() : date;
-    List<Todo> todos = todoService.listByDate(userId, planDate);
     List<Schedule> existing = listByDay(userId, planDate);
+    // 已排入行程的待办不再重复生成建议，避免重复导入与时间顺延
+    List<Long> scheduledTodoIds =
+        existing.stream()
+            .map(Schedule::getSourceTodoId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+    List<Todo> todos =
+        todoService.listByDate(userId, planDate).stream()
+            .filter(todo -> !scheduledTodoIds.contains(todo.getId()))
+            .toList();
     return schedulingEngine.plan(todos, existing, planDate);
   }
 
@@ -122,6 +143,15 @@ public class ScheduleService {
     List<Schedule> created = new ArrayList<>();
     for (PlanItemVO item : items) {
       if (item.getStartTime() == null || item.getEndTime() == null) {
+        continue;
+      }
+      // 去重：同一待办已排过行程，或与已有行程标题+时间+地点完全一致时跳过
+      if (item.getTodoId() != null && hasScheduleOfTodo(userId, item.getTodoId())) {
+        continue;
+      }
+      if (findDuplicate(
+              userId, item.getTitle(), item.getStartTime(), item.getEndTime(), item.getLocation())
+          != null) {
         continue;
       }
       Schedule schedule = new Schedule();
@@ -218,7 +248,9 @@ public class ScheduleService {
         schedule.getRemindOffsetMinutes() == null
             ? properties.getReminder().getDefaultOffsetMinutes()
             : schedule.getRemindOffsetMinutes();
-    schedule.setRemindTime(start.minusMinutes(offset));
+    schedule.setRemindOffsetMinutes(offset);
+    // 提前量为 0 表示「不提醒」，不生成提醒时间
+    schedule.setRemindTime(offset <= 0 ? null : start.minusMinutes(offset));
     schedule.setReminded(0);
     schedule.setStatus(Constants.SCHEDULE_PENDING);
     scheduleMapper.updateById(schedule);
@@ -287,9 +319,47 @@ public class ScheduleService {
             ? properties.getReminder().getDefaultOffsetMinutes()
             : request.getRemindOffsetMinutes();
     schedule.setRemindOffsetMinutes(offset);
+    // 提前量为 0 表示「不提醒」，不生成提醒时间
     schedule.setRemindTime(
-        request.getStartTime() == null ? null : request.getStartTime().minusMinutes(offset));
+        request.getStartTime() == null || offset <= 0
+            ? null
+            : request.getStartTime().minusMinutes(offset));
     schedule.setReminded(0);
+  }
+
+  /** 行程去重：同一用户下标题 + 起止时间 + 地点完全一致的未取消行程视为同一条 */
+  private Schedule findDuplicate(
+      Long userId, String title, LocalDateTime start, LocalDateTime end, String location) {
+    if (!StringUtils.hasText(title) || start == null || end == null) {
+      return null;
+    }
+    List<Schedule> candidates =
+        scheduleMapper.selectList(
+            Wrappers.<Schedule>lambdaQuery()
+                .eq(Schedule::getUserId, userId)
+                .eq(Schedule::getTitle, title.trim())
+                .eq(Schedule::getStartTime, start)
+                .eq(Schedule::getEndTime, end)
+                .ne(Schedule::getStatus, Constants.SCHEDULE_CANCELED)
+                .orderByDesc(Schedule::getId));
+    for (Schedule candidate : candidates) {
+      String existingLocation = candidate.getLocation() == null ? "" : candidate.getLocation().trim();
+      String newLocation = location == null ? "" : location.trim();
+      if (existingLocation.equals(newLocation)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /** 该待办是否已经排过行程（未取消） */
+  private boolean hasScheduleOfTodo(Long userId, Long todoId) {
+    return scheduleMapper.selectCount(
+            Wrappers.<Schedule>lambdaQuery()
+                .eq(Schedule::getUserId, userId)
+                .eq(Schedule::getSourceTodoId, todoId)
+                .ne(Schedule::getStatus, Constants.SCHEDULE_CANCELED))
+        > 0;
   }
 
   private void validateTime(LocalDateTime start, LocalDateTime end) {

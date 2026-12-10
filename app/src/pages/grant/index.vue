@@ -22,7 +22,7 @@
           <view
             class="level"
             :class="{ active: form.level === 1 }"
-            @click="form.level = 1"
+            @click="selectLevel(1)"
           >
             <view class="level-title">授权 1 · 忙闲掩码</view>
             <view class="level-desc">仅知忙/闲，不含任何行程内容</view>
@@ -30,7 +30,7 @@
           <view
             class="level"
             :class="{ active: form.level === 2 }"
-            @click="form.level = 2"
+            @click="selectLevel(2)"
           >
             <view class="level-title">授权 2 · 完整行程</view>
             <view class="level-desc">可见标题与地点，备注默认隐藏</view>
@@ -45,10 +45,14 @@
         </view>
         <switch
           :checked="form.allowRemark === 1"
+          :disabled="form.level !== 2"
           color="#f2664c"
           @change="(e) => (form.allowRemark = e.detail.value ? 1 : 0)"
         />
       </view>
+      <view v-if="form.level !== 2" class="muted mt-s"
+        >仅授权 1（忙闲掩码）时不可开放敏感备注</view
+      >
 
       <view class="field">
         <text class="label">有效期</text>
@@ -143,6 +147,12 @@ const currentList = computed(() =>
 
 function statusText(status) {
   return GRANT_STATUS_TEXT[status] || '';
+}
+
+/** 敏感备注属于授权 2 的二次授权，切回授权 1 时自动关闭 */
+function selectLevel(level) {
+  form.value.level = level;
+  if (level !== 2) form.value.allowRemark = 0;
 }
 function statusClass(status) {
   if (status === 0) return 'ok';

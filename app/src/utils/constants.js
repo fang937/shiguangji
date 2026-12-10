@@ -41,3 +41,40 @@ export const RRULE_PRESETS = [
   { label: '每周三', value: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=WE' },
   { label: '每月 1 号', value: 'FREQ=MONTHLY;INTERVAL=1' }
 ];
+
+/** 按星期重复时的可选项（可多选） */
+export const RRULE_WEEKDAYS = [
+  { label: '周一', value: 'MO' },
+  { label: '周二', value: 'TU' },
+  { label: '周三', value: 'WE' },
+  { label: '周四', value: 'TH' },
+  { label: '周五', value: 'FR' },
+  { label: '周六', value: 'SA' },
+  { label: '周日', value: 'SU' }
+];
+
+/** 把 RRule 规则翻译成中文描述，用于列表展示 */
+export function describeRrule(rrule) {
+  const rule = String(rrule || '').toUpperCase();
+  if (!rule) return '';
+  const freq = (rule.match(/FREQ=([A-Z]+)/) || [])[1];
+  const byDay = (rule.match(/BYDAY=([A-Z,]+)/) || [])[1];
+  const byMonthDay = (rule.match(/BYMONTHDAY=([0-9,]+)/) || [])[1];
+  if (freq === 'DAILY') return '每天';
+  if (freq === 'WEEKLY') {
+    if (!byDay) return '每周';
+    const names = byDay
+      .split(',')
+      .map((code) => {
+        const hit = RRULE_WEEKDAYS.find((w) => w.value === code);
+        return hit ? hit.label : code;
+      });
+    return `每周 ${names.join('、')}`;
+  }
+  if (freq === 'MONTHLY') {
+    if (!byMonthDay) return '每月';
+    return `每月 ${byMonthDay.split(',').join('、')} 号`;
+  }
+  if (freq === 'YEARLY') return '每年';
+  return rrule;
+}

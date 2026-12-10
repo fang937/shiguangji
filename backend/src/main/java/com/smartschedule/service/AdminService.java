@@ -79,11 +79,13 @@ public class AdminService {
   }
 
   public PageResult<User> pageUsers(String keyword, long current, long size) {
+    // 关键字去掉首尾空格，避免复制粘贴带空格时匹配不到
+    String trimmed = keyword == null ? null : keyword.trim();
     LambdaQueryWrapper<User> wrapper =
         Wrappers.<User>lambdaQuery()
             .and(
-                StringUtils.hasText(keyword),
-                w -> w.like(User::getPhone, keyword).or().like(User::getNickname, keyword))
+                StringUtils.hasText(trimmed),
+                w -> w.like(User::getPhone, trimmed).or().like(User::getNickname, trimmed))
             .orderByDesc(User::getId);
     Page<User> page = userMapper.selectPage(new Page<>(current, size), wrapper);
     return PageResult.of(page);

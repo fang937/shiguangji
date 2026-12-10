@@ -11,9 +11,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import lombok.extern.slf4j.Slf4j;
 
-/** 轻量 RRule 解析器，支持 FREQ / INTERVAL / BYDAY / COUNT / UNTIL 用于周期性待办推算未来实例（如每周三晚自习） */
+/** 轻量 RRule 解析器，支持 FREQ / INTERVAL / BYDAY / BYMONTHDAY / COUNT / UNTIL 用于周期性待办推算未来实例（如每周三晚自习） */
 @Slf4j
 public final class RRuleUtil {
 
@@ -37,6 +38,7 @@ public final class RRuleUtil {
     if (byDay.isEmpty()) {
       byDay = EnumSet.of(start.getDayOfWeek());
     }
+    Set<Integer> byMonthDay = parseByMonthDay(params.get("BYMONTHDAY"));
 
     LocalDate baseDate = start.toLocalDate();
     for (int offset = 1; offset <= 730 && result.size() < count; offset++) {
@@ -45,7 +47,7 @@ public final class RRuleUtil {
       if (until != null && candidate.isAfter(until)) {
         break;
       }
-      if (matches(freq, interval, byDay, baseDate, day)) {
+      if (matches(freq, interval, byDay, byMonthDay, baseDate, day)) {
         result.add(candidate);
       }
     }
@@ -53,7 +55,12 @@ public final class RRuleUtil {
   }
 
   private static boolean matches(
-      String freq, int interval, Set<DayOfWeek> byDay, LocalDate base, LocalDate day) {
+      String freq,
+      int interval,
+      Set<DayOfWeek> byDay,
+      Set<Integer> byMonthDay,
+      LocalDate base,
+      LocalDate day) {
     switch (freq) {
       case "DAILY":
         return ChronoUnit.DAYS.between(base, day) % interval == 0;
@@ -67,7 +74,13 @@ public final class RRuleUtil {
       case "MONTHLY":
         {
           long months = ChronoUnit.MONTHS.between(base.withDayOfMonth(1), day.withDayOfMonth(1));
-          return months % interval == 0 && day.getDayOfMonth() == base.getDayOfMonth();
+          if (months % interval != 0) {
+            return false;
+          }
+          // 指定了 BYMONTHDAY 时按「每月这些号」匹配，否则沿用起始日的号数
+          return byMonthDay.isEmpty()
+              ? day.getDayOfMonth() == base.getDayOfMonth()
+              : byMonthDay.contains(day.getDayOfMonth());
         }
       case "YEARLY":
         {
@@ -112,6 +125,24 @@ public final class RRuleUtil {
         case "SA" -> days.add(DayOfWeek.SATURDAY);
         case "SU" -> days.add(DayOfWeek.SUNDAY);
         default -> log.debug("忽略未知 BYDAY: {}", item);
+      }
+    }
+    return days;
+  }
+
+  private static Set<Integer> parseByMonthDay(String value) {
+    Set<Integer> days = new TreeSet<>();
+    if (value == null || value.isBlank()) {
+      return days;
+    }
+    for (String item : value.split(",")) {
+      try {
+        int day = Integer.parseInt(item.trim());
+        if (day >= 1 && day <= 31) {
+          days.add(day);
+        }
+      } catch (NumberFormatException e) {
+        log.debug("忽略非法 BYMONTHDAY: {}", item);
       }
     }
     return days;

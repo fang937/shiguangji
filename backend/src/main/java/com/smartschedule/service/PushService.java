@@ -50,6 +50,7 @@ public class PushService {
       case "reminder" -> "行程提醒";
       case "grant_changed", "grant_revoked" -> "授权变更";
       case "friend_request", "friend_accepted" -> "好友通知";
+      case "share_link" -> "好友分享";
       case "schedule_replan" -> "行程变更建议";
       default -> "智能行程协同";
     };

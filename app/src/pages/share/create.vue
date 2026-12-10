@@ -7,14 +7,23 @@
       >
 
       <view class="field mt">
-        <text class="label">选择行程（{{ date }}）</text>
+        <text class="label">选择日期</text>
+        <picker mode="date" :value="date" @change="onDateChange">
+          <view class="picker full">{{ date }}</view>
+        </picker>
+      </view>
+
+      <view class="field">
+        <text class="label"
+          >选择行程（可多选，已选 {{ selectedIds.length }} 条）</text
+        >
         <view v-if="mySchedules.length === 0" class="empty">当天没有行程</view>
         <view
           v-for="item in mySchedules"
           :key="item.id"
           class="schedule-option"
-          :class="{ active: scheduleId === item.id }"
-          @click="scheduleId = item.id"
+          :class="{ active: selectedIds.includes(item.id) }"
+          @click="toggle(item.id)"
         >
           <view class="row-between">
             <text class="opt-title">{{ item.title }}</text>
@@ -73,6 +82,7 @@
 
     <view v-if="link" class="card">
       <view class="title">分享链接</view>
+      <view class="muted mt-s">该链接包含 {{ shareCount }} 条行程</view>
       <view class="link-box">{{ link }}</view>
       <view class="row gap mt">
         <view class="btn-ghost flex-1" @click="copyLink">复制链接</view>
@@ -92,12 +102,13 @@ import { formatClock, today } from '@/utils/format';
 
 const date = ref(today());
 const mySchedules = ref([]);
-const scheduleId = ref(null);
+const selectedIds = ref([]);
 const level = ref(1);
 const allowRemark = ref(0);
 const expireHours = ref(24);
 const generating = ref(false);
 const link = ref('');
+const shareCount = ref(0);
 
 const expireOptions = [
   { label: '1 天', value: 24 },
@@ -110,23 +121,41 @@ async function load() {
     startDate: date.value,
     endDate: date.value
   });
-  if (mySchedules.value.length > 0) scheduleId.value = mySchedules.value[0].id;
+  // 切换日期后只保留当天仍存在的已选行程
+  const ids = mySchedules.value.map((item) => item.id);
+  selectedIds.value = selectedIds.value.filter((id) => ids.includes(id));
+}
+
+function onDateChange(e) {
+  date.value = e.detail.value;
+  link.value = '';
+  load();
+}
+
+function toggle(id) {
+  const index = selectedIds.value.indexOf(id);
+  if (index >= 0) {
+    selectedIds.value.splice(index, 1);
+  } else {
+    selectedIds.value.push(id);
+  }
 }
 
 async function generate() {
-  if (!scheduleId.value) {
+  if (selectedIds.value.length === 0) {
     uni.showToast({ title: '请选择行程', icon: 'none' });
     return;
   }
   generating.value = true;
   try {
     const data = await shareApi.create({
-      scheduleId: scheduleId.value,
+      scheduleIds: selectedIds.value,
       level: level.value,
       allowRemark: allowRemark.value,
       expireHours: expireHours.value === 0 ? null : expireHours.value
     });
     link.value = data.link;
+    shareCount.value = data.count || selectedIds.value.length;
   } finally {
     generating.value = false;
   }
@@ -139,14 +168,21 @@ function copyLink() {
   });
 }
 
+/** 跳转到好友列表选择接收人，由好友列表页完成发送 */
 function sendToFriend() {
-  copyLink();
-  uni.showToast({ title: '链接已复制，请发送给好友', icon: 'none' });
+  if (!link.value) {
+    uni.showToast({ title: '请先生成分享链接', icon: 'none' });
+    return;
+  }
+  uni.navigateTo({
+    url: `/pages/friend/list?pick=1&code=${encodeURIComponent(link.value)}`
+  });
 }
 
 onLoad((options) => {
-  if (options && options.scheduleId)
-    scheduleId.value = Number(options.scheduleId);
+  if (options && options.scheduleId) {
+    selectedIds.value = [Number(options.scheduleId)];
+  }
 });
 onShow(load);
 </script>
@@ -166,6 +202,20 @@ onShow(load);
   font-size: 26rpx;
   color: #7a7168;
   margin-bottom: 12rpx;
+}
+.picker {
+  min-width: 220rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  background: #f7f3ee;
+  border-radius: 14rpx;
+  padding: 0 22rpx;
+  font-size: 28rpx;
+  text-align: center;
+}
+.picker.full {
+  width: 100%;
+  box-sizing: border-box;
 }
 .schedule-option {
   border: 2rpx solid #e6ddd2;

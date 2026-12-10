@@ -19,39 +19,50 @@
       </view>
     </view>
 
-    <view v-if="detail" class="card">
+    <view v-if="details.length > 0" class="card">
       <view class="row-between">
         <text class="title">行程内容</text>
-        <text class="tag" :class="detail.masked ? 'warn' : 'ok'">
-          {{ detail.masked ? '忙闲掩码' : '完整信息' }}
-        </text>
+        <text class="muted">该链接包含 {{ details.length }} 条行程</text>
       </view>
 
-      <view class="kv">
-        <text class="k">标题</text>
-        <text class="v">{{ detail.masked ? '忙碌' : detail.title }}</text>
-      </view>
-      <view class="kv">
-        <text class="k">地点</text>
-        <text class="v">{{
-          detail.masked ? '未开放' : detail.location || '-'
-        }}</text>
-      </view>
-      <view class="kv">
-        <text class="k">时间</text>
-        <text class="v"
-          >{{ formatTime(detail.startTime) }} -
-          {{ formatTime(detail.endTime) }}</text
-        >
-      </view>
-      <view class="kv">
-        <text class="k">备注</text>
-        <text class="v">{{ detail.remark || '未开放' }}</text>
-      </view>
+      <view
+        v-for="(item, index) in details"
+        :key="item.shareCode || index"
+        class="share-item"
+      >
+        <view class="row-between">
+          <text class="sub">行程 {{ index + 1 }}</text>
+          <text class="tag" :class="item.masked ? 'warn' : 'ok'">
+            {{ item.masked ? '忙闲掩码' : '完整信息' }}
+          </text>
+        </view>
 
-      <view class="btn-primary mt" @click="copySchedule">{{
-        copying ? '复制中...' : '复制到我的日程'
-      }}</view>
+        <view class="kv">
+          <text class="k">标题</text>
+          <text class="v">{{ item.masked ? '忙碌' : item.title }}</text>
+        </view>
+        <view class="kv">
+          <text class="k">地点</text>
+          <text class="v">{{
+            item.masked ? '未开放' : item.location || '-'
+          }}</text>
+        </view>
+        <view class="kv">
+          <text class="k">时间</text>
+          <text class="v"
+            >{{ formatTime(item.startTime) }} -
+            {{ formatTime(item.endTime) }}</text
+          >
+        </view>
+        <view class="kv">
+          <text class="k">备注</text>
+          <text class="v">{{ item.remark || '未开放' }}</text>
+        </view>
+
+        <view class="btn-primary mt" @click="copySchedule(item)">{{
+          copyingCode === item.shareCode ? '复制中...' : '复制到我的行程'
+        }}</view>
+      </view>
       <view class="muted center">复制后为你的独立行程，不会与好友同步</view>
     </view>
   </view>
@@ -65,9 +76,9 @@ import { SHARE_SCHEME } from '@/config';
 import { formatTime } from '@/utils/format';
 
 const raw = ref('');
-const detail = ref(null);
+const details = ref([]);
 const resolving = ref(false);
-const copying = ref(false);
+const copyingCode = ref('');
 
 function extractCode(text) {
   if (!text) return '';
@@ -97,23 +108,30 @@ async function resolve() {
   }
   resolving.value = true;
   try {
-    detail.value = await shareApi.resolve(code);
+    const res = await shareApi.resolve(code);
+    // 一条链接可包含多条行程
+    details.value = Array.isArray(res) ? res : [res];
   } finally {
     resolving.value = false;
   }
 }
 
-async function copySchedule() {
-  copying.value = true;
+/** 每条行程单独复制，复制的是该条行程自己的分享码 */
+async function copySchedule(item) {
+  const code = item.shareCode || extractCode(raw.value);
+  copyingCode.value = item.shareCode;
   try {
-    const code = extractCode(raw.value);
     await shareApi.copy(code);
     uni.showToast({ title: '已复制到我的日程', icon: 'success' });
-    detail.value = null;
-    raw.value = '';
-    setTimeout(() => uni.switchTab({ url: '/pages/schedule/index' }), 800);
+    details.value = details.value.filter(
+      (detail) => detail.shareCode !== item.shareCode
+    );
+    if (details.value.length === 0) {
+      raw.value = '';
+      setTimeout(() => uni.switchTab({ url: '/pages/schedule/index' }), 800);
+    }
   } finally {
-    copying.value = false;
+    copyingCode.value = '';
   }
 }
 
@@ -148,13 +166,15 @@ onLoad((options) => {
 .flex-1 {
   flex: 1;
 }
+.share-item {
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f1ebe3;
+}
 .kv {
   display: flex;
   padding: 18rpx 0;
   border-bottom: 1rpx solid #f1ebe3;
-}
-.kv:last-of-type {
-  border-bottom: none;
 }
 .k {
   width: 140rpx;

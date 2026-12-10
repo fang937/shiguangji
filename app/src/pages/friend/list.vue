@@ -1,6 +1,13 @@
 <template>
   <view class="page">
-    <view class="card add-card">
+    <view v-if="pickMode" class="card">
+      <view class="title">选择好友</view>
+      <view class="muted mt-s"
+        >点击好友右侧的「发送」，把行程链接发给对方</view
+      >
+    </view>
+
+    <view v-else class="card add-card">
       <view class="title">添加好友</view>
       <view class="row gap mt">
         <input
@@ -13,6 +20,9 @@
       </view>
       <view class="muted mt-s"
         >通过用户 ID 添加，对方同意后即可互相授权查看忙闲</view
+      >
+      <view class="muted mt-s"
+        >我的用户 ID：{{ me.id || '-' }}（把它告诉好友，对方即可添加你）</view
       >
     </view>
 
@@ -50,8 +60,11 @@
           <view class="sub">{{ item.phone }}</view>
         </view>
         <view class="row gap-s">
-          <view class="mini ghost" @click="goGrant(item.friendId)">授权</view>
-          <view class="mini ghost" @click="goBusy(item.friendId)">看忙闲</view>
+          <view v-if="pickMode" class="mini ok" @click="send(item)">发送</view>
+          <template v-else>
+            <view class="mini ghost" @click="goGrant(item.friendId)">授权</view>
+            <view class="mini ghost" @click="goBusy(item.friendId)">看忙闲</view>
+          </template>
         </view>
       </view>
     </view>
@@ -60,22 +73,30 @@
 
 <script setup>
 import { ref } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { friendApi } from '@/api/friend';
-import { requireLogin } from '@/utils/auth';
+import { shareApi } from '@/api/share';
+import { userApi } from '@/api/user';
+import { getUser, requireLogin } from '@/utils/auth';
 
 const friends = ref([]);
 const pendingList = ref([]);
 const friendId = ref('');
+const me = ref(getUser() || {});
+/** 选择好友发送行程链接模式 */
+const pickMode = ref(false);
+const shareCode = ref('');
 
 async function load() {
   if (!requireLogin()) return;
-  const [list, pending] = await Promise.all([
+  const [list, pending, profile] = await Promise.all([
     friendApi.list(),
-    friendApi.pending()
+    friendApi.pending(),
+    userApi.me().catch(() => null)
   ]);
   friends.value = list || [];
   pendingList.value = pending || [];
+  if (profile) me.value = profile;
 }
 
 async function addFriend() {
@@ -107,6 +128,23 @@ function goGrant(friendIdValue) {
 function goBusy(friendIdValue) {
   uni.navigateTo({ url: `/pages/grant/busy?userId=${friendIdValue}` });
 }
+
+/** 把行程分享链接发送给选中的好友 */
+async function send(item) {
+  await shareApi.send(shareCode.value, item.friendId);
+  uni.showToast({
+    title: `已发送给${item.nickname || '好友'}`,
+    icon: 'success'
+  });
+  setTimeout(() => uni.navigateBack(), 600);
+}
+
+onLoad((options) => {
+  if (options && options.pick && options.code) {
+    pickMode.value = true;
+    shareCode.value = decodeURIComponent(options.code);
+  }
+});
 
 onShow(load);
 </script>

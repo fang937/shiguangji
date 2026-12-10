@@ -37,6 +37,7 @@ public class TodoService {
   /** 新建待办。基于标题+时间+地点指纹去重，同一事项重复通知只保留一条。 */
   @Transactional(rollbackFor = Exception.class)
   public Todo create(Long userId, TodoCreateRequest request) {
+    validateTime(request.getStartTime(), request.getDeadline());
     String fingerprint =
         fingerprint(
             request.getTitle(),
@@ -108,10 +109,12 @@ public class TodoService {
   }
 
   public PageResult<Todo> page(Long userId, TodoQuery query) {
+    boolean multiStatus = query.getStatuses() != null && !query.getStatuses().isEmpty();
     LambdaQueryWrapper<Todo> wrapper =
         Wrappers.<Todo>lambdaQuery()
             .eq(Todo::getUserId, userId)
-            .eq(query.getStatus() != null, Todo::getStatus, query.getStatus())
+            .eq(!multiStatus && query.getStatus() != null, Todo::getStatus, query.getStatus())
+            .in(multiStatus, Todo::getStatus, query.getStatuses())
             .eq(StringUtils.hasText(query.getTag()), Todo::getTag, query.getTag())
             .like(StringUtils.hasText(query.getKeyword()), Todo::getTitle, query.getKeyword())
             .ge(
@@ -173,6 +176,7 @@ public class TodoService {
     if (request.getRrule() != null) {
       todo.setRrule(request.getRrule());
     }
+    validateTime(todo.getStartTime(), todo.getDeadline());
     todo.setHashFingerprint(
         fingerprint(todo.getTitle(), todo.getStartTime(), todo.getDeadline(), todo.getLocation()));
     todoMapper.updateById(todo);
@@ -218,7 +222,8 @@ public class TodoService {
     return todoMapper.selectList(
         Wrappers.<Todo>lambdaQuery()
             .eq(Todo::getUserId, userId)
-            .eq(Todo::getStatus, Constants.TODO_PENDING)
+            // 延期后的任务仍属于待办范畴，参与排程
+            .in(Todo::getStatus, List.of(Constants.TODO_PENDING, Constants.TODO_POSTPONED))
             .and(
                 w ->
                     w.ge(Todo::getStartTime, date.atStartOfDay())
@@ -283,5 +288,12 @@ public class TodoService {
             + "|"
             + (location == null ? "" : location.trim().toLowerCase());
     return DigestUtil.md5Hex(raw);
+  }
+
+  /** 截止时间不得早于开始时间 */
+  private void validateTime(LocalDateTime startTime, LocalDateTime deadline) {
+    if (startTime != null && deadline != null && deadline.isBefore(startTime)) {
+      throw new BusinessException("截止时间不能早于开始时间");
+    }
   }
 }

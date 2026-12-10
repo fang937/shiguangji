@@ -14,6 +14,9 @@ import com.smartschedule.mapper.ShareRecordMapper;
 import com.smartschedule.vo.ShareLinkVO;
 import com.smartschedule.vo.SharedScheduleVO;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,62 +31,100 @@ public class ShareService {
   private final ShareRecordMapper shareRecordMapper;
   private final ScheduleMapper scheduleMapper;
   private final GrantService grantService;
+  private final FriendService friendService;
   private final AccessLogService accessLogService;
+  private final PushService pushService;
 
   public ShareService(
       ShareRecordMapper shareRecordMapper,
       ScheduleMapper scheduleMapper,
       GrantService grantService,
-      AccessLogService accessLogService) {
+      FriendService friendService,
+      AccessLogService accessLogService,
+      PushService pushService) {
     this.shareRecordMapper = shareRecordMapper;
     this.scheduleMapper = scheduleMapper;
     this.grantService = grantService;
+    this.friendService = friendService;
     this.accessLogService = accessLogService;
+    this.pushService = pushService;
   }
 
+  /** 生成分享链接：支持一次分享多条行程，每条行程一条分享记录，共用一个链接 */
   public ShareLinkVO create(Long userId, ShareCreateRequest request) {
-    Schedule schedule = scheduleMapper.selectById(request.getScheduleId());
-    if (schedule == null || !Objects.equals(schedule.getUserId(), userId)) {
-      throw new BusinessException("行程不存在");
+    List<Long> scheduleIds = new ArrayList<>();
+    if (request.getScheduleIds() != null && !request.getScheduleIds().isEmpty()) {
+      scheduleIds.addAll(request.getScheduleIds());
+    } else if (request.getScheduleId() != null) {
+      scheduleIds.add(request.getScheduleId());
     }
-    ShareRecord record = new ShareRecord();
-    record.setUserId(userId);
-    record.setScheduleId(schedule.getId());
-    record.setShareCode(RandomUtil.randomStringUpper(8));
-    record.setLevel(request.getLevel());
-    record.setAllowRemark(request.getAllowRemark() == null ? 0 : request.getAllowRemark());
-    record.setExpireTime(
+    if (scheduleIds.isEmpty()) {
+      throw new BusinessException("请选择要分享的行程");
+    }
+
+    LocalDateTime expireTime =
         request.getExpireHours() == null || request.getExpireHours() <= 0
             ? null
-            : LocalDateTime.now().plusHours(request.getExpireHours()));
-    record.setUsedCount(0);
-    record.setStatus(Constants.SHARE_ACTIVE);
-    shareRecordMapper.insert(record);
+            : LocalDateTime.now().plusHours(request.getExpireHours());
+    List<String> codes = new ArrayList<>();
+    for (Long scheduleId : scheduleIds) {
+      Schedule schedule = scheduleMapper.selectById(scheduleId);
+      if (schedule == null || !Objects.equals(schedule.getUserId(), userId)) {
+        throw new BusinessException("行程不存在");
+      }
+      ShareRecord record = new ShareRecord();
+      record.setUserId(userId);
+      record.setScheduleId(schedule.getId());
+      record.setShareCode(RandomUtil.randomStringUpper(8));
+      record.setLevel(request.getLevel());
+      record.setAllowRemark(request.getAllowRemark() == null ? 0 : request.getAllowRemark());
+      record.setExpireTime(expireTime);
+      record.setUsedCount(0);
+      record.setStatus(Constants.SHARE_ACTIVE);
+      shareRecordMapper.insert(record);
+      codes.add(record.getShareCode());
+    }
 
     ShareLinkVO vo = new ShareLinkVO();
-    vo.setShareCode(record.getShareCode());
-    vo.setLink(LINK_PREFIX + record.getShareCode());
-    vo.setLevel(record.getLevel());
-    vo.setAllowRemark(record.getAllowRemark());
-    vo.setExpireTime(record.getExpireTime());
+    vo.setShareCode(codes.get(0));
+    vo.setShareCodes(codes);
+    vo.setCount(codes.size());
+    vo.setLink(LINK_PREFIX + String.join(",", codes));
+    vo.setLevel(request.getLevel());
+    vo.setAllowRemark(request.getAllowRemark() == null ? 0 : request.getAllowRemark());
+    vo.setExpireTime(expireTime);
     return vo;
   }
 
-  /** 解析分享内容（受好友两级授权约束） */
-  public SharedScheduleVO resolve(Long requesterId, String shareCode) {
-    ShareRecord share = findValidShare(shareCode);
-    Schedule schedule = scheduleMapper.selectById(share.getScheduleId());
-    if (schedule == null) {
-      throw new BusinessException("分享的行程不存在");
+  /** 解析分享内容（受好友两级授权约束），一条链接可包含多条行程 */
+  public List<SharedScheduleVO> resolve(Long requesterId, String code) {
+    List<String> codes = splitCodes(code);
+    if (codes.isEmpty()) {
+      throw new BusinessException("分享码不能为空");
     }
-    GrantRecord grant = grantService.requireGrant(share.getUserId(), requesterId);
-    return buildView(share, schedule, grant, requesterId);
+    List<SharedScheduleVO> result = new ArrayList<>();
+    for (String shareCode : codes) {
+      ShareRecord share = findValidShare(shareCode);
+      Schedule schedule = scheduleMapper.selectById(share.getScheduleId());
+      if (schedule == null) {
+        throw new BusinessException("分享的行程不存在");
+      }
+      GrantRecord grant = grantService.requireGrant(share.getUserId(), requesterId);
+      SharedScheduleVO view = buildView(share, schedule, grant, requesterId);
+      view.setShareCode(share.getShareCode());
+      result.add(view);
+    }
+    return result;
   }
 
-  /** 复制为本人独立行程（单向，不产生任何同步关系） */
+  /** 复制为本人独立行程（单向，不产生任何同步关系）；一条链接含多条行程时复制第一条 */
   @Transactional(rollbackFor = Exception.class)
   public Schedule copy(Long requesterId, String shareCode) {
-    ShareRecord share = findValidShare(shareCode);
+    List<String> codes = splitCodes(shareCode);
+    if (codes.isEmpty()) {
+      throw new BusinessException("分享码不能为空");
+    }
+    ShareRecord share = findValidShare(codes.get(0));
     if (Objects.equals(share.getUserId(), requesterId)) {
       throw new BusinessException("不能复制自己分享的行程");
     }
@@ -112,7 +153,9 @@ public class ShareService {
     int offset = source.getRemindOffsetMinutes() == null ? 15 : source.getRemindOffsetMinutes();
     copy.setRemindOffsetMinutes(offset);
     copy.setRemindTime(
-        source.getStartTime() == null ? null : source.getStartTime().minusMinutes(offset));
+        source.getStartTime() == null || offset <= 0
+            ? null
+            : source.getStartTime().minusMinutes(offset));
     copy.setReminded(0);
     scheduleMapper.insert(copy);
 
@@ -127,6 +170,29 @@ public class ShareService {
         source.getId(),
         "复制行程#" + source.getId());
     return copy;
+  }
+
+  /** 把分享链接推送给指定好友（仅好友之间，单向复制语义不变） */
+  public void send(Long userId, String shareCode, Long friendId) {
+    List<String> codes = splitCodes(shareCode);
+    if (codes.isEmpty()) {
+      throw new BusinessException("分享码不能为空");
+    }
+    for (String code : codes) {
+      findValidShare(code);
+    }
+    friendService.requireFriend(userId, friendId);
+    pushService.push(
+        friendId,
+        "share_link",
+        Map.of(
+            "fromUserId",
+            userId,
+            "link",
+            LINK_PREFIX + String.join(",", codes),
+            "count",
+            codes.size()));
+    accessLogService.record(userId, friendId, "share_send", "share", null, "发送行程链接");
   }
 
   private SharedScheduleVO buildView(
@@ -165,8 +231,7 @@ public class ShareService {
     return vo;
   }
 
-  private ShareRecord findValidShare(String code) {
-    String shareCode = extractCode(code);
+  private ShareRecord findValidShare(String shareCode) {
     ShareRecord share =
         shareRecordMapper.selectOne(
             Wrappers.<ShareRecord>lambdaQuery()
@@ -183,12 +248,21 @@ public class ShareService {
     return share;
   }
 
-  private String extractCode(String code) {
+  /** 从链接或分享码中取出全部分享码（多条行程以逗号分隔） */
+  private List<String> splitCodes(String code) {
+    List<String> codes = new ArrayList<>();
     if (!StringUtils.hasText(code)) {
-      throw new BusinessException("分享码不能为空");
+      return codes;
     }
     String trimmed = code.trim();
     int idx = trimmed.lastIndexOf('/');
-    return idx >= 0 ? trimmed.substring(idx + 1) : trimmed;
+    String raw = idx >= 0 ? trimmed.substring(idx + 1) : trimmed;
+    for (String item : raw.split(",")) {
+      String value = item.trim();
+      if (StringUtils.hasText(value)) {
+        codes.add(value);
+      }
+    }
+    return codes;
   }
 }

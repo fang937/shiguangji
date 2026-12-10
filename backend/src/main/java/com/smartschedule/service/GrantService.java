@@ -64,7 +64,13 @@ public class GrantService {
       record.setGranteeId(request.getGranteeId());
     }
     record.setLevel(request.getLevel());
-    record.setAllowRemark(request.getAllowRemark() == null ? 0 : request.getAllowRemark());
+    // 敏感备注属于授权 2 的二次授权，仅授权 1 时不允许开放备注
+    record.setAllowRemark(
+        request.getLevel() != null
+                && request.getLevel() >= Constants.GRANT_LEVEL_FULL
+                && Objects.equals(request.getAllowRemark(), 1)
+            ? 1
+            : 0);
     record.setExpireTime(
         request.getDurationHours() == null || request.getDurationHours() <= 0
             ? null
