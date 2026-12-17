@@ -332,10 +332,18 @@ async function save() {
 
   const conflicts = await findConflicts(startTime, endTime);
   if (conflicts.length > 0) {
-    const names = conflicts.map((item) => `「${item.title}」`).join('、');
+    // 冲突出现在弹窗里要能看清对方行程的起止时间
+    const names = conflicts
+      .map(
+        (item) =>
+          `「${item.title}」时间（${String(item.startTime).slice(11, 16)}-${String(
+            item.endTime
+          ).slice(11, 16)}）`
+      )
+      .join('、');
     const res = await uni.showModal({
       title: '时间冲突',
-      content: `与${names}时间冲突，是否仍然保存？`,
+      content: `与${names}冲突，是否仍然保存？`,
       confirmText: '仍然保存',
       cancelText: '取消'
     });

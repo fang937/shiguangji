@@ -1,7 +1,10 @@
 <template>
   <view class="page">
     <view v-if="pickMode" class="card">
-      <view class="title">选择好友</view>
+      <view class="row-between">
+        <text class="title">选择好友</text>
+        <text class="cancel-link" @click="cancelPick">取消</text>
+      </view>
       <view class="muted mt-s"
         >点击好友右侧的「发送」，把行程链接发给对方</view
       >
@@ -155,11 +158,19 @@ function goBusy(friendIdValue) {
 /** 把行程分享链接发送给选中的好友 */
 async function send(item) {
   await shareApi.send(shareCode.value, item.friendId);
+  uni.removeStorageSync('share_pick_link');
+  pickMode.value = false;
+  shareCode.value = '';
   uni.showToast({
     title: `已发送给${item.nickname || '好友'}`,
     icon: 'success'
   });
-  setTimeout(() => uni.navigateBack(), 600);
+}
+
+function cancelPick() {
+  uni.removeStorageSync('share_pick_link');
+  pickMode.value = false;
+  shareCode.value = '';
 }
 
 onLoad((options) => {
@@ -169,7 +180,15 @@ onLoad((options) => {
   }
 });
 
-onShow(load);
+onShow(() => {
+  // 从分享页“发给好友”跳转过来：读取待发送的链接进入选择好友模式
+  const pendingLink = uni.getStorageSync('share_pick_link');
+  if (pendingLink) {
+    pickMode.value = true;
+    shareCode.value = pendingLink;
+  }
+  load();
+});
 </script>
 
 <style scoped>
@@ -249,5 +268,9 @@ onShow(load);
 .tag.warn {
   background: #fdf0e2;
   color: #e08a2b;
+}
+.cancel-link {
+  font-size: 26rpx;
+  color: #f2664c;
 }
 </style>

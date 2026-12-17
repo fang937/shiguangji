@@ -168,15 +168,14 @@ function copyLink() {
   });
 }
 
-/** 跳转到好友列表选择接收人，由好友列表页完成发送 */
+/** 跳转到好友列表选择接收人，由好友列表页完成发送（好友页是 tabBar 页，需先存下链接再 switchTab） */
 function sendToFriend() {
   if (!link.value) {
     uni.showToast({ title: '请先生成分享链接', icon: 'none' });
     return;
   }
-  uni.navigateTo({
-    url: `/pages/friend/list?pick=1&code=${encodeURIComponent(link.value)}`
-  });
+  uni.setStorageSync('share_pick_link', link.value);
+  uni.switchTab({ url: '/pages/friend/list' });
 }
 
 onLoad((options) => {

@@ -4,9 +4,8 @@
       <view class="avatar">{{ (user.nickname || 'U').slice(0, 1) }}</view>
       <view class="profile-main">
         <view class="name">{{ user.nickname || '未设置昵称' }}</view>
-        <view class="phone">
-          ID {{ user.id || '-' }} · {{ maskPhone(user.phone) }}
-        </view>
+        <view class="phone">ID：{{ user.id || '-' }}</view>
+        <view class="phone">{{ maskPhone(user.phone) }}</view>
       </view>
       <text class="tag info">{{
         user.role === 1 ? '管理员' : '普通用户'
@@ -53,7 +52,7 @@
           <picker
             mode="time"
             :value="quietStart"
-            @change="(e) => (quietStart = e.detail.value)"
+            @change="onQuietStartChange"
           >
             <view class="time-pill">{{ quietStart || '开始' }}</view>
           </picker>
@@ -61,24 +60,26 @@
           <picker
             mode="time"
             :value="quietEnd"
-            @change="(e) => (quietEnd = e.detail.value)"
+            @change="onQuietEndChange"
           >
             <view class="time-pill">{{ quietEnd || '结束' }}</view>
           </picker>
         </view>
       </view>
-      <view class="cell" @click="saveQuiet">
+      <view class="cell quiet-switch-cell">
         <view class="cell-main">
-          <view class="cell-title">保存免打扰设置</view>
+          <view class="cell-title">免打扰设置</view>
+          <view class="cell-desc">{{
+            quietEnabled
+              ? '已开启，时段内提醒顺延到结束后'
+              : '已关闭，所有提醒正常推送'
+          }}</view>
         </view>
-        <text class="chevron">›</text>
-      </view>
-      <view class="cell" @click="closeQuiet">
-        <view class="cell-main">
-          <view class="cell-title">关闭免打扰</view>
-          <view class="cell-desc">清空免打扰时段，恢复全部提醒</view>
-        </view>
-        <text class="chevron">›</text>
+        <switch
+          :checked="quietEnabled"
+          color="#f2664c"
+          @change="onQuietSwitch"
+        />
       </view>
     </view>
 
@@ -125,6 +126,7 @@ import { clearLocalData } from '@/services/localdb';
 const user = ref(getUser() || {});
 const quietStart = ref('23:00');
 const quietEnd = ref('07:00');
+const quietEnabled = ref(false);
 const listening = ref(false);
 
 function maskPhone(phone) {
@@ -140,36 +142,55 @@ async function load() {
     ? String(profile.quietStart).slice(0, 5)
     : '';
   quietEnd.value = profile.quietEnd ? String(profile.quietEnd).slice(0, 5) : '';
+  quietEnabled.value = !!(profile.quietStart && profile.quietEnd);
   listening.value = isRunning();
 }
 
-async function saveQuiet() {
-  if (!quietStart.value || !quietEnd.value) {
-    uni.showToast({ title: '请先选择免打扰时段', icon: 'none' });
-    return;
-  }
-  const payload = {
+/** 保存免打扰时段（免打扰开启时修改时间即时保存） */
+async function persistQuiet() {
+  if (!quietStart.value || !quietEnd.value) return;
+  const updated = await userApi.update({
     quietStart: `${quietStart.value}:00`,
     quietEnd: `${quietEnd.value}:00`
-  };
-  const updated = await userApi.update(payload);
-  setUser(updated);
-  uni.showToast({ title: '已保存', icon: 'success' });
-}
-
-/** 关闭免打扰：清空时段，提醒不再顺延 */
-async function closeQuiet() {
-  const res = await uni.showModal({
-    title: '关闭免打扰',
-    content: '关闭后所有提醒恢复正常推送，确定关闭？'
   });
-  if (!res.confirm) return;
-  const updated = await userApi.update({ clearQuiet: true });
   user.value = updated;
   setUser(updated);
-  quietStart.value = '';
-  quietEnd.value = '';
-  uni.showToast({ title: '已关闭免打扰', icon: 'success' });
+}
+
+async function onQuietStartChange(e) {
+  quietStart.value = e.detail.value;
+  if (quietEnabled.value) {
+    await persistQuiet();
+    uni.showToast({ title: '已保存', icon: 'none' });
+  }
+}
+
+async function onQuietEndChange(e) {
+  quietEnd.value = e.detail.value;
+  if (quietEnabled.value) {
+    await persistQuiet();
+    uni.showToast({ title: '已保存', icon: 'none' });
+  }
+}
+
+/** 免打扰设置开关：开=开启免打扰并保存时段；关=关闭免打扰并清空时段 */
+async function onQuietSwitch(e) {
+  const on = !!e.detail.value;
+  if (on) {
+    if (!quietStart.value) quietStart.value = '23:00';
+    if (!quietEnd.value) quietEnd.value = '07:00';
+    await persistQuiet();
+    quietEnabled.value = true;
+    uni.showToast({ title: '已开启免打扰', icon: 'success' });
+  } else {
+    const updated = await userApi.update({ clearQuiet: true });
+    user.value = updated;
+    setUser(updated);
+    quietStart.value = '';
+    quietEnd.value = '';
+    quietEnabled.value = false;
+    uni.showToast({ title: '已关闭免打扰', icon: 'success' });
+  }
 }
 
 function toggleListen(e) {
@@ -250,6 +271,9 @@ onShow(load);
 }
 .quiet-cell {
   align-items: flex-start;
+}
+.quiet-switch-cell {
+  align-items: center;
 }
 .quiet-times {
   display: flex;

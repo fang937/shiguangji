@@ -120,15 +120,17 @@
             >{{ day.label }}</view
           >
         </view>
-        <view v-if="repeatMode === 'monthly'" class="day-grid">
-          <view
-            v-for="day in monthDays"
-            :key="day"
-            class="day-cell"
-            :class="{ active: byMonthDay.includes(day) }"
-            @click="toggleMonthDay(day)"
-            >{{ day }}</view
-          >
+        <view
+          v-if="repeatMode === 'monthly'"
+          class="calendar-trigger"
+          @click="showCalendar = true"
+        >
+          <text class="calendar-trigger-text">{{
+            byMonthDay.length
+              ? `每月 ${byMonthDay.join('、')} 号`
+              : '点击打开日历选择日期'
+          }}</text>
+          <text class="chevron">›</text>
         </view>
         <view v-if="repeatMode === 'weekly' && byDay.length === 0" class="muted mt-s"
           >请至少选择一天</view
@@ -136,7 +138,7 @@
         <view
           v-if="repeatMode === 'monthly' && byMonthDay.length === 0"
           class="muted mt-s"
-          >请至少选择一号</view
+          >请至少选择一天</view
         >
       </view>
 
@@ -144,11 +146,51 @@
         id ? '保存修改' : '创建待办'
       }}</view>
     </view>
+
+    <view v-if="showCalendar" class="cal-mask" @click="showCalendar = false">
+      <view class="cal-panel" @click.stop>
+        <view class="cal-head">
+          <text class="cal-nav" @click="shiftMonth(-1)">‹</text>
+          <text class="cal-title">{{ calYear }}年{{ calMonth + 1 }}月</text>
+          <text class="cal-nav" @click="shiftMonth(1)">›</text>
+        </view>
+        <view class="cal-week">
+          <text v-for="w in weekLabels" :key="w" class="cal-week-item">{{
+            w
+          }}</text>
+        </view>
+        <view class="cal-grid">
+          <view
+            v-for="(cell, index) in calendarCells"
+            :key="index"
+            class="cal-cell"
+            :class="{
+              empty: !cell,
+              active: cell && byMonthDay.includes(cell)
+            }"
+            @click="toggleMonthDay(cell)"
+          >
+            <text v-if="cell">{{ cell }}</text>
+          </view>
+        </view>
+        <view class="cal-tip muted"
+          >已选：{{ byMonthDay.length ? byMonthDay.join('、') + ' 号' : '未选择' }}</view
+        >
+        <view class="row gap cal-actions">
+          <view class="btn-ghost flex-1" @click="showCalendar = false"
+            >取消</view
+          >
+          <view class="btn-primary flex-1" @click="showCalendar = false"
+            >确定</view
+          >
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { todoApi } from '@/api/todo';
 import { enqueue } from '@/services/localdb';
@@ -185,7 +227,29 @@ const repeatModes = [
 const repeatMode = ref('none');
 const byDay = ref([]);
 const byMonthDay = ref([]);
-const monthDays = Array.from({ length: 31 }, (_, i) => i + 1);
+
+/** 按日历重复：弹窗月历选择每月固定日期 */
+const showCalendar = ref(false);
+const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
+const now = new Date();
+const calYear = ref(now.getFullYear());
+const calMonth = ref(now.getMonth());
+
+const calendarCells = computed(() => {
+  const firstWeekday = new Date(calYear.value, calMonth.value, 1).getDay();
+  const daysInMonth = new Date(calYear.value, calMonth.value + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(0);
+  for (let day = 1; day <= daysInMonth; day++) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(0);
+  return cells;
+});
+
+function shiftMonth(delta) {
+  const target = new Date(calYear.value, calMonth.value + delta, 1);
+  calYear.value = target.getFullYear();
+  calMonth.value = target.getMonth();
+}
 
 function toggleDay(value) {
   const index = byDay.value.indexOf(value);
@@ -197,6 +261,7 @@ function toggleDay(value) {
 }
 
 function toggleMonthDay(day) {
+  if (!day) return;
   const index = byMonthDay.value.indexOf(day);
   if (index >= 0) {
     byMonthDay.value.splice(index, 1);
@@ -393,24 +458,101 @@ onLoad((options) => {
 .mt-s {
   margin-top: 12rpx;
 }
-.day-grid {
+.calendar-trigger {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 84rpx;
+  padding: 0 22rpx;
+  background: #f7f3ee;
+  border-radius: 14rpx;
+}
+.calendar-trigger-text {
+  font-size: 28rpx;
+  color: #2b2622;
+}
+.cal-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.cal-panel {
+  width: 640rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  box-sizing: border-box;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+.cal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2b2622;
+}
+.cal-nav {
+  width: 80rpx;
+  text-align: center;
+  font-size: 40rpx;
+  color: #f2664c;
+}
+.cal-week {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
-  margin-top: 16rpx;
 }
-.day-cell {
-  width: 72rpx;
-  height: 72rpx;
-  line-height: 72rpx;
+.cal-week-item {
+  width: 14.28%;
   text-align: center;
-  border-radius: 12rpx;
-  background: #f7f3ee;
-  color: #7a7168;
   font-size: 24rpx;
+  color: #a79c90;
+  padding: 8rpx 0;
 }
-.day-cell.active {
+.cal-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cal-cell {
+  width: 14.28%;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  color: #2b2622;
+  border-radius: 12rpx;
+  box-sizing: border-box;
+}
+.cal-cell.empty {
+  color: transparent;
+}
+.cal-cell.active {
   background: #f2664c;
   color: #ffffff;
+}
+.cal-tip {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  text-align: center;
+}
+.cal-actions {
+  margin-top: 20rpx;
+}
+.row.gap {
+  gap: 16rpx;
+}
+.flex-1 {
+  flex: 1;
 }
 </style>
