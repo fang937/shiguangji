@@ -54,4 +54,10 @@ public class FriendController {
   public Result<List<FriendVO>> pending() {
     return Result.ok(friendService.pending(StpUtil.getLoginIdAsLong()));
   }
+
+  /** 我发出的好友申请（含已拒绝） */
+  @GetMapping("/sent")
+  public Result<List<FriendVO>> sent() {
+    return Result.ok(friendService.sent(StpUtil.getLoginIdAsLong()));
+  }
 }

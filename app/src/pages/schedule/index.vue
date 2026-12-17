@@ -162,7 +162,15 @@ async function remove(item) {
   load();
 }
 
-onShow(load);
+onShow(() => {
+  // 导入/编辑行程后跳到对应日期，避免新建或修改后的行程看起来“消失”
+  const focusDate = uni.getStorageSync('schedule_focus_date');
+  if (focusDate) {
+    uni.removeStorageSync('schedule_focus_date');
+    date.value = focusDate;
+  }
+  load();
+});
 </script>
 
 <style scoped>

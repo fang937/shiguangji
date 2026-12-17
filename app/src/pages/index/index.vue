@@ -166,8 +166,8 @@ async function load() {
   const date = today();
   const [list, todoPage, profile] = await Promise.all([
     scheduleApi.list({ startDate: date, endDate: date }),
-    // 待办数与待办列表口径一致：含已延期任务
-    todoApi.page({ current: 1, size: 5, statuses: [0, 2] }),
+    // 待办数与待办列表口径一致：含已延期任务；按最近创建排序，新建的待办（含未来日期）可立即看到
+    todoApi.page({ current: 1, size: 5, statuses: [0, 2], sort: 'recent' }),
     userApi.me().catch(() => null)
   ]);
   if (profile) {

@@ -35,6 +35,18 @@ export const GRANT_STATUS_TEXT = {
 
 export const TAGS = ['学习', '生活', '工作', '出行'];
 
+/** 解析通知可使用的事件类型（与后端识别结果保持一致） */
+export const EVENT_TYPES = [
+  '会议',
+  '课程安排',
+  '快递',
+  '预约',
+  '缴费',
+  '面试',
+  '订票',
+  '其他'
+];
+
 export const RRULE_PRESETS = [
   { label: '不重复', value: '' },
   { label: '每天', value: 'FREQ=DAILY;INTERVAL=1' },

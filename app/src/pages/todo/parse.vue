@@ -107,17 +107,24 @@
         </view>
       </view>
 
-      <view class="kv">
-        <text class="k">事件类型</text>
-        <text class="v">{{ result.eventType || '-' }}</text>
+      <view class="field">
+        <text class="label">事件类型</text>
+        <picker
+          :range="eventTypes"
+          :value="eventTypeIndex"
+          @change="onEventTypeChange"
+        >
+          <view class="picker">{{ form.eventType || '其他' }}</view>
+        </picker>
       </view>
-      <view class="kv">
-        <text class="k">原始分数</text>
-        <text class="v">{{
-          result.score === null || result.score === undefined
-            ? '-'
-            : result.score
-        }}</text>
+      <view class="field">
+        <text class="label">原始分数</text>
+        <input
+          v-model="form.score"
+          class="input"
+          type="digit"
+          placeholder="置信度分数，可修改"
+        />
       </view>
 
       <view class="btn-primary save-btn" @click="confirmCreate('todo')">
@@ -134,23 +141,39 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onLoad, onUnload } from '@dcloudio/uni-app';
 import { aiApi } from '@/api/ai';
 import { todoApi } from '@/api/todo';
 import { scheduleApi } from '@/api/schedule';
 import { useNotification } from '@/services/notification';
-import { TAGS } from '@/utils/constants';
+import { EVENT_TYPES, TAGS } from '@/utils/constants';
 
 const text = ref('');
 const result = ref(null);
 const parsing = ref(false);
 const recording = ref(false);
-const form = ref({ title: '', location: '', tag: '生活' });
+const eventTypes = EVENT_TYPES;
+const form = ref({
+  title: '',
+  location: '',
+  tag: '生活',
+  eventType: '其他',
+  score: ''
+});
 const startDate = ref('');
 const startClock = ref('');
 const deadlineDate = ref('');
 const deadlineClock = ref('');
+
+const eventTypeIndex = computed(() => {
+  const idx = eventTypes.indexOf(form.value.eventType);
+  return idx < 0 ? eventTypes.length - 1 : idx;
+});
+
+function onEventTypeChange(e) {
+  form.value.eventType = eventTypes[Number(e.detail.value)];
+}
 
 function simulate() {
   useNotification().simulate();
@@ -211,7 +234,12 @@ function fillForm(parsed) {
   form.value = {
     title: parsed.title || '',
     location: parsed.location || '',
-    tag: parsed.tag || '生活'
+    tag: parsed.tag || '生活',
+    eventType: parsed.eventType || '其他',
+    score:
+      parsed.score === null || parsed.score === undefined
+        ? ''
+        : String(parsed.score)
   };
   startDate.value = parsed.startTime ? String(parsed.startTime).slice(0, 10) : '';
   startClock.value = parsed.startTime ? String(parsed.startTime).slice(11, 16) : '';
@@ -281,16 +309,23 @@ async function confirmCreate(target) {
     uni.showToast({ title: '截止时间不能早于开始时间', icon: 'none' });
     return;
   }
+  const needSchedule = target === 'schedule' || target === 'both';
+  // 先校验再落库，避免只导入了待办而行程因缺少时间被跳过
+  if (needSchedule && !start && !deadline) {
+    uni.showToast({ title: '请先填写时间，再导入行程', icon: 'none' });
+    return;
+  }
   if (target === 'todo' || target === 'both') {
     await todoApi.create(buildTodoPayload());
   }
-  if (target === 'schedule' || target === 'both') {
+  if (needSchedule) {
     const payload = buildSchedulePayload();
-    if (!payload) {
-      uni.showToast({ title: '缺少时间，无法导入行程', icon: 'none' });
-      return;
-    }
     await scheduleApi.create(payload);
+    // 记录刚导入的行程日期，行程页打开时自动定位到该天
+    uni.setStorageSync(
+      'schedule_focus_date',
+      (start || deadline).slice(0, 10)
+    );
   }
   uni.showToast({
     title: target === 'both' ? '已导入待办与行程' : '已导入',

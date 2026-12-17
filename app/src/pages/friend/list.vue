@@ -47,6 +47,26 @@
       </view>
     </view>
 
+    <view v-if="sentList.length > 0" class="card">
+      <view class="row-between">
+        <text class="title">我发出的申请</text>
+        <text class="tag">{{ sentList.length }}</text>
+      </view>
+      <view
+        v-for="item in sentList"
+        :key="item.friendshipId"
+        class="pending-item"
+      >
+        <view>
+          <view class="name">{{ item.nickname }}</view>
+          <view class="sub">{{ item.phone }}</view>
+        </view>
+        <text class="tag" :class="item.status === 2 ? 'danger' : 'warn'">
+          {{ item.status === 2 ? '已被拒绝' : '等待对方处理' }}
+        </text>
+      </view>
+    </view>
+
     <view class="card">
       <view class="row-between">
         <text class="title">我的好友</text>
@@ -81,6 +101,7 @@ import { getUser, requireLogin } from '@/utils/auth';
 
 const friends = ref([]);
 const pendingList = ref([]);
+const sentList = ref([]);
 const friendId = ref('');
 const me = ref(getUser() || {});
 /** 选择好友发送行程链接模式 */
@@ -89,13 +110,15 @@ const shareCode = ref('');
 
 async function load() {
   if (!requireLogin()) return;
-  const [list, pending, profile] = await Promise.all([
+  const [list, pending, sent, profile] = await Promise.all([
     friendApi.list(),
     friendApi.pending(),
+    friendApi.sent(),
     userApi.me().catch(() => null)
   ]);
   friends.value = list || [];
   pendingList.value = pending || [];
+  sentList.value = sent || [];
   if (profile) me.value = profile;
 }
 

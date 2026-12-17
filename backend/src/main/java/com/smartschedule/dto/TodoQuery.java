@@ -16,6 +16,9 @@ public class TodoQuery {
   /** 多状态查询（如待办列表同时展示待办与已延期），传入时优先于 status */
   private List<Integer> statuses;
 
+  /** 排序方式：recent 按创建时间倒序（首页速览用），默认按优先级+截止时间 */
+  private String sort;
+
   private String keyword;
 
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

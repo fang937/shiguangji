@@ -301,7 +301,7 @@ async function findConflicts(startTime, endTime) {
     endDate: dateValue.value
   });
   return (list || []).filter((item) => {
-    if (id.value && item.id === id.value) return false;
+    if (id.value && Number(item.id) === Number(id.value)) return false;
     if (item.status === 3) return false;
     return item.startTime < endTime && startTime < item.endTime;
   });
@@ -367,6 +367,8 @@ async function save() {
     await scheduleApi.create(payload);
     uni.showToast({ title: '已创建', icon: 'success' });
   }
+  // 返回行程页时定位到当前编辑的日期，确保新建/修改后的行程可见
+  uni.setStorageSync('schedule_focus_date', dateValue.value);
   setTimeout(() => uni.navigateBack(), 600);
 }
 

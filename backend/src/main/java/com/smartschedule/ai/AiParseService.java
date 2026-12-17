@@ -39,15 +39,23 @@ public class AiParseService {
       Pattern.compile("([零一二三四五六七八九十两]{1,3})\\s*[点时]\\s*(半|[零一二三四五六七八九十]{1,3})?");
 
   private static final Pattern LOCATION_PATTERN =
-      Pattern.compile("(?:在|地点[:：])([\\u4e00-\\u9fa5A-Za-z0-9\\-]{2,18})");
+      Pattern.compile("(?:在|地点[:：])\\s*([\\u4e00-\\u9fa5A-Za-z0-9\\-]{2,18})");
 
   /** 常见场所词，通知文本往往不带“在”前缀，靠词表兜底识别 */
   private static final List<String> PLACE_KEYWORDS =
       List.of(
-          "大学生活动中心", "活动中心", "会议中心", "菜鸟驿站", "快递柜", "快递站", "图书馆", "教学楼", "行政楼", "实验楼", "实训楼", "自习室",
+          "大学生活动中心", "学生活动中心", "活动中心", "会议中心", "菜鸟驿站", "快递柜", "快递站", "图书馆", "教学楼", "行政楼", "实验楼", "实训楼", "综合楼", "主楼", "自习室",
           "报告厅", "会议室", "体育馆", "体育场", "篮球场", "操场", "食堂", "宿舍", "驿站", "咖啡厅", "医院", "机场", "火车站",
           "地铁站", "公交站", "教室", "礼堂", "超市", "银行", "营业厅", "校门口", "公司", "机房", "实验室", "北门", "南门", "东门",
-          "西门");
+          "西门", "腾讯会议", "训练馆", "游泳馆");
+
+  /** 截止时间的后置提示词，如「截止时间明天12点」 */
+  private static final List<String> DEADLINE_AFTER_CUES =
+      List.of("截止时间", "截止日期", "报名截止时间", "报名截止", "截止到", "截止至", "截至", "deadline", "截止");
+
+  /** 截止时间的前置提示词，如「周五下午5点前提交」 */
+  private static final List<String> DEADLINE_BEFORE_CUES =
+      List.of("之前提交", "之前完成", "之前交", "之前截止", "前提交", "前完成", "前交", "前截止", "以前");
 
   private static final String CN_DIGITS = "零一二三四五六七八九";
 
@@ -61,7 +69,7 @@ public class AiParseService {
       - startTime: 开始时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
       - deadline: 截止时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
       - tag: 只能从 学习/生活/工作/出行 中选一个
-      - eventType: 会议/快递/课程/预约/缴费/面试/订票/其他
+      - eventType: 会议/课程安排/快递/预约/缴费/面试/订票/其他
       - confidence: high 或 low（信息是否足够明确）
       """;
 
@@ -127,7 +135,12 @@ public class AiParseService {
       parsed.setStartTime(parseDateTime(node.path("startTime").asText("")));
       parsed.setDeadline(parseDateTime(node.path("deadline").asText("")));
       parsed.setTag(normalizeTag(node.path("tag").asText("")));
-      parsed.setEventType(node.path("eventType").asText("其他"));
+      parsed.setEventType(normalizeEventType(node.path("eventType").asText("其他")));
+      if (parsed.getStartTime() != null
+          && parsed.getDeadline() != null
+          && parsed.getDeadline().isBefore(parsed.getStartTime())) {
+        parsed.setDeadline(null);
+      }
       boolean high = "high".equalsIgnoreCase(node.path("confidence").asText("low"));
       parsed.setConfidence(high ? 1 : 2);
       parsed.setScore(high ? 0.9 : 0.45);
@@ -141,26 +154,44 @@ public class AiParseService {
   /** 本地规则兜底解析 */
   private ParsedTodo parseByRule(String text) {
     ParsedTodo parsed = new ParsedTodo();
-    parsed.setTitle(buildTitle(text));
+    String location = detectLocation(text);
+    parsed.setTitle(buildTitle(text, location));
     parsed.setDescription(text);
-    parsed.setLocation(detectLocation(text));
+    parsed.setLocation(location);
     parsed.setTag(detectTag(text));
     parsed.setEventType(detectEventType(text));
 
-    LocalDateTime time = detectTime(text);
-    parsed.setStartTime(time);
-    parsed.setDeadline(time);
+    // 截止时间单独识别；识别到截止语句后，开始时间只在剩余语句中查找
+    DeadlineResult deadlineResult = detectDeadline(text);
+    LocalDateTime deadline = deadlineResult.time;
+    String restText =
+        deadlineResult.span == null
+            ? text
+            : text.substring(0, deadlineResult.span[0])
+                + "，"
+                + text.substring(deadlineResult.span[1]);
+    LocalDateTime start = detectTime(restText);
+    if (start != null && deadline != null && deadline.isBefore(start)) {
+      // 截止早于开始属于报名截止等补充时间，不作为待办截止时间
+      deadline = null;
+    }
+    parsed.setStartTime(start);
+    parsed.setDeadline(deadline);
 
-    boolean confident = time != null && StringUtils.hasText(parsed.getLocation());
+    boolean confident = (start != null || deadline != null) && StringUtils.hasText(location);
     parsed.setConfidence(confident ? 1 : 2);
     parsed.setScore(confident ? 0.85 : 0.4);
     return parsed;
   }
 
-  private String buildTitle(String text) {
+  private String buildTitle(String text, String location) {
     String trimmed = text.trim().replaceAll("\\s+", " ");
-    // 去掉开头的时间/日期描述，标题更干净（原始文本仍完整保留在描述中）
-    for (int i = 0; i < 3; i++) {
+    // 去掉开头的【公告栏】/发送方抬头
+    trimmed = trimmed.replaceFirst("^(【[^】]*】|\\[[^\\]]*\\])\\s*", "");
+    // 去掉「课程安排：」「通知：」这类短前缀（仅中文/字母，避免误切 14:30 这类时间）
+    trimmed = trimmed.replaceFirst("^[\\u4e00-\\u9fa5A-Za-z]{1,8}[：:]\\s*", "");
+    // 去掉开头的时间/日期/地点描述，标题更干净（原始文本仍完整保留在描述中）
+    for (int i = 0; i < 4; i++) {
       String before = trimmed;
       trimmed =
           trimmed.replaceFirst(
@@ -169,6 +200,14 @@ public class AiParseService {
           trimmed.replaceFirst(
               "^(凌晨|早上|上午|中午|下午|傍晚|晚上)?\\s*(\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*[:：点时]\\s*(\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?\\s*",
               "");
+      if (StringUtils.hasText(location)) {
+        trimmed =
+            trimmed.replaceFirst(
+                "^(在|于|地点[:：]?)?\\s*"
+                    + Pattern.quote(location)
+                    + "\\s*(召开|举行|举办|开(?!会)|有)?\\s*",
+                "");
+      }
       trimmed = trimmed.replaceFirst("^(在|于)\\s*", "");
       if (before.equals(trimmed)) {
         break;
@@ -298,6 +337,73 @@ public class AiParseService {
     return LocalDateTime.of(finalDate, LocalTime.of(finalHour, finalMinute));
   }
 
+  private record DeadlineResult(LocalDateTime time, int[] span) {}
+
+  /** 识别「截止时间」语句：返回解析出的时间以及该语句在原文中的位置 */
+  private DeadlineResult detectDeadline(String text) {
+    if (!StringUtils.hasText(text)) {
+      return new DeadlineResult(null, null);
+    }
+    int bestIndex = Integer.MAX_VALUE;
+    String cue = null;
+    boolean beforeStyle = false;
+    for (String candidate : DEADLINE_AFTER_CUES) {
+      int idx = text.toLowerCase().indexOf(candidate.toLowerCase());
+      if (idx >= 0 && idx < bestIndex) {
+        bestIndex = idx;
+        cue = candidate;
+        beforeStyle = false;
+      }
+    }
+    for (String candidate : DEADLINE_BEFORE_CUES) {
+      int idx = text.indexOf(candidate);
+      if (idx >= 0 && idx < bestIndex) {
+        bestIndex = idx;
+        cue = candidate;
+        beforeStyle = true;
+      }
+    }
+    if (cue == null) {
+      return new DeadlineResult(null, null);
+    }
+    int clauseStart = 0;
+    for (int i = bestIndex - 1; i >= 0; i--) {
+      if (isClauseDelimiter(text.charAt(i))) {
+        clauseStart = i + 1;
+        break;
+      }
+    }
+    int clauseEnd = text.length();
+    for (int i = bestIndex; i < text.length(); i++) {
+      if (isClauseDelimiter(text.charAt(i))) {
+        clauseEnd = i;
+        break;
+      }
+    }
+    int phraseStart = beforeStyle ? clauseStart : bestIndex + cue.length();
+    int phraseEnd = beforeStyle ? bestIndex : clauseEnd;
+    String phrase = text.substring(phraseStart, phraseEnd);
+    LocalDateTime time = detectTime(phrase);
+    if (time == null) {
+      return new DeadlineResult(null, null);
+    }
+    // 整句视为截止时间语句，识别开始时间时将其剔除，避免把截止时间当成开始时间
+    return new DeadlineResult(time, new int[] {clauseStart, clauseEnd});
+  }
+
+  private boolean isClauseDelimiter(char c) {
+    return c == '，'
+        || c == ','
+        || c == '。'
+        || c == '；'
+        || c == ';'
+        || c == '！'
+        || c == '!'
+        || c == '？'
+        || c == '?'
+        || c == '\n';
+  }
+
   /** 中文数字转整数：三 / 十 / 十一 / 二十 / 两 */
   private int cnToInt(String value) {
     if (!StringUtils.hasText(value)) {
@@ -357,8 +463,8 @@ public class AiParseService {
       return "工作";
     }
     if (containsAny(
-        text, "作业", "考试", "课程", "上课", "学习", "复习", "讲座", "论文", "图书馆", "自习", "大创", "实验", "社团", "选课",
-        "教务")) {
+        text, "作业", "考试", "课程", "课表", "排课", "调课", "上课", "学习", "复习", "讲座", "论文", "图书馆", "自习", "大创", "实验", "社团", "选课",
+        "教务", "教学安排")) {
       return "学习";
     }
     if (containsAny(text, "航班", "机场", "火车", "高铁", "酒店", "出差", "取票", "车站", "地铁", "打车")) {
@@ -368,14 +474,14 @@ public class AiParseService {
   }
 
   private String detectEventType(String text) {
+    if (containsAny(text, "课程安排", "课程", "上课", "讲座", "课表", "排课", "调课", "选课", "考试", "教学")) {
+      return "课程安排";
+    }
     if (containsAny(text, "会议", "开会")) {
       return "会议";
     }
     if (containsAny(text, "快递", "取件")) {
       return "快递";
-    }
-    if (containsAny(text, "课程", "上课", "讲座")) {
-      return "课程";
     }
     if (containsAny(text, "预约", "挂号", "看诊")) {
       return "预约";
@@ -390,6 +496,34 @@ public class AiParseService {
       return "订票";
     }
     return "其他";
+  }
+
+  private String normalizeEventType(String type) {
+    if (!StringUtils.hasText(type)) {
+      return "其他";
+    }
+    if (containsAny(type, "课程", "上课", "讲座", "课表", "教学", "考试", "作业")) {
+      return "课程安排";
+    }
+    if (containsAny(type, "会议", "开会")) {
+      return "会议";
+    }
+    if (containsAny(type, "快递", "取件")) {
+      return "快递";
+    }
+    if (containsAny(type, "预约", "挂号")) {
+      return "预约";
+    }
+    if (containsAny(type, "缴费", "付款")) {
+      return "缴费";
+    }
+    if (containsAny(type, "面试")) {
+      return "面试";
+    }
+    if (containsAny(type, "订票", "车票", "机票")) {
+      return "订票";
+    }
+    return type.trim();
   }
 
   private String normalizeTag(String tag) {

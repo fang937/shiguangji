@@ -7,7 +7,7 @@
 | `openapi.yaml` | 推荐导入，可读性好 |
 | `openapi.json` | 等价 JSON，便于脚本处理 |
 
-规范已通过校验（49 个路径、34 个数据模型）；`openapi.yaml` 与 `openapi.json` 内容等价。
+规范已通过校验（50 个路径、34 个数据模型）；`openapi.yaml` 与 `openapi.json` 内容等价。
 所有操作均带 `summary`/`description`，请求体与成功响应示例已按实际返回结构填写。
 
 ---

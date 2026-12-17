@@ -124,10 +124,16 @@ public class TodoService {
             .lt(
                 query.getEndDate() != null,
                 Todo::getStartTime,
-                query.getEndDate() == null ? null : query.getEndDate().plusDays(1).atStartOfDay())
-            .orderByDesc(Todo::getPriority)
-            .orderByAsc(Todo::getDeadline)
-            .orderByDesc(Todo::getId);
+                query.getEndDate() == null ? null : query.getEndDate().plusDays(1).atStartOfDay());
+    if ("recent".equalsIgnoreCase(query.getSort())) {
+      // 最近创建优先：首页待办速览使用，新建的待办（含未来日期）能立即展示
+      wrapper.orderByDesc(Todo::getId);
+    } else {
+      wrapper
+          .orderByDesc(Todo::getPriority)
+          .orderByAsc(Todo::getDeadline)
+          .orderByDesc(Todo::getId);
+    }
     Page<Todo> page =
         todoMapper.selectPage(new Page<>(query.getCurrent(), query.getSize()), wrapper);
     return PageResult.of(page);

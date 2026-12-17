@@ -132,6 +132,26 @@ public class FriendService {
     return result;
   }
 
+  /** 我发出的好友申请（含待对方处理 / 已被拒绝），供申请方查看结果 */
+  public List<FriendVO> sent(Long userId) {
+    List<Friendship> friendships =
+        friendshipMapper.selectList(
+            Wrappers.<Friendship>lambdaQuery()
+                .eq(Friendship::getUserId, userId)
+                .in(
+                    Friendship::getStatus,
+                    List.of(Constants.FRIEND_PENDING, Constants.FRIEND_REJECTED))
+                .orderByDesc(Friendship::getId));
+    List<FriendVO> result = new ArrayList<>();
+    for (Friendship friendship : friendships) {
+      User target = userMapper.selectById(friendship.getFriendId());
+      if (target != null) {
+        result.add(toVO(friendship, target));
+      }
+    }
+    return result;
+  }
+
   public boolean areFriends(Long userId, Long otherUserId) {
     Friendship friendship = findBetween(userId, otherUserId);
     return friendship != null && Objects.equals(friendship.getStatus(), Constants.FRIEND_ACCEPTED);

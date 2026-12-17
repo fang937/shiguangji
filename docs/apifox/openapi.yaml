@@ -733,6 +733,14 @@ paths:
             type: array
             items:
               type: integer
+        - name: sort
+          in: query
+          required: false
+          description: 排序方式：recent 按创建时间倒序（首页速览用），默认按优先级+截止时间
+          schema:
+            type: string
+            enum:
+              - recent
         - name: tag
           in: query
           required: false
@@ -3306,6 +3314,87 @@ paths:
                     phone: 139****0001
                     avatar: ''
                     status: 0
+                    createTime: '2026-12-06T15:00:00'
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '403':
+          description: 无权限（HTTP 200 + code=403）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+  /api/friend/sent:
+    get:
+      tags:
+        - 好友
+      summary: 我发出的好友申请（含待处理与已被拒绝）
+      description: 我发出的好友申请（含待处理与已被拒绝）
+      operationId: 我发出的好友申请（含待处理与已被拒绝）
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FriendVO'
+              example:
+                code: 200
+                message: success
+                data:
+                  - friendshipId: 0
+                    friendId: 0
+                    nickname: 用户0001
+                    phone: 139****0001
+                    avatar: ''
+                    status: 2
                     createTime: '2026-12-06T15:00:00'
                 timestamp: 1796457967801
         '400':

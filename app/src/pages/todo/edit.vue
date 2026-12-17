@@ -166,7 +166,7 @@ const form = ref({
 });
 
 const startDate = ref(today());
-const startClock = ref('');
+const startClock = ref('09:00');
 const deadlineDate = ref('');
 const deadlineClock = ref('');
 
