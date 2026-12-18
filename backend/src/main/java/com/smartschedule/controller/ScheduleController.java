@@ -91,7 +91,7 @@ public class ScheduleController {
     return Result.ok(scheduleService.conflictSolutions(StpUtil.getLoginIdAsLong(), id));
   }
 
-  /** 通勤时长预估（高德地图 Web-API；未配置 Key 时按直线距离估算） */
+  /** 通勤时长预估（本地按直线距离估算） */
   @GetMapping("/commute")
   public Result<Integer> commute(
       @RequestParam BigDecimal fromLng,

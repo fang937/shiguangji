@@ -139,6 +139,14 @@ onLoad((options) => {
   if (options && options.code) {
     raw.value = `${SHARE_SCHEME}${options.code}`;
     resolve();
+    return;
+  }
+  // 从好友发来的分享消息进入：自动填入并解析
+  const pending = uni.getStorageSync('share_pending_link');
+  if (pending) {
+    uni.removeStorageSync('share_pending_link');
+    raw.value = pending;
+    resolve();
   }
 });
 </script>

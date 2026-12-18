@@ -31,7 +31,7 @@ Smart-Scheduling/
 │   └── native/android/notification-listener/   无障碍通知读取原生插件源码（可选）
 ├── admin-web/        Vue3 + Element Plus + ECharts 管理后台
 ├── docs/
-│   ├── apifox/       OpenAPI 规范（50 paths / 34 schemas）+ 联调说明
+│   ├── apifox/       OpenAPI 规范（48 paths / 34 schemas）+ 联调说明
 │   ├── 打包指南.md    Android 云打包 / 本地打包、iOS 边界与降级步骤
 │   ├── 测试记录.md    基线 → 清理 → 格式化 → 回归全记录
 │   └── 前端设计规范.md
@@ -46,7 +46,7 @@ Smart-Scheduling/
 - **后端**：Spring Boot 2.7.18、MyBatis-Plus 3.5.5、Sa-Token 1.37、Hutool、MySQL 8、Redis、WebSocket、JDK 17
 - **APP**：uni-app 3.x（Vue 3）+ Vite 5，Android 原生能力通过 UTS / 原生插件桥接
 - **后台**：Vue 3、Vue Router 4、Element Plus 2.7、ECharts 5、Axios
-- **第三方（可选）**：高德地图（地理编码 / 逆地理）、DeepSeek（AI 解析）、阿里云短信、UniPush 2.0（个推）
+- **第三方（可选）**：DeepSeek（AI 解析）、阿里云短信、UniPush 2.0（个推）
   —— 未配置凭证时均有降级路径，不影响主流程演示。
 
 ---
@@ -132,11 +132,11 @@ cd /d <项目路径>\Smart-Scheduling\app       && npm run build:app  :: 产物 
 | 项目 | 结果 |
 | --- | --- |
 | 后端接口冒烟 | 59 / 59 通过 |
-| 扩展能力（地图降级、重排建议、硬约束） | 5 / 5 通过 |
+| 扩展能力（重排建议、硬约束） | 3 / 3 通过 |
 | 三级提醒 + WebSocket | 通过 |
 | 定时任务（到期回收、自动重排推送） | 2 / 2 通过 |
 | 前端 UI 自动化（后台 4 项 + APP 10 项） | 14 / 14 通过 |
-| OpenAPI 规范校验 | VALID（50 paths / 34 schemas） |
+| OpenAPI 规范校验 | VALID（48 paths / 34 schemas） |
 
 明细见 `开发进度与测试报告.md` 与 `docs/测试记录.md`。
 
@@ -146,7 +146,7 @@ cd /d <项目路径>\Smart-Scheduling\app       && npm run build:app  :: 产物 
 
 1. **Android 原生插件**：无障碍通知读取 AAR 需在有 Android SDK 的环境编译并真机验证；当前仓库提供源码与集成步骤。
 2. **iOS**：不发布（通知抓取不可用）。
-3. **第三方凭证**：UniPush、阿里云短信、高德、DeepSeek 未配置真实凭证，仅验证降级逻辑。
+3. **第三方凭证**：UniPush、阿里云短信、DeepSeek 未配置真实凭证，仅验证降级逻辑。
 4. **系统日历同步**：仅 Android（CalendarProvider）实现；H5 端为降级提示。
 5. **明文 HTTP**：Android 9+ 对明文流量有限制，正式包建议后端走 HTTPS。
 

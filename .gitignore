@@ -14,9 +14,11 @@ target/
 .DS_Store
 Thumbs.db
 
-# 日志
+# 日志（仅忽略日志输出目录，避免误忽略 admin-web/src/views/logs 源码目录）
 *.log
-logs/
+/backend/logs/
+/admin-web/logs/
+/app/logs/
 
 # 敏感配置（严禁上传）
 .env

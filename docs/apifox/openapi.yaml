@@ -27,7 +27,6 @@ tags:
   - name: 授权
   - name: 分享
   - name: 通知抓取
-  - name: 地图
   - name: 管理后台
   - name: 健康检查
 security:
@@ -2266,9 +2265,9 @@ paths:
     get:
       tags:
         - 行程
-      summary: 通勤时长预估（高德，未配置 Key 时按直线距离）
-      description: 通勤时长预估（高德，未配置 Key 时按直线距离）
-      operationId: 通勤时长预估（高德，未配置_Key_时按直线距离）
+      summary: 通勤时长预估（本地按直线距离估算）
+      description: 根据出发地与目的地经纬度按直线距离与平均时速估算通勤分钟数；缺少坐标时返回默认 20 分钟
+      operationId: 通勤时长预估（本地按直线距离估算）
       responses:
         '200':
           description: 预估通勤分钟数
@@ -2373,7 +2372,7 @@ paths:
       tags:
         - 行程
       summary: 前置提醒建议：按通勤时长提前提醒
-      description: 前置提醒建议：按通勤时长提前提醒
+      description: 按当前位置到行程地点的通勤时长（本地按直线距离估算）给出建议提前量，范围 5-120 分钟
       operationId: 前置提醒建议：按通勤时长提前提醒
       responses:
         '200':
@@ -2397,9 +2396,6 @@ paths:
                             format: date-time
                             example: '2026-12-06T15:00:00'
                             nullable: true
-                          fallback:
-                            type: boolean
-                            description: true 表示未配置高德 Key，按直线距离估算
               example:
                 code: 200
                 message: success
@@ -2407,7 +2403,6 @@ paths:
                   commuteMinutes: 0
                   suggestOffsetMinutes: 0
                   remindTime: '2026-12-06T15:00:00'
-                  fallback: false
                 timestamp: 1796457967801
         '400':
           description: 参数错误/业务校验失败（HTTP 200 + code=400）
@@ -4567,199 +4562,6 @@ paths:
                 message: success
                 data: null
                 timestamp: 1796457967801
-  /api/map/geocode:
-    get:
-      tags:
-        - 地图
-      summary: 地址转经纬度（未配置 AMAP_KEY 时 data=null）
-      description: 地址转经纬度（未配置 AMAP_KEY 时 data=null）
-      operationId: 地址转经纬度（未配置_AMAP_KEY_时_data=null）
-      responses:
-        '200':
-          description: data 为 null 时客户端应允许手动填写经纬度
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        nullable: true
-                        properties:
-                          longitude:
-                            type: number
-                            format: double
-                            example: 118.09
-                          latitude:
-                            type: number
-                            format: double
-                            example: 24.61
-                          formattedAddress:
-                            type: string
-                          level:
-                            type: string
-              example:
-                code: 200
-                message: success
-                data:
-                  longitude: 118.09
-                  latitude: 24.61
-                  formattedAddress: ''
-                  level: ''
-                timestamp: 1796457967801
-        '400':
-          description: 参数错误/业务校验失败（HTTP 200 + code=400）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-        '401':
-          description: 未登录（HTTP 200 + code=401）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-        '403':
-          description: 无权限（HTTP 200 + code=403）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-      parameters:
-        - name: address
-          in: query
-          required: true
-          description: 地点名称
-          schema:
-            type: string
-        - name: city
-          in: query
-          required: false
-          description: 城市（可选）
-          schema:
-            type: string
-  /api/map/regeo:
-    get:
-      tags:
-        - 地图
-      summary: 经纬度转地址（未配置 Key 时 data=null）
-      description: 经纬度转地址（未配置 Key 时 data=null）
-      operationId: 经纬度转地址（未配置_Key_时_data=null）
-      responses:
-        '200':
-          description: 统一响应，code=200 表示成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        type: string
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: ''
-                timestamp: 1796457967801
-        '400':
-          description: 参数错误/业务校验失败（HTTP 200 + code=400）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-        '401':
-          description: 未登录（HTTP 200 + code=401）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-        '403':
-          description: 无权限（HTTP 200 + code=403）
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ResultBase'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-              example:
-                code: 200
-                message: success
-                data: null
-                timestamp: 1796457967801
-      parameters:
-        - name: lng
-          in: query
-          required: true
-          description: 经度
-          schema:
-            type: number
-            format: double
-            example: 118.09
-        - name: lat
-          in: query
-          required: true
-          description: 纬度
-          schema:
-            type: number
-            format: double
-            example: 118.09
   /api/admin/stats:
     get:
       tags:
@@ -5762,6 +5564,9 @@ components:
           type: integer
         reason:
           type: string
+        conflict:
+          type: boolean
+          description: true 表示与已有行程时间冲突（仍可确认导入）
           example: 高优先级优先安排
     ConflictSolutionVO:
       type: object

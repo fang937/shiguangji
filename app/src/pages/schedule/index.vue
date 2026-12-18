@@ -9,7 +9,7 @@
       </view>
       <view class="date-nav">
         <view class="nav-btn" @click="shift(-1)">‹</view>
-        <view class="nav-btn" @click="pickDate">今</view>
+        <view class="nav-btn" @click="pickDate">{{ quickLabel }}</view>
         <view class="nav-btn" @click="shift(1)">›</view>
       </view>
     </view>
@@ -91,6 +91,18 @@ const weekdayText = computed(() => {
 const dateLabel = computed(() => {
   const [year, month, day] = date.value.split('-');
   return `${Number(month)}月${Number(day)}日`;
+});
+
+/** 中间按钮随所选日期变化：今天/明天/后天/昨天分别显示 今/明/后/昨，其余显示日期数字 */
+const quickLabel = computed(() => {
+  const diff = Math.round(
+    (new Date(`${date.value}T00:00:00`) - new Date(`${today()}T00:00:00`)) / 86400000
+  );
+  if (diff === 0) return '今';
+  if (diff === 1) return '明';
+  if (diff === 2) return '后';
+  if (diff === -1) return '昨';
+  return date.value.slice(8, 10);
 });
 
 function statusText(status) {

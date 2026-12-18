@@ -2,7 +2,7 @@
   <div class="page-card">
     <h3 class="page-title">运营配置</h3>
     <p class="page-desc">
-      大模型 API、地图 Key、提醒与免打扰默认配置（仅管理员可改）
+      大模型 API、提醒与免打扰默认配置（仅管理员可改）
     </p>
 
     <div class="toolbar">

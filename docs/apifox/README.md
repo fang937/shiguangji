@@ -106,8 +106,8 @@ satoken: {{token}}
 - 所有成功响应已内嵌示例（`example`），Apifox 可直接生成 Mock；
 - 需要真实 AI 能力时，在后端配置 `DEEPSEEK_API_KEY`；未配置时走本地规则解析，
   返回结构一致，便于前端联调；
-- 地图接口 `GET /api/map/geocode`、`GET /api/map/regeo` 在未配置 `AMAP_KEY` 时
-  `data=null`，客户端应允许手动填写经纬度。
+- 通勤接口 `GET /api/schedule/commute`、`GET /api/schedule/{id}/commute` 由后端按
+  经纬度直线距离本地估算，不依赖第三方地图服务。
 
 ---
 

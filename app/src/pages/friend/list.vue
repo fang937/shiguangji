@@ -87,6 +87,7 @@
           <template v-else>
             <view class="mini ghost" @click="goGrant(item.friendId)">授权</view>
             <view class="mini ghost" @click="goBusy(item.friendId)">看忙闲</view>
+            <view class="mini danger" @click="removeFriend(item)">删除</view>
           </template>
         </view>
       </view>
@@ -153,6 +154,18 @@ function goGrant(friendIdValue) {
 }
 function goBusy(friendIdValue) {
   uni.navigateTo({ url: `/pages/grant/busy?userId=${friendIdValue}` });
+}
+
+/** 删除好友：双方好友关系一并解除 */
+async function removeFriend(item) {
+  const res = await uni.showModal({
+    title: '删除好友',
+    content: `确定删除好友「${item.nickname || '对方'}」？删除后互相不可查看忙闲与授权`
+  });
+  if (!res.confirm) return;
+  await friendApi.remove(item.friendshipId || item.id);
+  uni.showToast({ title: '已删除好友', icon: 'none' });
+  load();
 }
 
 /** 把行程分享链接发送给选中的好友 */
@@ -264,6 +277,10 @@ onShow(() => {
 .mini.ghost {
   background: #fdede8;
   color: #f2664c;
+}
+.mini.danger {
+  background: #fdeceb;
+  color: #d9483b;
 }
 .tag.warn {
   background: #fdf0e2;

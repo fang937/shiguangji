@@ -43,7 +43,6 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      AMAP_KEY: ${AMAP_KEY:-}
       TZ: Asia/Shanghai
     ports:
       - "8080:8080"

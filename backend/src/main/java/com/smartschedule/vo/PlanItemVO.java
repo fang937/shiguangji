@@ -16,4 +16,7 @@ public class PlanItemVO {
 
   /** 排程说明，如“高优先级优先安排” */
   private String reason;
+
+  /** 是否与已有行程时间冲突（仍可导入，前端展示「冲突」标记） */
+  private Boolean conflict;
 }

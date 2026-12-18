@@ -40,13 +40,15 @@
         </view>
         <view class="slot-main">
           <view v-if="slot.masked" class="busy-block"
-            >忙碌（对方未开放详情）</view
+            >忙碌（该时段已有安排）</view
           >
           <template v-else>
             <view class="slot-title">{{ slot.title }}</view>
             <view class="sub">{{ slot.location || '未填写地点' }}</view>
           </template>
-          <view v-if="slot.remark" class="remark">备注：{{ slot.remark }}</view>
+          <view v-if="!slot.masked && slot.remark" class="remark"
+            >备注：{{ slot.remark }}</view
+          >
         </view>
       </view>
     </view>
@@ -71,7 +73,12 @@ async function loadBusy() {
   }
   maskedHint.value = '';
   const res = await grantApi.busy(Number(userId.value), date.value);
-  slots.value = res || [];
+  // 查看忙闲只展示忙碌时段，即使对方已开放完整行程也不显示标题等详情
+  slots.value = (res || []).map((slot) => ({
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    masked: true
+  }));
 }
 
 async function loadDetail() {

@@ -25,10 +25,10 @@ public class SchedulingEngine {
   private static final int BUFFER_MINUTES = 15;
   private static final int STEP_MINUTES = 15;
 
-  private final AmapClient amapClient;
+  private final CommuteEstimator commuteEstimator;
 
-  public SchedulingEngine(AmapClient amapClient) {
-    this.amapClient = amapClient;
+  public SchedulingEngine(CommuteEstimator commuteEstimator) {
+    this.commuteEstimator = commuteEstimator;
   }
 
   /** 生成排程建议（不落库，需用户确认） */
@@ -36,6 +36,9 @@ public class SchedulingEngine {
     List<PlanItemVO> plans = new ArrayList<>();
     LocalDateTime windowStart = LocalDateTime.of(date, WINDOW_START);
     LocalDateTime windowEnd = LocalDateTime.of(date, WINDOW_END);
+    LocalDateTime now = LocalDateTime.now();
+    // 可排起点：过去的时间段不再占用，当天从当前时间（向上取整 5 分钟）开始排
+    LocalDateTime baseStart = now.isAfter(windowStart) ? ceilToFiveMinutes(now) : windowStart;
 
     List<TimeRange> occupied = new ArrayList<>();
     // 已存在的行程均占用时间（硬约束不再移动，软约束由用户确认后才落库）
@@ -45,7 +48,15 @@ public class SchedulingEngine {
       }
     }
 
-    List<Todo> sorted = new ArrayList<>(todos);
+    // 已过期的待办不再出现在排程建议中（避免每次生成都反复出现）
+    List<Todo> activeTodos = new ArrayList<>();
+    for (Todo todo : todos) {
+      if (!isExpired(todo, now)) {
+        activeTodos.add(todo);
+      }
+    }
+
+    List<Todo> sorted = new ArrayList<>(activeTodos);
     sorted.sort(
         Comparator.comparing((Todo t) -> t.getPriority() == null ? 1 : t.getPriority())
             .reversed()
@@ -54,11 +65,11 @@ public class SchedulingEngine {
     // 开始时间落在当天可排时段内的待办视为用户指定了固定时间，优先按原时间落位
     List<Todo> fixedTodos =
         sorted.stream()
-            .filter(todo -> isFixedTime(todo, date))
+            .filter(todo -> isFixedTime(todo, date, now))
             .sorted(Comparator.comparing(Todo::getStartTime))
             .toList();
     List<Todo> flexibleTodos =
-        sorted.stream().filter(todo -> !isFixedTime(todo, date)).toList();
+        sorted.stream().filter(todo -> !isFixedTime(todo, date, now)).toList();
 
     Todo previousTodo = null;
     LocalDateTime previousEnd = null;
@@ -68,23 +79,25 @@ public class SchedulingEngine {
       LocalDateTime slot = todo.getStartTime();
       LocalDateTime end = slot.plusMinutes(duration);
       String reason = "按你设定的开始时间安排";
+      boolean conflict = false;
       if (overlapsAny(slot, end, occupied)) {
-        // 与已有行程冲突时顺延到最近空闲时段；排不下则保留原时间并标注冲突，不再直接丢弃
+        // 与已有行程冲突时顺延到最近空闲时段；排不下则保留原时间并标注冲突，仍可导入
         LocalDateTime latestEnd = effectiveLatestEnd(todo, windowStart, windowEnd);
         LocalDateTime shifted =
             findFreeSlot(
-                slot.isBefore(windowStart) ? windowStart : slot, latestEnd, duration, occupied);
+                slot.isBefore(baseStart) ? baseStart : slot, latestEnd, duration, occupied);
         if (shifted != null) {
           slot = shifted;
           end = slot.plusMinutes(duration);
           reason = "原定时间与已有行程冲突，已顺延到 " + slot.toLocalTime() + " 安排";
         } else {
           reason = "原定时间与已有行程冲突，仍按原时间保留";
+          conflict = true;
         }
       }
       occupied.add(new TimeRange(slot, end));
       occupied.add(new TimeRange(end, end.plusMinutes(BUFFER_MINUTES)));
-      plans.add(buildPlanItem(todo, slot, end, reason));
+      plans.add(buildPlanItem(todo, slot, end, reason, conflict));
       previousTodo = todo;
       previousEnd = end;
     }
@@ -93,24 +106,34 @@ public class SchedulingEngine {
       int duration = estimateDuration(todo);
       LocalDateTime latestEnd = effectiveLatestEnd(todo, windowStart, windowEnd);
       // 与上一项之间预留通勤时间与休息缓冲
-      LocalDateTime earliestStart = windowStart;
+      LocalDateTime earliestStart = baseStart;
       if (previousEnd != null) {
         int gap = Math.max(commuteMinutes(previousTodo, todo), BUFFER_MINUTES);
         LocalDateTime candidate = previousEnd.plusMinutes(gap);
-        if (candidate.isAfter(windowStart)) {
+        if (candidate.isAfter(baseStart)) {
           earliestStart = candidate;
         }
       }
 
       LocalDateTime slot = findFreeSlot(earliestStart, latestEnd, duration, occupied);
+      String reason = buildReason(todo, previousTodo);
+      boolean conflict = false;
       if (slot == null) {
-        continue;
+        // 截止时间前没有空档：放宽到当天窗口结束再找；仍排不下也给出建议并标记冲突，不再丢弃
+        slot = findFreeSlot(earliestStart, windowEnd, duration, occupied);
+        if (slot != null) {
+          reason = "截止时间前无空闲时段，已安排在 " + slot.toLocalTime();
+        } else {
+          slot = earliestStart.isBefore(windowEnd) ? earliestStart : windowStart;
+          conflict = true;
+          reason = "当天时段紧张，与已有行程存在时间冲突";
+        }
       }
       LocalDateTime end = slot.plusMinutes(duration);
       occupied.add(new TimeRange(slot, end));
       occupied.add(new TimeRange(end, end.plusMinutes(BUFFER_MINUTES)));
 
-      plans.add(buildPlanItem(todo, slot, end, buildReason(todo, previousTodo)));
+      plans.add(buildPlanItem(todo, slot, end, reason, conflict));
 
       previousTodo = todo;
       previousEnd = end;
@@ -118,14 +141,27 @@ public class SchedulingEngine {
     return plans;
   }
 
-  /** 开始时间落在计划当天可排时段（08:00-22:00）内才视为用户指定的固定时间 */
-  private boolean isFixedTime(Todo todo, LocalDate date) {
+  /** 开始时间在当前之后、且落在计划当天可排时段（08:00-22:00）内，才视为用户指定的固定时间 */
+  private boolean isFixedTime(Todo todo, LocalDate date, LocalDateTime now) {
     LocalDateTime start = todo.getStartTime();
-    if (start == null || !start.toLocalDate().equals(date)) {
+    if (start == null || !start.toLocalDate().equals(date) || !start.isAfter(now)) {
       return false;
     }
     LocalTime time = start.toLocalTime();
     return !time.isBefore(WINDOW_START) && time.isBefore(WINDOW_END);
+  }
+
+  /** 已过期的待办：有截止时间按截止时间判断，否则按开始时间判断 */
+  private boolean isExpired(Todo todo, LocalDateTime now) {
+    LocalDateTime cutoff = todo.getDeadline() != null ? todo.getDeadline() : todo.getStartTime();
+    return cutoff != null && cutoff.isBefore(now);
+  }
+
+  /** 向上取整到下一个 5 分钟，避免排在过去的时间点 */
+  private LocalDateTime ceilToFiveMinutes(LocalDateTime time) {
+    int remainder = time.getMinute() % 5;
+    int add = remainder == 0 ? 0 : 5 - remainder;
+    return time.plusMinutes(add).withSecond(0).withNano(0);
   }
 
   /** 计划截止边界：取窗口结束时间与待办截止时间中较早者（截止时间早于窗口开始则忽略） */
@@ -139,7 +175,7 @@ public class SchedulingEngine {
   }
 
   private PlanItemVO buildPlanItem(
-      Todo todo, LocalDateTime slot, LocalDateTime end, String reason) {
+      Todo todo, LocalDateTime slot, LocalDateTime end, String reason, boolean conflict) {
     PlanItemVO vo = new PlanItemVO();
     vo.setTodoId(todo.getId());
     vo.setTitle(todo.getTitle());
@@ -148,6 +184,7 @@ public class SchedulingEngine {
     vo.setEndTime(end);
     vo.setPriority(todo.getPriority());
     vo.setReason(reason);
+    vo.setConflict(conflict);
     return vo;
   }
 
@@ -255,7 +292,7 @@ public class SchedulingEngine {
     if (from == null || from.getLongitude() == null || to == null || to.getLongitude() == null) {
       return BUFFER_MINUTES;
     }
-    return amapClient.estimateCommuteMinutes(
+    return commuteEstimator.estimateCommuteMinutes(
         from.getLongitude(), from.getLatitude(), to.getLongitude(), to.getLatitude());
   }
 

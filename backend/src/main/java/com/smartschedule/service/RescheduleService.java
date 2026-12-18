@@ -51,8 +51,13 @@ public class RescheduleService {
                 .lt(Schedule::getStartTime, now.minusMinutes(OVERDUE_MINUTES))
                 .gt(Schedule::getStartTime, now.minusHours(6))
                 .orderByAsc(Schedule::getStartTime)
-                .last("limit " + MAX_PER_SCAN));
+                // 多取一些候选，避免已推送过的旧行程占满窗口、导致新行程一直轮不到
+                .last("limit 200"));
+    int pushed = 0;
     for (Schedule schedule : overdue) {
+      if (pushed >= MAX_PER_SCAN) {
+        break;
+      }
       String key = DEDUPE_PREFIX + schedule.getId();
       if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
         continue;
@@ -67,6 +72,7 @@ public class RescheduleService {
             "message", "行程「" + schedule.getTitle() + "」已超时，建议改到 " + proposal.get("proposedStart"));
         pushService.push(schedule.getUserId(), "schedule_replan", proposal);
         redisTemplate.opsForValue().set(key, "1", Duration.ofDays(1));
+        pushed++;
         log.info(
             "生成重排建议 scheduleId={}, proposedStart={}",
             schedule.getId(),

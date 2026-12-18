@@ -1,7 +1,7 @@
 package com.smartschedule.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.smartschedule.algo.AmapClient;
+import com.smartschedule.algo.CommuteEstimator;
 import com.smartschedule.algo.SchedulingEngine;
 import com.smartschedule.common.BusinessException;
 import com.smartschedule.common.Constants;
@@ -33,19 +33,19 @@ public class ScheduleService {
   private final ScheduleMapper scheduleMapper;
   private final TodoService todoService;
   private final SchedulingEngine schedulingEngine;
-  private final AmapClient amapClient;
+  private final CommuteEstimator commuteEstimator;
   private final SmartScheduleProperties properties;
 
   public ScheduleService(
       ScheduleMapper scheduleMapper,
       TodoService todoService,
       SchedulingEngine schedulingEngine,
-      AmapClient amapClient,
+      CommuteEstimator commuteEstimator,
       SmartScheduleProperties properties) {
     this.scheduleMapper = scheduleMapper;
     this.todoService = todoService;
     this.schedulingEngine = schedulingEngine;
-    this.amapClient = amapClient;
+    this.commuteEstimator = commuteEstimator;
     this.properties = properties;
   }
 
@@ -182,10 +182,10 @@ public class ScheduleService {
     return schedulingEngine.conflictSolutions(target, sameDay);
   }
 
-  /** 通勤时长预估（高德 Web-API，未配置 Key 时按直线距离估算） */
+  /** 通勤时长预估（本地按直线距离估算） */
   public int commuteMinutes(
       BigDecimal fromLng, BigDecimal fromLat, BigDecimal toLng, BigDecimal toLat) {
-    return amapClient.estimateCommuteMinutes(fromLng, fromLat, toLng, toLat);
+    return commuteEstimator.estimateCommuteMinutes(fromLng, fromLat, toLng, toLat);
   }
 
   /** 按通勤时长给出前置提醒建议：路程多少分钟，就提前多少分钟提醒出发 */
@@ -193,7 +193,7 @@ public class ScheduleService {
       Long userId, Long id, BigDecimal fromLng, BigDecimal fromLat) {
     Schedule schedule = get(userId, id);
     int commute =
-        amapClient.estimateCommuteMinutes(
+        commuteEstimator.estimateCommuteMinutes(
             fromLng, fromLat, schedule.getLongitude(), schedule.getLatitude());
     int offset = Math.min(Math.max(commute, 5), 120);
     Map<String, Object> result = new LinkedHashMap<>();
@@ -202,7 +202,6 @@ public class ScheduleService {
     result.put(
         "remindTime",
         schedule.getStartTime() == null ? null : schedule.getStartTime().minusMinutes(offset));
-    result.put("fallback", !StringUtils.hasText(properties.getMap().getAmap().getKey()));
     return result;
   }
 

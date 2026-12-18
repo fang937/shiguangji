@@ -65,9 +65,6 @@ smart-schedule:
       api-key: ${DEEPSEEK_API_KEY:}
       model: deepseek-chat
       timeout-millis: 15000
-  map:
-    amap:
-      key: ${AMAP_KEY:}
   reminder:
     default-offset-minutes: 15
     scan-interval-millis: 60000

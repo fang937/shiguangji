@@ -12,7 +12,6 @@ public class SmartScheduleProperties {
 
   private Sms sms = new Sms();
   private Ai ai = new Ai();
-  private MapConfig map = new MapConfig();
   private Reminder reminder = new Reminder();
   private Push push = new Push();
 
@@ -57,16 +56,6 @@ public class SmartScheduleProperties {
     private String apiKey;
     private String model = "deepseek-chat";
     private long timeoutMillis = 15000;
-  }
-
-  @Data
-  public static class MapConfig {
-    private Amap amap = new Amap();
-  }
-
-  @Data
-  public static class Amap {
-    private String key;
   }
 
   @Data

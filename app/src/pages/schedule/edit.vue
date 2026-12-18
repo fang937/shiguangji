@@ -93,9 +93,6 @@
             placeholder="纬度 24.61"
           />
         </view>
-        <view class="btn-ghost mt-s" @click="resolveLocation"
-          >按地点名称解析坐标</view
-        >
         <view class="btn-ghost mt-s" @click="calcCommute"
           >按当前位置计算通勤提前量</view
         >
@@ -137,7 +134,6 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { scheduleApi } from '@/api/schedule';
-import { mapApi } from '@/api/map';
 import { getLocalRemark, saveLocalRemark } from '@/services/localdb';
 import { today } from '@/utils/format';
 
@@ -191,31 +187,7 @@ function onRemindChange(e) {
   form.value.remindOffsetMinutes = remindValues[index];
 }
 
-/** 按当前位置到行程地点的通勤时长设置提前量 */
-/** 通过高德地理编码把地点名称解析为经纬度（未配置 Key 时提示手动填写） */
-async function resolveLocation() {
-  const address = (form.value.location || '').trim();
-  if (!address) {
-    uni.showToast({ title: '请先填写地点名称', icon: 'none' });
-    return;
-  }
-  try {
-    const data = await mapApi.geocode(address);
-    if (!data || data.longitude === null || data.longitude === undefined) {
-      uni.showToast({
-        title: '未配置高德 Key 或未匹配到地点，请手动填写',
-        icon: 'none'
-      });
-      return;
-    }
-    form.value.longitude = String(data.longitude);
-    form.value.latitude = String(data.latitude);
-    uni.showToast({ title: '已解析坐标', icon: 'success' });
-  } catch (e) {
-    uni.showToast({ title: '地点解析失败，请手动填写', icon: 'none' });
-  }
-}
-
+/** 按当前位置到行程地点的通勤时长设置提前量（后端按直线距离估算） */
 function calcCommute() {
   if (!id.value) {
     uni.showToast({ title: '请先保存行程，再计算通勤提前量', icon: 'none' });
@@ -232,11 +204,8 @@ function calcCommute() {
         );
         form.value.remindOffsetMinutes = data.suggestOffsetMinutes;
         customOffset.value = true;
-        const tip = data.fallback
-          ? '未配置地图 Key，按直线距离估算'
-          : '已按实际通勤时长设置';
         uni.showToast({
-          title: `${tip}：提前 ${data.suggestOffsetMinutes} 分钟`,
+          title: `已按直线距离估算：提前 ${data.suggestOffsetMinutes} 分钟`,
           icon: 'none',
           duration: 2500
         });

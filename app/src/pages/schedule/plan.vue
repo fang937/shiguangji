@@ -36,7 +36,10 @@
             <text class="time-sub">{{ formatClock(item.endTime) }}</text>
           </view>
           <view>
-            <view class="plan-title">{{ item.title }}</view>
+            <view class="plan-title">
+              <text v-if="item.conflict" class="tag danger conflict-tag">冲突</text>
+              {{ item.title }}
+            </view>
             <view class="sub">{{ item.location || '未填写地点' }}</view>
           </view>
         </view>
@@ -134,6 +137,11 @@ onLoad((options) => {
 .plan-title {
   font-size: 30rpx;
   font-weight: 500;
+}
+.conflict-tag {
+  margin-right: 8rpx;
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
 }
 .check {
   width: 48rpx;
