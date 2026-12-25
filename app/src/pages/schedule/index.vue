@@ -4,23 +4,23 @@
       <view class="date-main">
         <view class="date-title">{{ dateLabel }}</view>
         <view class="date-sub">{{
-          date === today() ? '今天' : weekdayText
+          date === today() ? '今天 · ' + weekdayText : weekdayText
         }}</view>
       </view>
       <view class="date-nav">
         <view class="nav-btn" @click="shift(-1)">‹</view>
-        <view class="nav-btn" @click="pickDate">{{ quickLabel }}</view>
+        <view class="nav-btn center" @click="pickDate">{{ quickLabel }}</view>
         <view class="nav-btn" @click="shift(1)">›</view>
       </view>
     </view>
 
     <view class="action-row">
-      <view class="btn-ghost flex-1" @click="goCreate">新建行程</view>
+      <view class="btn-outline flex-1" @click="goCreate">+ 新建行程</view>
       <view class="btn-primary flex-1" @click="goPlan">AI 智能排程</view>
     </view>
 
     <view v-if="list.length === 0" class="card">
-      <view class="empty">当天暂无行程</view>
+      <view class="empty">当天暂无行程，点击上方新建或使用 AI 智能排程</view>
     </view>
 
     <view v-for="item in list" :key="item.id" class="card schedule-card">
@@ -29,6 +29,7 @@
           <text class="time">{{ formatClock(item.startTime) }}</text>
           <text class="time-end">{{ formatClock(item.endTime) }}</text>
         </view>
+        <view class="timeline-bar" :class="displayStatus(item).bar"></view>
         <view class="schedule-main">
           <view class="schedule-title">{{ item.title }}</view>
           <view class="schedule-meta">
@@ -46,6 +47,7 @@
         >敏感备注仅保存在本机</view
       >
       <view class="schedule-actions">
+        <text class="action" @click="goShare(item.id)">分享给好友</text>
         <text class="action danger" @click="remove(item)">删除</text>
       </view>
     </view>
@@ -63,8 +65,8 @@
       </view>
       <view class="cell" @click="goGrant">
         <view class="cell-main">
-          <view class="cell-title">好友忙闲</view>
-          <view class="cell-desc">查看授权范围内的空闲时段</view>
+          <view class="cell-title">查看好友忙闲</view>
+          <view class="cell-desc">查看授权范围内的空闲与忙碌时段</view>
         </view>
         <text class="chevron">›</text>
       </view>
@@ -89,11 +91,10 @@ const weekdayText = computed(() => {
 });
 
 const dateLabel = computed(() => {
-  const [year, month, day] = date.value.split('-');
+  const [, month, day] = date.value.split('-');
   return `${Number(month)}月${Number(day)}日`;
 });
 
-/** 中间按钮随所选日期变化：今天/明天/后天/昨天分别显示 今/明/后/昨，其余显示日期数字 */
 const quickLabel = computed(() => {
   const diff = Math.round(
     (new Date(`${date.value}T00:00:00`) - new Date(`${today()}T00:00:00`)) / 86400000
@@ -109,19 +110,18 @@ function statusText(status) {
   return SCHEDULE_STATUS_TEXT[status] || '';
 }
 
-/** 展示状态以实际时间为准：未到开始时间=待开始，进行中=进行中，已过结束时间=已结束 */
 function displayStatus(item) {
-  if (item.status === 3) return { text: '已取消', cls: '' };
-  if (item.status === 2) return { text: '已完成', cls: 'ok' };
+  if (item.status === 3) return { text: '已取消', cls: '', bar: 'muted' };
+  if (item.status === 2) return { text: '已完成', cls: 'ok', bar: 'ok' };
   const now = new Date();
   const start = item.startTime ? new Date(item.startTime) : null;
   const end = item.endTime ? new Date(item.endTime) : null;
-  if (start && now < start) return { text: '待开始', cls: '' };
+  if (start && now < start) return { text: '待开始', cls: '', bar: 'primary' };
   if (start && end && now >= start && now < end) {
-    return { text: '进行中', cls: 'info' };
+    return { text: '进行中', cls: 'info', bar: 'primary' };
   }
-  if (end && now >= end) return { text: '已结束', cls: 'warn' };
-  return { text: statusText(item.status), cls: '' };
+  if (end && now >= end) return { text: '已结束', cls: 'warn', bar: 'warn' };
+  return { text: statusText(item.status), cls: '', bar: 'primary' };
 }
 
 function shift(delta) {
@@ -153,6 +153,9 @@ function goCreate() {
 function goEdit(id) {
   uni.navigateTo({ url: `/pages/schedule/edit?id=${id}` });
 }
+function goShare(id) {
+  uni.navigateTo({ url: `/pages/share/create?scheduleId=${id}` });
+}
 function goPlan() {
   uni.navigateTo({ url: `/pages/schedule/plan?date=${date.value}` });
 }
@@ -175,7 +178,6 @@ async function remove(item) {
 }
 
 onShow(() => {
-  // 导入/编辑行程后跳到对应日期，避免新建或修改后的行程看起来“消失”
   const focusDate = uni.getStorageSync('schedule_focus_date');
   if (focusDate) {
     uni.removeStorageSync('schedule_focus_date');
@@ -191,64 +193,87 @@ onShow(() => {
 }
 .date-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  padding: 8rpx 4rpx 24rpx;
+  padding: 6rpx 4rpx 24rpx;
 }
 .date-title {
   font-size: 44rpx;
-  font-weight: 600;
-  color: #2b2622;
+  font-weight: 700;
+  color: #0f172a;
 }
 .date-sub {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: #a79c90;
+  color: #64748b;
 }
 .date-nav {
   display: flex;
   gap: 12rpx;
 }
 .nav-btn {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 50%;
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 20rpx;
   background: #ffffff;
-  border: 1rpx solid #efe7dd;
-  color: #7a7168;
+  border: 1rpx solid #e2e8f0;
+  color: #334155;
   font-size: 30rpx;
-  line-height: 62rpx;
-  text-align: center;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, 0.04);
+}
+.nav-btn.center {
+  background: #eef4ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+  font-size: 26rpx;
 }
 .action-row {
   display: flex;
   gap: 16rpx;
-  margin-bottom: 20rpx;
-}
-.flex-1 {
-  flex: 1;
+  margin-bottom: 22rpx;
 }
 .schedule-card {
-  padding: 24rpx 28rpx;
+  padding: 24rpx 26rpx;
 }
 .schedule-row {
   display: flex;
   align-items: center;
 }
 .time-col {
-  width: 112rpx;
+  width: 96rpx;
   display: flex;
   flex-direction: column;
 }
 .time {
   font-size: 28rpx;
-  font-weight: 500;
-  color: #2b2622;
+  font-weight: 700;
+  color: #0f172a;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #c4baae;
+  color: #94a3b8;
+}
+.timeline-bar {
+  width: 6rpx;
+  height: 64rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #2563eb 0%, #6366f1 100%);
+  margin: 0 20rpx 0 8rpx;
+  flex-shrink: 0;
+}
+.timeline-bar.ok {
+  background: #10b981;
+}
+.timeline-bar.warn {
+  background: #f59e0b;
+}
+.timeline-bar.muted {
+  background: #cbd5e1;
 }
 .schedule-main {
   flex: 1;
@@ -256,7 +281,8 @@ onShow(() => {
 }
 .schedule-title {
   font-size: 30rpx;
-  color: #2b2622;
+  font-weight: 600;
+  color: #0f172a;
 }
 .schedule-meta {
   display: flex;
@@ -266,39 +292,34 @@ onShow(() => {
   flex-wrap: wrap;
 }
 .meta-text {
-  font-size: 24rpx;
-  color: #a79c90;
+  font-size: 23rpx;
+  color: #64748b;
 }
 .remark {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #7a7168;
-  background: #f7f3ee;
-  border-radius: 10rpx;
+  color: #475569;
+  background: #f5f8fc;
+  border-radius: 14rpx;
   padding: 14rpx 18rpx;
 }
 .schedule-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 28rpx;
   margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #f1ebe3;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #eef2f7;
 }
 .action {
   font-size: 24rpx;
-  color: #f2664c;
+  font-weight: 500;
+  color: #2563eb;
 }
 .action.danger {
-  color: #d9483b;
-}
-.section-head {
-  padding: 24rpx 8rpx 12rpx;
-}
-.section-name {
-  font-size: 26rpx;
-  color: #a79c90;
+  color: #dc2626;
 }
 .quick-card {
-  padding: 0 28rpx;
+  padding: 4rpx 26rpx;
 }
 </style>

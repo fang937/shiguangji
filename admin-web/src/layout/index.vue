@@ -1,11 +1,11 @@
 <template>
   <el-container class="layout">
-    <el-aside :width="collapsed ? '64px' : '220px'" class="aside">
+    <el-aside :width="collapsed ? '68px' : '232px'" class="aside">
       <div class="brand" :class="{ mini: collapsed }">
-        <div class="brand-logo">SS</div>
+        <div class="brand-logo">拾</div>
         <div v-show="!collapsed" class="brand-text">
-          <div class="brand-name">智能行程协同</div>
-          <div class="brand-sub">管理后台</div>
+          <div class="brand-name">拾光集 · 智感日程</div>
+          <div class="brand-sub">运营与审计后台</div>
         </div>
       </div>
 
@@ -35,7 +35,7 @@
       </el-menu>
 
       <div v-show="!collapsed" class="aside-footer">
-        <span class="dot"></span>敏感操作全程留痕
+        <span class="dot"></span>隐私合规 · 全程留痕
       </div>
     </el-aside>
 
@@ -60,7 +60,7 @@
           <div class="admin-chip">
             <div class="avatar">{{ initial }}</div>
             <span class="admin-name">{{ user.nickname || '管理员' }}</span>
-            <el-tag size="small" :type="user.role === 1 ? 'warning' : 'info'">
+            <el-tag size="small" :type="user.role === 1 ? 'primary' : 'info'">
               {{ user.role === 1 ? '管理员' : '普通用户' }}
             </el-tag>
           </div>
@@ -134,7 +134,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   align-items: center;
   gap: 12px;
   padding: 22px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--wx-line);
 }
 .brand.mini {
   justify-content: center;
@@ -142,15 +142,17 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 }
 .brand-logo {
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #07c160 0%, #38d48a 100%);
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 18px;
   font-weight: 700;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
 }
 .brand-text {
   overflow: hidden;
@@ -158,47 +160,51 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 }
 .brand-name {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--wx-text-1);
 }
 .brand-sub {
   font-size: 12px;
-  color: var(--wx-text-2);
+  color: var(--wx-text-3);
+  margin-top: 2px;
 }
 .menu {
   border-right: none;
-  padding: 10px;
+  padding: 12px 10px;
   flex: 1;
   overflow-y: auto;
 }
 .menu :deep(.el-menu-item) {
-  border-radius: 8px;
-  margin-bottom: 4px;
-  color: var(--wx-text-1);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  height: 46px;
+  line-height: 46px;
+  color: var(--wx-text-2);
 }
 .menu :deep(.el-menu-item:hover) {
-  background: #f7f7f7;
+  background: #f4f7fb;
+  color: var(--wx-text-1);
 }
 .menu :deep(.el-menu-item.is-active) {
-  background: var(--wx-green-tint);
-  color: var(--wx-green);
+  background: var(--brand-tint);
+  color: var(--brand-primary);
   font-weight: 600;
 }
 .aside-footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 20px;
-  border-top: 1px solid #f0f0f0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--wx-line);
   font-size: 12px;
   color: var(--wx-text-3);
   white-space: nowrap;
 }
 .aside-footer .dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--wx-green);
+  background: #10b981;
 }
 .header {
   background: #ffffff;
@@ -206,38 +212,43 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 24px;
 }
 .header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .collapse-btn {
   color: var(--wx-text-2);
 }
 .header-title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--wx-text-1);
 }
 .header-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 .admin-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 4px 12px 4px 6px;
+  background: #f8fafc;
+  border: 1px solid var(--wx-line);
+  border-radius: 999px;
 }
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #07c160 0%, #38d48a 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -245,9 +256,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 .admin-name {
   color: var(--wx-text-1);
   font-size: 13px;
+  font-weight: 500;
 }
 .main {
   background: var(--wx-bg);
-  padding: 20px;
+  padding: 22px 24px;
 }
 </style>

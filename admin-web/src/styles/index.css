@@ -1,98 +1,70 @@
-/* 微信 WeUI 风格色板 */
+/* 拾光集 · 现代智感日程统一色板（清晨蔚蓝 Indigo-Blue） */
 :root {
-  --wx-green: #07c160;
-  --wx-green-dark: #06ad56;
-  --wx-green-tint: #e8f8f0;
-  --wx-blue: #10aeff;
-  --wx-blue-tint: #e6f6ff;
-  --wx-orange: #fa9d3b;
-  --wx-orange-tint: #fff3e6;
-  --wx-purple: #6467f0;
-  --wx-purple-tint: #ececfe;
-  --wx-red: #fa5151;
-  --wx-red-tint: #ffecec;
-  --wx-yellow: #ffc300;
-  --wx-link: #576b95;
+  --brand-primary: #2563eb;
+  --brand-primary-dark: #1d4ed8;
+  --brand-indigo: #4f46e5;
+  --brand-tint: #eef4ff;
 
-  --wx-bg: #ededed;
+  --wx-green: #10b981;
+  --wx-green-dark: #059669;
+  --wx-green-tint: #ecfdf5;
+  --wx-blue: #2563eb;
+  --wx-blue-tint: #eef4ff;
+  --wx-orange: #f59e0b;
+  --wx-orange-tint: #fffbeb;
+  --wx-purple: #6366f1;
+  --wx-purple-tint: #eef2ff;
+  --wx-red: #ef4444;
+  --wx-red-tint: #fef2f2;
+  --wx-link: #2563eb;
+
+  --wx-bg: #f4f7fb;
   --wx-card: #ffffff;
-  --wx-text-1: #191919;
-  --wx-text-2: #7f7f7f;
-  --wx-text-3: #b2b2b2;
-  --wx-line: #e5e5e5;
+  --wx-text-1: #0f172a;
+  --wx-text-2: #475569;
+  --wx-text-3: #94a3b8;
+  --wx-line: #e7edf5;
 
-  /* Element Plus 主题变量对齐微信 */
-  --el-color-primary: #07c160;
-  --el-color-primary-light-3: #51d490;
-  --el-color-primary-light-5: #83e0b0;
-  --el-color-primary-light-7: #b5eccf;
-  --el-color-primary-light-8: #cdf3df;
-  --el-color-primary-light-9: #e6f9ef;
-  --el-color-primary-dark-2: #069a4d;
+  /* Element Plus 主题变量对齐拾光集品牌蓝 */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
+  --el-color-primary-dark-2: #1d4ed8;
 
-  --el-color-success: #07c160;
-  --el-color-success-light-3: #51d490;
-  --el-color-success-light-5: #83e0b0;
-  --el-color-success-light-7: #b5eccf;
-  --el-color-success-light-8: #cdf3df;
-  --el-color-success-light-9: #e6f9ef;
-  --el-color-success-dark-2: #069a4d;
+  --el-color-success: #10b981;
+  --el-color-success-light-9: #ecfdf5;
+  --el-color-warning: #f59e0b;
+  --el-color-warning-light-9: #fffbeb;
+  --el-color-danger: #ef4444;
+  --el-color-error: #ef4444;
+  --el-color-danger-light-9: #fef2f2;
+  --el-color-info: #64748b;
 
-  --el-color-warning: #fa9d3b;
-  --el-color-warning-light-3: #fcba76;
-  --el-color-warning-light-5: #fdce9d;
-  --el-color-warning-light-7: #fee2c4;
-  --el-color-warning-light-8: #feebd8;
-  --el-color-warning-light-9: #fff5eb;
-  --el-color-warning-dark-2: #c87e2f;
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #334155;
+  --el-text-color-secondary: #64748b;
+  --el-text-color-placeholder: #94a3b8;
 
-  --el-color-danger: #fa5151;
-  --el-color-error: #fa5151;
-  --el-color-danger-light-3: #fc8585;
-  --el-color-danger-light-5: #fda8a8;
-  --el-color-danger-light-7: #fecbcb;
-  --el-color-danger-light-8: #fedcdc;
-  --el-color-danger-light-9: #ffeeee;
-  --el-color-danger-dark-2: #c84141;
-  --el-color-error-light-3: #fc8585;
-  --el-color-error-light-5: #fda8a8;
-  --el-color-error-light-7: #fecbcb;
-  --el-color-error-light-8: #fedcdc;
-  --el-color-error-light-9: #ffeeee;
-  --el-color-error-dark-2: #c84141;
-
-  --el-color-info: #8c8c8c;
-  --el-color-info-light-3: #aeaeae;
-  --el-color-info-light-5: #c6c6c6;
-  --el-color-info-light-7: #dddddd;
-  --el-color-info-light-8: #e8e8e8;
-  --el-color-info-light-9: #f4f4f4;
-  --el-color-info-dark-2: #707070;
-
-  --el-text-color-primary: #191919;
-  --el-text-color-regular: #4a4a4a;
-  --el-text-color-secondary: #7f7f7f;
-  --el-text-color-placeholder: #b2b2b2;
-  --el-text-color-disabled: #c8c8c8;
-
-  --el-border-color: #e5e5e5;
-  --el-border-color-light: #ebebeb;
-  --el-border-color-lighter: #f0f0f0;
-  --el-border-color-extra-light: #f5f5f5;
+  --el-border-color: #e2e8f0;
+  --el-border-color-light: #e7edf5;
+  --el-border-color-lighter: #eef2f7;
 
   --el-bg-color: #ffffff;
-  --el-bg-color-page: #ededed;
+  --el-bg-color-page: #f4f7fb;
   --el-fill-color-blank: #ffffff;
-  --el-fill-color-light: #f7f7f7;
-  --el-fill-color-lighter: #fafafa;
+  --el-fill-color-light: #f8fafc;
+  --el-fill-color-lighter: #f8fafc;
 
-  --el-border-radius-base: 8px;
-  --el-border-radius-small: 6px;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
 
   --el-menu-bg-color: #ffffff;
-  --el-menu-text-color: #191919;
-  --el-menu-active-color: #07c160;
-  --el-menu-hover-bg-color: #f7f7f7;
+  --el-menu-text-color: #334155;
+  --el-menu-active-color: #2563eb;
+  --el-menu-hover-bg-color: #f4f7fb;
 }
 
 * {
@@ -105,22 +77,24 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'SF Pro Display',
+    'Microsoft YaHei', sans-serif;
   background: var(--wx-bg);
   color: var(--wx-text-1);
+  -webkit-font-smoothing: antialiased;
 }
 
 .page-card {
   background: var(--wx-card);
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--wx-line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
 }
 
 .page-title {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   margin: 0 0 6px;
   color: var(--wx-text-1);
 }
@@ -134,20 +108,26 @@ body,
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 18px;
+  margin-bottom: 18px;
 }
 
-/* 统计卡：左侧色条 + 右上角浅色圆点，数值用强调色 */
 .stat-card {
-  --accent: var(--wx-green);
-  --accent-tint: var(--wx-green-tint);
+  --accent: var(--wx-blue);
+  --accent-tint: var(--wx-blue-tint);
   position: relative;
   overflow: hidden;
   background: var(--wx-card);
-  border-radius: 12px;
-  padding: 20px 20px 20px 24px;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--wx-line);
+  border-radius: 16px;
+  padding: 22px 22px 22px 26px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
 }
 
 .stat-card::before {
@@ -160,15 +140,14 @@ body,
   background: var(--accent);
 }
 
-/* 右上角彩色图标块 */
 .stat-icon {
   position: absolute;
-  right: 16px;
-  top: 16px;
+  right: 18px;
+  top: 18px;
   z-index: 1;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   background: var(--accent-tint);
   color: var(--accent);
   font-size: 20px;
@@ -178,28 +157,28 @@ body,
 }
 
 .stat-card.accent-green {
-  --accent: var(--wx-green);
-  --accent-tint: var(--wx-green-tint);
+  --accent: #2563eb;
+  --accent-tint: #eef4ff;
 }
 
 .stat-card.accent-blue {
-  --accent: var(--wx-blue);
-  --accent-tint: var(--wx-blue-tint);
+  --accent: #0284c7;
+  --accent-tint: #e0f2fe;
 }
 
 .stat-card.accent-orange {
-  --accent: var(--wx-orange);
-  --accent-tint: var(--wx-orange-tint);
+  --accent: #f59e0b;
+  --accent-tint: #fffbeb;
 }
 
 .stat-card.accent-purple {
-  --accent: var(--wx-purple);
-  --accent-tint: var(--wx-purple-tint);
+  --accent: #6366f1;
+  --accent-tint: #eef2ff;
 }
 
 .stat-card.accent-red {
-  --accent: var(--wx-red);
-  --accent-tint: var(--wx-red-tint);
+  --accent: #ef4444;
+  --accent-tint: #fef2f2;
 }
 
 .stat-label {
@@ -207,22 +186,22 @@ body,
   z-index: 1;
   color: var(--wx-text-2);
   font-size: 13px;
+  font-weight: 500;
 }
 
 .stat-value {
   position: relative;
   z-index: 1;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   margin-top: 8px;
-  color: var(--accent);
+  color: var(--wx-text-1);
 }
 
-/* 表格：表头浅灰底、圆角表头，接近微信列表观感 */
 .el-table th.el-table__cell {
-  background: #f7f7f7;
+  background: #f8fafc;
   color: var(--wx-text-2);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .el-table .el-table__cell {
@@ -230,11 +209,10 @@ body,
 }
 
 .el-card {
-  border-radius: 12px;
+  border-radius: 16px;
   border-color: var(--wx-line);
 }
 
-/* 页面头部：标题 + 说明在左，操作按钮在右 */
 .page-head {
   display: flex;
   align-items: flex-start;
@@ -251,7 +229,6 @@ body,
   margin-bottom: 0;
 }
 
-/* 页面切换淡入淡出 */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.18s ease;
@@ -262,26 +239,24 @@ body,
   opacity: 0;
 }
 
-/* 细滚动条 */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d8d8d8;
+  background: #cbd5e1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #bdbdbd;
+  background: #94a3b8;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* 窄屏：统计卡两列 / 单列 */
 @media (max-width: 1280px) {
   .stat-grid {
     grid-template-columns: repeat(2, 1fr);

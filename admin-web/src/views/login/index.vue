@@ -2,10 +2,10 @@
   <div class="login-page">
     <div class="login-card">
       <div class="brand">
-        <div class="brand-logo">SS</div>
+        <div class="brand-logo">拾</div>
         <div>
-          <div class="brand-name">AI 智能行程协同</div>
-          <div class="brand-sub">Web 管理后台</div>
+          <div class="brand-name">拾光集 · AI 智能行程协同</div>
+          <div class="brand-sub">Web 运营与安全审计后台</div>
         </div>
       </div>
 
@@ -13,21 +13,28 @@
         <el-form-item label="手机号">
           <el-input
             v-model="form.phone"
+            size="large"
             maxlength="11"
             placeholder="管理员手机号"
           />
         </el-form-item>
         <el-form-item label="验证码">
           <div class="code-row">
-            <el-input v-model="form.code" maxlength="6" placeholder="验证码" />
-            <el-button :loading="sending" @click="sendCode"
-              >获取验证码</el-button
-            >
+            <el-input
+              v-model="form.code"
+              size="large"
+              maxlength="6"
+              placeholder="验证码"
+            />
+            <el-button size="large" :loading="sending" @click="sendCode">
+              获取验证码
+            </el-button>
           </div>
         </el-form-item>
         <div v-if="devCode" class="dev-tip">演示模式验证码：{{ devCode }}</div>
         <el-button
           type="primary"
+          size="large"
           class="login-btn"
           :loading="loading"
           @click="login"
@@ -100,14 +107,15 @@ async function login() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #07c160 0%, #38d48a 45%, #e8f8f0 100%);
+  background: radial-gradient(circle at top left, #dbeafe 0%, #f4f7fb 46%, #e0e7ff 100%);
 }
 .login-card {
-  width: 400px;
+  width: 420px;
   background: #ffffff;
-  border-radius: 18px;
-  padding: 36px 34px;
-  box-shadow: 0 18px 50px rgba(7, 193, 96, 0.2);
+  border: 1px solid #e7edf5;
+  border-radius: 22px;
+  padding: 38px 36px;
+  box-shadow: 0 22px 54px rgba(37, 99, 235, 0.14);
 }
 .brand {
   display: flex;
@@ -116,24 +124,27 @@ async function login() {
   margin-bottom: 28px;
 }
 .brand-logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #07c160 0%, #38d48a 100%);
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
+  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
 }
 .brand-name {
   font-size: 18px;
   font-weight: 700;
-  color: #191919;
+  color: #0f172a;
 }
 .brand-sub {
   font-size: 12px;
-  color: #7f7f7f;
+  color: #64748b;
+  margin-top: 2px;
 }
 .code-row {
   display: flex;
@@ -142,20 +153,23 @@ async function login() {
 }
 .login-btn {
   width: 100%;
-  margin-top: 8px;
+  margin-top: 10px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: none;
 }
 .dev-tip {
-  background: #e8f8f0;
-  color: #06ad56;
-  border-radius: 8px;
-  padding: 8px 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
+  border-radius: 10px;
+  padding: 10px 14px;
   font-size: 13px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .tips {
-  margin-top: 18px;
+  margin-top: 20px;
   text-align: center;
-  color: #b2b2b2;
+  color: #94a3b8;
   font-size: 12px;
 }
 </style>

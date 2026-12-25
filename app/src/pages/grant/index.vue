@@ -46,7 +46,7 @@
         <switch
           :checked="form.allowRemark === 1"
           :disabled="form.level !== 2"
-          color="#f2664c"
+          color="#2563eb"
           @change="(e) => (form.allowRemark = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -54,7 +54,7 @@
         >仅授权 1（忙闲掩码）时不可开放敏感备注</view
       >
 
-      <view class="field">
+      <view class="field mt">
         <text class="label">有效期</text>
         <view class="chip-row">
           <view
@@ -72,14 +72,17 @@
     </view>
 
     <view class="card">
-      <view class="tabs">
+      <view class="segmented mb">
         <view
-          class="tab"
+          class="segmented-item"
           :class="{ active: tab === 'out' }"
           @click="tab = 'out'"
           >我发出的</view
         >
-        <view class="tab" :class="{ active: tab === 'in' }" @click="tab = 'in'"
+        <view
+          class="segmented-item"
+          :class="{ active: tab === 'in' }"
+          @click="tab = 'in'"
           >我收到的</view
         >
       </view>
@@ -149,14 +152,13 @@ function statusText(status) {
   return GRANT_STATUS_TEXT[status] || '';
 }
 
-/** 敏感备注属于授权 2 的二次授权，切回授权 1 时自动关闭 */
 function selectLevel(level) {
   form.value.level = level;
   if (level !== 2) form.value.allowRemark = 0;
 }
 function statusClass(status) {
   if (status === 0) return 'ok';
-  if (status === 2) return 'mute';
+  if (status === 2) return '';
   return 'warn';
 }
 
@@ -206,56 +208,36 @@ onShow(load);
 </script>
 
 <style scoped>
-.field {
-  margin-top: 24rpx;
-}
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-}
 .level-row {
   display: flex;
   gap: 16rpx;
 }
 .level {
   flex: 1;
-  border: 2rpx solid #e6ddd2;
-  border-radius: 16rpx;
-  padding: 20rpx;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 18rpx;
+  padding: 22rpx;
+  background: #f8fafc;
 }
 .level.active {
-  border-color: #f2664c;
-  background: #f3f7ff;
+  border-color: #2563eb;
+  background: #eef4ff;
 }
 .level-title {
-  font-size: 28rpx;
+  font-size: 27rpx;
   font-weight: 600;
+  color: #0f172a;
 }
 .level-desc {
   font-size: 22rpx;
-  color: #7a7168;
+  color: #64748b;
   margin-top: 8rpx;
-}
-.switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
 }
 .label-inline {
   font-size: 28rpx;
-  margin-bottom: 6rpx;
+  font-weight: 500;
+  color: #0f172a;
+  margin-bottom: 4rpx;
 }
 .chip-row {
   display: flex;
@@ -264,66 +246,31 @@ onShow(load);
 .chip {
   padding: 14rpx 30rpx;
   border-radius: 999rpx;
-  background: #f7f3ee;
-  color: #7a7168;
-  font-size: 26rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .chip.active {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
-}
-.tabs {
-  display: flex;
-  background: #f7f3ee;
-  border-radius: 999rpx;
-  padding: 6rpx;
-  margin-bottom: 10rpx;
-}
-.tab {
-  flex: 1;
-  text-align: center;
-  padding: 14rpx 0;
-  font-size: 26rpx;
-  color: #7a7168;
-  border-radius: 999rpx;
-}
-.tab.active {
-  background: #ffffff;
-  color: #f2664c;
-  font-weight: 600;
 }
 .grant-item {
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .grant-item:last-child {
   border-bottom: none;
 }
 .grant-title {
-  font-size: 28rpx;
-  font-weight: 500;
-}
-.mt-s {
-  margin-top: 10rpx;
-}
-.mt {
-  margin-top: 20rpx;
-}
-.tag.ok {
-  background: #e8f6ee;
-  color: #2e9e6b;
-}
-.tag.warn {
-  background: #fdf0e2;
-  color: #e08a2b;
-}
-.tag.mute {
-  background: #f1ebe3;
-  color: #a79c90;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f172a;
 }
 .revoke {
   margin-top: 14rpx;
-  color: #d9483b;
+  color: #dc2626;
   font-size: 24rpx;
+  font-weight: 500;
 }
 </style>

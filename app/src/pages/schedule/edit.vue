@@ -2,7 +2,7 @@
   <view class="page">
     <view class="card">
       <view class="field">
-        <text class="label">标题 *</text>
+        <text class="label">行程标题 *</text>
         <input
           v-model="form.title"
           class="input"
@@ -26,31 +26,20 @@
           <picker
             mode="date"
             :value="dateValue"
+            class="flex-1"
             @change="(e) => (dateValue = e.detail.value)"
           >
             <view class="picker">{{ dateValue }}</view>
           </picker>
-          <picker
-            mode="time"
-            :value="startClock"
-            @change="(e) => (startClock = e.detail.value)"
-          >
-            <view class="picker">{{ startClock }}</view>
-          </picker>
+          <view class="picker flex-1" @click="openTime('start')">
+            {{ startClock }}
+          </view>
         </view>
       </view>
 
       <view class="field">
         <text class="label">结束时间 *</text>
-        <view class="row gap">
-          <picker
-            mode="time"
-            :value="endClock"
-            @change="(e) => (endClock = e.detail.value)"
-          >
-            <view class="picker">{{ endClock }}</view>
-          </picker>
-        </view>
+        <view class="picker" @click="openTime('end')">{{ endClock }}</view>
       </view>
 
       <view class="field switch-row">
@@ -60,7 +49,7 @@
         </view>
         <switch
           :checked="form.hardConstraint === 1"
-          color="#f2664c"
+          color="#2563eb"
           @change="(e) => (form.hardConstraint = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -72,7 +61,7 @@
           :value="remindIndex"
           @change="onRemindChange"
         >
-          <view class="picker full">{{ remindLabel }}</view>
+          <view class="picker">{{ remindLabel }}</view>
         </picker>
         <view class="muted mt-s"
           >开启「按通勤」后，路程多少分钟就提前多少分钟提醒出发</view
@@ -102,7 +91,7 @@
         <text class="label">备注</text>
         <textarea
           v-model="form.remark"
-          class="textarea"
+          class="textarea remark-area"
           placeholder="非敏感备注会同步到云端"
           maxlength="300"
         />
@@ -115,7 +104,7 @@
         </view>
         <switch
           :checked="form.remarkLocalOnly === 1"
-          color="#f2664c"
+          color="#2563eb"
           @change="onLocalOnlyChange"
         />
       </view>
@@ -127,12 +116,21 @@
         >删除行程</view
       >
     </view>
+
+    <TimePickerModal
+      v-model:visible="pickerVisible"
+      :value="pickerField === 'start' ? startClock : endClock"
+      :title="pickerField === 'start' ? '行程开始时间' : '行程结束时间'"
+      :presets="['09:00', '10:00', '14:00', '16:00', '19:00']"
+      @confirm="onTimeConfirm"
+    />
   </view>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import TimePickerModal from '@/components/TimePickerModal.vue';
 import { scheduleApi } from '@/api/schedule';
 import { getLocalRemark, saveLocalRemark } from '@/services/localdb';
 import { today } from '@/utils/format';
@@ -141,6 +139,9 @@ const id = ref(null);
 const dateValue = ref(today());
 const startClock = ref('09:00');
 const endClock = ref('10:00');
+const pickerVisible = ref(false);
+const pickerField = ref('start');
+
 const form = ref({
   title: '',
   location: '',
@@ -177,6 +178,19 @@ const remindLabel = computed(() => {
   return remindOptions[remindIndex.value];
 });
 
+function openTime(field) {
+  pickerField.value = field;
+  pickerVisible.value = true;
+}
+
+function onTimeConfirm(val) {
+  if (pickerField.value === 'start') {
+    startClock.value = val;
+  } else {
+    endClock.value = val;
+  }
+}
+
 function onRemindChange(e) {
   const index = Number(e.detail.value);
   if (index === remindOptions.length - 1) {
@@ -187,7 +201,6 @@ function onRemindChange(e) {
   form.value.remindOffsetMinutes = remindValues[index];
 }
 
-/** 按当前位置到行程地点的通勤时长设置提前量（后端按直线距离估算） */
 function calcCommute() {
   if (!id.value) {
     uni.showToast({ title: '请先保存行程，再计算通勤提前量', icon: 'none' });
@@ -256,14 +269,12 @@ async function loadDetail(scheduleId) {
   if (data.endTime) {
     endClock.value = String(data.endTime).slice(11, 16);
   }
-  // 敏感备注仅存本机，进入编辑时从本地库回填
   if (data.remarkLocalOnly === 1) {
     const localRemark = await getLocalRemark(data.id);
     if (localRemark) form.value.remark = localRemark;
   }
 }
 
-/** 保存前检查与当天已有行程是否时间冲突 */
 async function findConflicts(startTime, endTime) {
   const list = await scheduleApi.list({
     startDate: dateValue.value,
@@ -301,7 +312,6 @@ async function save() {
 
   const conflicts = await findConflicts(startTime, endTime);
   if (conflicts.length > 0) {
-    // 冲突出现在弹窗里要能看清对方行程的起止时间
     const names = conflicts
       .map(
         (item) =>
@@ -344,7 +354,6 @@ async function save() {
     await scheduleApi.create(payload);
     uni.showToast({ title: '已创建', icon: 'success' });
   }
-  // 返回行程页时定位到当前编辑的日期，确保新建/修改后的行程可见
   uni.setStorageSync('schedule_focus_date', dateValue.value);
   setTimeout(() => uni.navigateBack(), 600);
 }
@@ -359,68 +368,18 @@ onLoad((options) => {
 </script>
 
 <style scoped>
-.field {
-  margin-bottom: 28rpx;
-}
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
 .label-inline {
   font-size: 28rpx;
-  margin-bottom: 6rpx;
+  font-weight: 500;
+  color: #0f172a;
+  margin-bottom: 4rpx;
 }
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-}
-.textarea {
-  width: 100%;
-  height: 160rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 18rpx 22rpx;
-  font-size: 28rpx;
-  box-sizing: border-box;
-}
-.row.gap {
-  gap: 16rpx;
-}
-.flex-1 {
-  flex: 1;
-}
-.mt-s {
-  margin-top: 12rpx;
-}
-.picker {
-  min-width: 220rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  text-align: center;
-}
-.picker.full {
-  width: 100%;
-  box-sizing: border-box;
-}
-.switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
+.remark-area {
+  height: 150rpx;
 }
 .danger-btn {
   margin-top: 20rpx;
-  color: #d9483b;
+  color: #dc2626;
+  background: #fef2f2;
 }
 </style>

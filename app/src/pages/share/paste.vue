@@ -7,12 +7,12 @@
       >
       <textarea
         v-model="raw"
-        class="textarea mt"
+        class="textarea mt paste-area"
         placeholder="smartschedule://share/XXXXXXXX"
         maxlength="300"
       />
-      <view class="row gap">
-        <view class="btn-ghost flex-1" @click="readClipboard">读取剪贴板</view>
+      <view class="row gap mt">
+        <view class="btn-outline flex-1" @click="readClipboard">读取剪贴板</view>
         <view class="btn-primary flex-1" @click="resolve">{{
           resolving ? '解析中...' : '解析行程'
         }}</view>
@@ -22,7 +22,7 @@
     <view v-if="details.length > 0" class="card">
       <view class="row-between">
         <text class="title">行程内容</text>
-        <text class="muted">该链接包含 {{ details.length }} 条行程</text>
+        <text class="tag info">共 {{ details.length }} 条行程</text>
       </view>
 
       <view
@@ -30,7 +30,7 @@
         :key="item.shareCode || index"
         class="share-item"
       >
-        <view class="row-between">
+        <view class="row-between mb-s">
           <text class="sub">行程 {{ index + 1 }}</text>
           <text class="tag" :class="item.masked ? 'warn' : 'ok'">
             {{ item.masked ? '忙闲掩码' : '完整信息' }}
@@ -86,7 +86,6 @@ function extractCode(text) {
   if (trimmed.startsWith(SHARE_SCHEME)) {
     return trimmed.slice(SHARE_SCHEME.length).split(/[\s?]/)[0];
   }
-  // 兼容直接粘贴分享码或带 http 前缀的情况
   const parts = trimmed.split('/');
   return parts[parts.length - 1].split('?')[0];
 }
@@ -109,14 +108,12 @@ async function resolve() {
   resolving.value = true;
   try {
     const res = await shareApi.resolve(code);
-    // 一条链接可包含多条行程
     details.value = Array.isArray(res) ? res : [res];
   } finally {
     resolving.value = false;
   }
 }
 
-/** 每条行程单独复制，复制的是该条行程自己的分享码 */
 async function copySchedule(item) {
   const code = item.shareCode || extractCode(raw.value);
   copyingCode.value = item.shareCode;
@@ -141,7 +138,6 @@ onLoad((options) => {
     resolve();
     return;
   }
-  // 从好友发来的分享消息进入：自动填入并解析
   const pending = uni.getStorageSync('share_pending_link');
   if (pending) {
     uni.removeStorageSync('share_pending_link');
@@ -152,57 +148,34 @@ onLoad((options) => {
 </script>
 
 <style scoped>
-.mt {
-  margin-top: 20rpx;
-}
-.mt-s {
-  margin-top: 10rpx;
-}
-.textarea {
-  width: 100%;
+.paste-area {
   height: 140rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
-  font-size: 28rpx;
-  box-sizing: border-box;
-  margin-bottom: 20rpx;
 }
-.row.gap {
-  gap: 16rpx;
-}
-.flex-1 {
-  flex: 1;
+.mb-s {
+  margin-bottom: 8rpx;
 }
 .share-item {
-  margin-top: 24rpx;
+  margin-top: 22rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #f1ebe3;
+  border-top: 1rpx solid #eef2f7;
 }
 .kv {
   display: flex;
-  padding: 18rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .k {
-  width: 140rpx;
-  color: #7a7168;
+  width: 130rpx;
+  color: #64748b;
   font-size: 26rpx;
 }
 .v {
   flex: 1;
   font-size: 28rpx;
-}
-.tag.ok {
-  background: #e8f6ee;
-  color: #2e9e6b;
-}
-.tag.warn {
-  background: #fdf0e2;
-  color: #e08a2b;
+  color: #0f172a;
 }
 .center {
   text-align: center;
-  margin-top: 16rpx;
+  margin-top: 18rpx;
 }
 </style>

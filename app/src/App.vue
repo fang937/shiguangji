@@ -1,6 +1,7 @@
 <script>
 import { isLogin } from '@/utils/auth';
 import { connectNotify } from '@/utils/socket';
+import { initPushClient, refreshUnreadCount } from '@/services/push';
 import { startCapture, isRunning } from '@/services/capture';
 import { initLocalDb, syncOutbox } from '@/services/localdb';
 
@@ -9,6 +10,7 @@ export default {
     initLocalDb();
     if (isLogin()) {
       connectNotify();
+      initPushClient();
       // 仅在用户此前开启过抓取时自动恢复监听，默认不读取任何应用
       if (isRunning()) startCapture();
     }
@@ -16,6 +18,8 @@ export default {
   onShow() {
     if (!isLogin()) return;
     connectNotify();
+    initPushClient();
+    refreshUnreadCount();
     // 联网后自动补传离线创建的待办
     syncOutbox().then((res) => {
       if (res.synced > 0) {
@@ -27,7 +31,7 @@ export default {
     });
   },
   onHide() {
-    // 保留连接，后台仍可接收授权/提醒消息
+    // 保留连接，后台仍可接收授权/提醒/分享推送消息
   }
 };
 </script>

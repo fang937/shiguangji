@@ -14,16 +14,17 @@
     </div>
 
     <el-table :data="list" v-loading="loading" border stripe>
-      <el-table-column prop="userId" label="被访问者" width="110" />
-      <el-table-column prop="visitorId" label="访问者" width="110" />
+      <el-table-column type="index" :index="rowIndex" label="序号" width="76" />
+      <el-table-column prop="userId" label="被访问者" width="100" />
+      <el-table-column prop="visitorId" label="访问者" width="100" />
       <el-table-column label="动作" width="140">
         <template #default="{ row }">
           <el-tag size="small" :type="actionType(row.action)">{{ actionText(row.action) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="targetType" label="目标类型" width="120" />
+      <el-table-column prop="targetType" label="目标类型" width="110" />
       <el-table-column prop="detail" label="详情" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="ip" label="IP" width="150" />
+      <el-table-column prop="ip" label="IP" width="140" />
       <el-table-column prop="createTime" label="时间" min-width="170" />
     </el-table>
 
@@ -57,6 +58,10 @@ const ACTION_TEXT = {
   copy_schedule: '复制行程',
   share_send: '发送行程链接',
   notification_read: '读取通知'
+}
+
+function rowIndex(index) {
+  return (current.value - 1) * size.value + index + 1
 }
 
 function actionText(action) {

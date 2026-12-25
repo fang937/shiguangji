@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/config';
+import { getBaseUrl } from '@/config';
 import { getToken, clearAuth } from '@/utils/auth';
 
 function buildQuery(params) {
@@ -33,7 +33,7 @@ export function request(options) {
   const token = getToken();
   return new Promise((resolve, reject) => {
     uni.request({
-      url: BASE_URL + url + buildQuery(params),
+      url: getBaseUrl() + url + buildQuery(params),
       method,
       data,
       timeout: 15000,

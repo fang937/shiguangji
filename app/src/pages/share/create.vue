@@ -3,13 +3,13 @@
     <view class="card">
       <view class="title">分享我的行程</view>
       <view class="muted mt-s"
-        >生成链接后发送给好友，对方粘贴并确认后复制为独立行程（单向复制，无同步）</view
+        >生成链接后可直接推送给好友，对方在「好友页」或「消息中心」点击即可一键复制为独立行程</view
       >
 
       <view class="field mt">
         <text class="label">选择日期</text>
         <picker mode="date" :value="date" @change="onDateChange">
-          <view class="picker full">{{ date }}</view>
+          <view class="picker">{{ date }}</view>
         </picker>
       </view>
 
@@ -27,13 +27,13 @@
         >
           <view class="row-between">
             <text class="opt-title">{{ item.title }}</text>
-            <text class="sub"
+            <text class="opt-time"
               >{{ formatClock(item.startTime) }}-{{
                 formatClock(item.endTime)
               }}</text
             >
           </view>
-          <text class="sub">{{ item.location || '未填写地点' }}</text>
+          <text class="muted">{{ item.location || '未填写地点' }}</text>
         </view>
       </view>
 
@@ -41,10 +41,10 @@
         <text class="label">分享级别</text>
         <view class="chip-row">
           <view class="chip" :class="{ active: level === 1 }" @click="level = 1"
-            >仅忙闲（授权1）</view
+            >仅忙闲（授权 1）</view
           >
           <view class="chip" :class="{ active: level === 2 }" @click="level = 2"
-            >完整行程（授权2）</view
+            >完整行程（授权 2）</view
           >
         </view>
       </view>
@@ -56,7 +56,7 @@
         </view>
         <switch
           :checked="allowRemark === 1"
-          color="#f2664c"
+          color="#2563eb"
           @change="(e) => (allowRemark = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -80,15 +80,19 @@
       }}</view>
     </view>
 
-    <view v-if="link" class="card">
-      <view class="title">分享链接</view>
-      <view class="muted mt-s">该链接包含 {{ shareCount }} 条行程</view>
+    <view v-if="link" class="card link-card">
+      <view class="row-between">
+        <text class="title">分享链接已生成</text>
+        <text class="tag info">{{ shareCount }} 条行程</text>
+      </view>
       <view class="link-box">{{ link }}</view>
       <view class="row gap mt">
-        <view class="btn-ghost flex-1" @click="copyLink">复制链接</view>
+        <view class="btn-outline flex-1" @click="copyLink">复制链接</view>
         <view class="btn-primary flex-1" @click="sendToFriend">发给好友</view>
       </view>
-      <view class="muted mt-s">对方在 App 内粘贴该链接即可复制行程</view>
+      <view class="muted mt-s">
+        点击「发给好友」后将直接推送到好友的「消息中心」和「好友页 - 好友发来的行程」
+      </view>
     </view>
   </view>
 </template>
@@ -121,7 +125,6 @@ async function load() {
     startDate: date.value,
     endDate: date.value
   });
-  // 切换日期后只保留当天仍存在的已选行程
   const ids = mySchedules.value.map((item) => item.id);
   selectedIds.value = selectedIds.value.filter((id) => ids.includes(id));
 }
@@ -168,7 +171,6 @@ function copyLink() {
   });
 }
 
-/** 跳转到好友列表选择接收人，由好友列表页完成发送（好友页是 tabBar 页，需先存下链接再 switchTab） */
 function sendToFriend() {
   if (!link.value) {
     uni.showToast({ title: '请先生成分享链接', icon: 'none' });
@@ -187,47 +189,25 @@ onShow(load);
 </script>
 
 <style scoped>
-.mt {
-  margin-top: 20rpx;
-}
-.mt-s {
-  margin-top: 12rpx;
-}
-.field {
-  margin-top: 26rpx;
-}
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
-.picker {
-  min-width: 220rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  text-align: center;
-}
-.picker.full {
-  width: 100%;
-  box-sizing: border-box;
-}
 .schedule-option {
-  border: 2rpx solid #e6ddd2;
-  border-radius: 14rpx;
-  padding: 20rpx;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 18rpx;
+  padding: 22rpx;
   margin-bottom: 14rpx;
+  background: #f8fafc;
 }
 .schedule-option.active {
-  border-color: #f2664c;
-  background: #f3f7ff;
+  border-color: #2563eb;
+  background: #eef4ff;
 }
 .opt-title {
-  font-size: 28rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+.opt-time {
+  font-size: 24rpx;
+  color: #2563eb;
   font-weight: 500;
 }
 .chip-row {
@@ -236,41 +216,35 @@ onShow(load);
   flex-wrap: wrap;
 }
 .chip {
-  padding: 14rpx 26rpx;
+  padding: 14rpx 28rpx;
   border-radius: 999rpx;
-  background: #f7f3ee;
-  color: #7a7168;
-  font-size: 24rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .chip.active {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
-}
-.switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
 }
 .label-inline {
   font-size: 28rpx;
-  margin-bottom: 6rpx;
+  font-weight: 500;
+  color: #0f172a;
+  margin-bottom: 4rpx;
+}
+.link-card {
+  border-color: #bfdbfe;
 }
 .link-box {
   margin-top: 18rpx;
-  background: #f7f3ee;
-  border-radius: 12rpx;
-  padding: 20rpx;
-  font-size: 24rpx;
-  color: #f2664c;
+  background: #eef4ff;
+  border: 1rpx solid #dbeafe;
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  color: #1d4ed8;
   word-break: break-all;
-}
-.row.gap {
-  gap: 16rpx;
-}
-.flex-1 {
-  flex: 1;
 }
 </style>

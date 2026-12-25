@@ -1,8 +1,11 @@
 <template>
   <view class="page todo-page">
     <view class="list-head">
-      <text class="page-title">待办清单</text>
-      <text class="add-link" @click="goEdit()">+ 新建</text>
+      <view>
+        <view class="page-title">待办清单</view>
+        <view class="muted">按优先级与分类管理，支持一键 AI 排程</view>
+      </view>
+      <view class="add-pill" @click="goEdit()">+ 新建待办</view>
     </view>
 
     <view class="segmented">
@@ -44,7 +47,12 @@
       <view class="empty">暂无待办，点击右上角新建或使用 AI 解析</view>
     </view>
 
-    <view v-for="item in list" :key="item.id" class="card todo-card">
+    <view
+      v-for="item in list"
+      :key="item.id"
+      class="card todo-card"
+      :class="`prio-${priorityClass(item.priority)}`"
+    >
       <view class="todo-row">
         <view
           v-if="item.status === 0 || item.status === 2"
@@ -61,18 +69,19 @@
             <text class="tag" :class="tagClass(item.tag)">{{
               item.tag || '未分类'
             }}</text>
-            <text class="priority" :class="priorityClass(item.priority)">{{
-              priorityText(item.priority)
-            }}</text>
+            <text class="priority" :class="priorityClass(item.priority)">
+              {{ priorityText(item.priority) }}优先
+            </text>
             <text v-if="item.status === 2" class="tag warn">已延期</text>
             <text v-if="item.deadline" class="meta-text"
               >截止 {{ formatTime(item.deadline) }}</text
             >
+            <text v-else-if="!item.startTime" class="meta-text">灵活时间</text>
             <text v-if="item.location" class="meta-text"
               >· {{ item.location }}</text
             >
           </view>
-          <view v-if="item.rrule" class="meta-text">
+          <view v-if="item.rrule" class="meta-text mt-xs">
             周期：{{ rruleText(item.rrule) }}
           </view>
         </view>
@@ -119,7 +128,7 @@ const statusTabs = [
   { label: '已完成', value: 1 },
   { label: '已延期', value: 2 },
   { label: '已放弃', value: 3 },
-  { label: '全部状态', value: -1 }
+  { label: '全部', value: -1 }
 ];
 
 const tags = ref(TAGS);
@@ -141,7 +150,6 @@ function tagClass(tag) {
   if (tag === '生活') return 'life';
   return '';
 }
-
 function priorityText(priority) {
   return PRIORITY_TEXT[priority] || '中';
 }
@@ -165,7 +173,6 @@ async function load(reset = true) {
   try {
     const params = { current: current.value, size };
     if (query.value.status === 0) {
-      // 待办列表同时展示已延期的任务，延期后不会从待办里消失
       params.statuses = [0, 2];
     } else if (query.value.status >= 0) {
       params.status = query.value.status;
@@ -262,20 +269,25 @@ onShow(() => load());
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8rpx 4rpx 20rpx;
+  padding: 6rpx 4rpx 22rpx;
 }
 .page-title {
   font-size: 40rpx;
-  font-weight: 600;
-  color: #2b2622;
+  font-weight: 700;
+  color: #0f172a;
 }
-.add-link {
-  font-size: 28rpx;
-  color: #f2664c;
+.add-pill {
+  padding: 14rpx 26rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-size: 25rpx;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(37, 99, 235, 0.24);
 }
 .chip-scroll {
   white-space: nowrap;
-  margin: 16rpx 0 8rpx;
+  margin: 18rpx 0 12rpx;
 }
 .chip-row {
   display: inline-flex;
@@ -285,37 +297,46 @@ onShow(() => load());
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #efe7dd;
+  border: 1rpx solid #e2e8f0;
   font-size: 24rpx;
-  color: #7a7168;
+  color: #475569;
 }
 .chip.active {
-  background: #fdede8;
-  border-color: #fdede8;
-  color: #f2664c;
+  background: #eef4ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+  font-weight: 600;
 }
 .todo-card {
-  padding: 24rpx 28rpx;
+  padding: 24rpx 26rpx;
+  border-left: 8rpx solid #f59e0b;
+}
+.todo-card.prio-high {
+  border-left-color: #ef4444;
+}
+.todo-card.prio-low {
+  border-left-color: #10b981;
 }
 .todo-row {
   display: flex;
   align-items: flex-start;
 }
 .checkbox {
-  width: 40rpx;
-  height: 40rpx;
+  width: 42rpx;
+  height: 42rpx;
   border-radius: 50%;
-  border: 2rpx solid #cbbfb2;
+  border: 3rpx solid #cbd5e1;
   margin: 4rpx 20rpx 0 0;
   flex-shrink: 0;
 }
 .checkbox.checked {
-  background: #f2664c;
-  border-color: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border-color: transparent;
   color: #ffffff;
   font-size: 24rpx;
-  line-height: 40rpx;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .todo-main {
   flex: 1;
@@ -323,11 +344,12 @@ onShow(() => load());
 }
 .todo-title {
   font-size: 30rpx;
-  color: #2b2622;
+  font-weight: 600;
+  color: #0f172a;
   line-height: 1.4;
 }
 .todo-title.done {
-  color: #a79c90;
+  color: #94a3b8;
   text-decoration: line-through;
 }
 .todo-meta {
@@ -337,42 +359,48 @@ onShow(() => load());
   margin-top: 10rpx;
   flex-wrap: wrap;
 }
+.mt-xs {
+  margin-top: 6rpx;
+}
 .priority {
   font-size: 22rpx;
-  color: #7a7168;
+  font-weight: 500;
+  color: #64748b;
 }
 .priority.high {
-  color: #d9483b;
+  color: #dc2626;
 }
 .priority.low {
-  color: #2a9d8f;
+  color: #059669;
 }
 .priority.mid {
-  color: #c8871f;
+  color: #d97706;
 }
 .meta-text {
-  font-size: 24rpx;
-  color: #a79c90;
+  font-size: 23rpx;
+  color: #94a3b8;
 }
 .todo-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 32rpx;
+  align-items: center;
+  gap: 28rpx;
   margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #f1ebe3;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #eef2f7;
 }
 .action {
   font-size: 24rpx;
-  color: #f2664c;
+  font-weight: 500;
+  color: #2563eb;
 }
 .action.danger {
-  color: #d9483b;
+  color: #dc2626;
 }
 .load-more {
   text-align: center;
-  color: #a79c90;
+  color: #64748b;
   font-size: 26rpx;
-  padding: 24rpx 0 40rpx;
+  padding: 20rpx 0 40rpx;
 }
 </style>

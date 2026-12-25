@@ -6,9 +6,9 @@
           <view class="title">通知抓取总开关</view>
           <view class="muted mt-s">关闭后不再读取任何应用通知</view>
         </view>
-        <switch :checked="running" color="#f2664c" @change="toggleRunning" />
+        <switch :checked="running" color="#2563eb" @change="toggleRunning" />
       </view>
-      <view class="btn-ghost mt" @click="simulate">模拟一条通知（演示）</view>
+      <view class="btn-outline mt" @click="simulate">模拟一条通知（演示）</view>
     </view>
 
     <view class="card">
@@ -24,7 +24,7 @@
         </view>
         <switch
           :checked="app.enabled"
-          color="#f2664c"
+          color="#2563eb"
           @change="(e) => toggleApp(app, e.detail.value)"
         />
       </view>
@@ -58,7 +58,7 @@
       >
       <view class="sub">· 部分定制 ROM 会清理后台，请将本应用加入白名单；</view>
       <view class="sub"
-        >· 当前演示环境为模拟通知，真机由 UTS 无障碍插件读取通知栏。</view
+        >· 当前演示环境为模拟通知，真机由原生无障碍插件读取通知栏。</view
       >
     </view>
   </view>
@@ -162,33 +162,29 @@ onUnload(() => {
 </script>
 
 <style scoped>
-.mt {
-  margin-top: 20rpx;
-}
-.mt-s {
-  margin-top: 8rpx;
-}
 .link {
-  color: #d9483b;
-  font-size: 26rpx;
+  color: #dc2626;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .app-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .app-row:last-of-type {
   border-bottom: none;
 }
 .app-name {
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f172a;
 }
 .log-row {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .log-row:last-child {
   border-bottom: none;
@@ -196,11 +192,11 @@ onUnload(() => {
 .log-app {
   font-size: 26rpx;
   font-weight: 600;
-  color: #f2664c;
+  color: #2563eb;
 }
 .log-content {
   font-size: 26rpx;
-  color: #4a5464;
+  color: #334155;
   margin-top: 8rpx;
 }
 .tip-card {

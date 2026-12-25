@@ -3,7 +3,7 @@
     <view class="card">
       <view class="row-between">
         <view>
-          <view class="title">同步设置</view>
+          <view class="title">系统日历同步</view>
           <view class="muted mt-s"
             >与手机自带日历双向同步（仅 Android App）</view
           >
@@ -20,7 +20,7 @@
       </view>
       <view
         v-if="supported && !granted"
-        class="btn-ghost mt"
+        class="btn-outline mt"
         @click="openSettings"
       >
         前往系统设置授权
@@ -33,6 +33,7 @@
         <picker
           mode="date"
           :value="startDate"
+          class="flex-1"
           @change="(e) => (startDate = e.detail.value)"
         >
           <view class="picker">{{ startDate }}</view>
@@ -41,6 +42,7 @@
         <picker
           mode="date"
           :value="endDate"
+          class="flex-1"
           @change="(e) => (endDate = e.detail.value)"
         >
           <view class="picker">{{ endDate }}</view>
@@ -64,7 +66,7 @@
           <view class="title">从系统日历导入</view>
           <view class="muted mt-s">读取系统日历事件，选择后复制为本人行程</view>
         </view>
-        <text class="link" @click="loadSystemEvents">刷新</text>
+        <text class="btn-text" @click="loadSystemEvents">刷新</text>
       </view>
       <view v-if="events.length === 0" class="empty">暂无系统日历事件</view>
       <view v-for="(event, index) in events" :key="index" class="event-row">
@@ -79,7 +81,7 @@
       </view>
       <view
         v-if="events.length > 0"
-        class="btn-ghost mt"
+        class="btn-outline mt"
         @click="importAllEvents"
       >
         全部导入（{{ events.length }}）
@@ -205,37 +207,10 @@ onShow(refreshPermission);
 </script>
 
 <style scoped>
-.mt {
-  margin-top: 20rpx;
-}
-.mt-s {
-  margin-top: 8rpx;
-}
-.link {
-  color: #f2664c;
-  font-size: 26rpx;
-}
-.picker {
-  min-width: 220rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  text-align: center;
-}
-.tag.ok {
-  background: #e8f6ee;
-  color: #2e9e6b;
-}
-.tag.warn {
-  background: #fdf0e2;
-  color: #e08a2b;
-}
 .offline-tip {
-  background: #fdf0e2;
-  color: #e08a2b;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  color: #b45309;
   font-size: 24rpx;
   padding: 16rpx 22rpx;
   border-radius: 14rpx;
@@ -244,7 +219,7 @@ onShow(refreshPermission);
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .event-row:last-child {
   border-bottom: none;
@@ -253,14 +228,16 @@ onShow(refreshPermission);
   flex: 1;
 }
 .event-title {
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f172a;
 }
 .import-btn {
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  background: #fdede8;
-  color: #f2664c;
+  background: #eef4ff;
+  color: #2563eb;
   font-size: 24rpx;
+  font-weight: 600;
 }
 </style>

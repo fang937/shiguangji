@@ -6,6 +6,8 @@ node_modules/
 dist/
 unpackage/
 target/
+release/
+.gradle/
 
 # IDE / 系统
 .idea/

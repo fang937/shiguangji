@@ -18,4 +18,7 @@ public class TodoUpdateRequest {
   private Integer priority;
   private Integer status;
   private String rrule;
+
+  /** 为 true 时清空开始时间与截止时间 */
+  private Boolean clearTime;
 }

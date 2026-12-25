@@ -14,11 +14,11 @@
           :value="date"
           @change="(e) => (date = e.detail.value)"
         >
-          <view class="date-picker">{{ date }}</view>
+          <view class="picker date-picker">{{ date }}</view>
         </picker>
       </view>
       <view class="row gap mt">
-        <view class="btn-ghost flex-1" @click="loadBusy">查看忙闲</view>
+        <view class="btn-outline flex-1" @click="loadBusy">查看忙闲</view>
         <view class="btn-primary flex-1" @click="loadDetail">查看完整行程</view>
       </view>
       <view class="muted mt-s"
@@ -73,7 +73,6 @@ async function loadBusy() {
   }
   maskedHint.value = '';
   const res = await grantApi.busy(Number(userId.value), date.value);
-  // 查看忙闲只展示忙碌时段，即使对方已开放完整行程也不显示标题等详情
   slots.value = (res || []).map((slot) => ({
     startTime: slot.startTime,
     endTime: slot.endTime,
@@ -101,55 +100,31 @@ onLoad((options) => {
 </script>
 
 <style scoped>
-.mt {
-  margin-top: 20rpx;
-}
-.mt-s {
-  margin-top: 14rpx;
-}
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-}
 .date-picker {
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 26rpx;
-  min-width: 200rpx;
-  text-align: center;
-}
-.flex-1 {
-  flex: 1;
-}
-.gap {
-  gap: 16rpx;
+  min-width: 210rpx;
 }
 .hint {
-  background: #fdf0e2;
-  color: #b7791f;
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
   font-size: 26rpx;
 }
 .slot-card {
   padding: 24rpx 28rpx;
 }
 .time-block {
-  width: 110rpx;
+  width: 100rpx;
   display: flex;
   flex-direction: column;
 }
 .time {
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
+  color: #0f172a;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #a79c90;
+  color: #94a3b8;
 }
 .slot-main {
   flex: 1;
@@ -157,12 +132,13 @@ onLoad((options) => {
 }
 .slot-title {
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f172a;
 }
 .busy-block {
-  background: #f1ebe3;
-  color: #8c8378;
-  border-radius: 12rpx;
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 14rpx;
   padding: 18rpx;
   font-size: 26rpx;
   text-align: center;
@@ -170,6 +146,6 @@ onLoad((options) => {
 .remark {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #7a7168;
+  color: #475569;
 }
 </style>

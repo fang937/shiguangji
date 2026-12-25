@@ -13,9 +13,9 @@ info:
   contact:
     name: Smart-Scheduling Team
 servers:
-  - url: http://localhost:8080
+  - url: 'http://localhost:8080'
     description: 本地开发环境
-  - url: http://127.0.0.1:8080
+  - url: 'http://127.0.0.1:8080'
     description: 本地（IP）
 tags:
   - name: 认证
@@ -27,6 +27,7 @@ tags:
   - name: 授权
   - name: 分享
   - name: 通知抓取
+  - name: 推送中心
   - name: 管理后台
   - name: 健康检查
 security:
@@ -727,7 +728,7 @@ paths:
         - name: statuses
           in: query
           required: false
-          description: 多状态查询，逗号分隔（如 0,2 表示待办+已延期），传入时优先于 status
+          description: '多状态查询，逗号分隔（如 0,2 表示待办+已延期），传入时优先于 status'
           schema:
             type: array
             items:
@@ -843,7 +844,7 @@ paths:
                 message: success
                 data: null
                 timestamp: 1796457967801
-  /api/todo/{id}:
+  '/api/todo/{id}':
     get:
       tags:
         - 待办
@@ -1104,7 +1105,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/todo/{id}/complete:
+  '/api/todo/{id}/complete':
     post:
       tags:
         - 待办
@@ -1192,7 +1193,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/todo/{id}/postpone:
+  '/api/todo/{id}/postpone':
     post:
       tags:
         - 待办
@@ -1287,7 +1288,7 @@ paths:
           schema:
             type: integer
             default: 30
-  /api/todo/{id}/abandon:
+  '/api/todo/{id}/abandon':
     post:
       tags:
         - 待办
@@ -1560,7 +1561,7 @@ paths:
             type: string
             format: date
             example: '2026-12-06'
-  /api/schedule/{id}:
+  '/api/schedule/{id}':
     get:
       tags:
         - 行程
@@ -1821,7 +1822,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/schedule/{id}/complete:
+  '/api/schedule/{id}/complete':
     post:
       tags:
         - 行程
@@ -1909,7 +1910,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/schedule/{id}/cancel:
+  '/api/schedule/{id}/cancel':
     post:
       tags:
         - 行程
@@ -2175,7 +2176,7 @@ paths:
               type: array
               items:
                 $ref: '#/components/schemas/PlanItemVO'
-  /api/schedule/{id}/conflicts:
+  '/api/schedule/{id}/conflicts':
     get:
       tags:
         - 行程
@@ -2367,7 +2368,7 @@ paths:
             type: number
             format: double
             example: 118.09
-  /api/schedule/{id}/commute:
+  '/api/schedule/{id}/commute':
     get:
       tags:
         - 行程
@@ -2476,7 +2477,7 @@ paths:
             type: number
             format: double
             example: 118.09
-  /api/schedule/{id}/replan:
+  '/api/schedule/{id}/replan':
     post:
       tags:
         - 行程
@@ -2587,7 +2588,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/schedule/{id}/apply-replan:
+  '/api/schedule/{id}/apply-replan':
     post:
       tags:
         - 行程
@@ -2861,7 +2862,7 @@ paths:
       tags:
         - 好友
       summary: 发起好友申请
-      description: 发起好友申请
+      description: 发起好友申请（支持用户 ID 或 11 位手机号）
       operationId: 发起好友申请
       responses:
         '200':
@@ -2938,12 +2939,18 @@ paths:
       parameters:
         - name: friendId
           in: query
-          required: true
-          description: 对方用户 ID
+          required: false
+          description: 目标用户 ID（与 phone 二选一）
           schema:
             type: integer
             format: int64
-  /api/friend/{id}/accept:
+        - name: phone
+          in: query
+          required: false
+          description: 目标用户 11 位手机号（与 friendId 二选一）
+          schema:
+            type: string
+  '/api/friend/{id}/accept':
     post:
       tags:
         - 好友
@@ -3030,7 +3037,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/friend/{id}/reject:
+  '/api/friend/{id}/reject':
     post:
       tags:
         - 好友
@@ -3117,7 +3124,7 @@ paths:
           schema:
             type: integer
             format: int64
-  /api/friend/{id}:
+  '/api/friend/{id}':
     delete:
       tags:
         - 好友
@@ -3527,7 +3534,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/GrantRequest'
-  /api/grant/{id}:
+  '/api/grant/{id}':
     delete:
       tags:
         - 授权
@@ -3771,7 +3778,7 @@ paths:
                 message: success
                 data: null
                 timestamp: 1796457967801
-  /api/grant/busy/{userId}:
+  '/api/grant/busy/{userId}':
     get:
       tags:
         - 授权
@@ -3868,7 +3875,7 @@ paths:
             type: string
             format: date
             example: '2026-12-06'
-  /api/grant/schedules/{userId}:
+  '/api/grant/schedules/{userId}':
     get:
       tags:
         - 授权
@@ -4053,7 +4060,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ShareCreateRequest'
-  /api/share/{code}:
+  '/api/share/{code}':
     get:
       tags:
         - 分享
@@ -4142,7 +4149,7 @@ paths:
           description: 分享码或完整链接（多条行程时分享码以逗号分隔）
           schema:
             type: string
-            example: smartschedule://share/ZM6GPQ8A
+            example: 'smartschedule://share/ZM6GPQ8A'
   /api/share/copy:
     post:
       tags:
@@ -4924,7 +4931,7 @@ paths:
                 message: success
                 data: null
                 timestamp: 1796457967801
-  /api/admin/configs/{key}:
+  '/api/admin/configs/{key}':
     put:
       tags:
         - 管理后台
@@ -5016,6 +5023,594 @@ paths:
           description: 配置值
           schema:
             type: string
+  /api/friend/contacts/match:
+    post:
+      tags:
+        - 好友
+      summary: 手机通讯录批量匹配好友
+      description: 上传手机通讯录联系人（仅即时比对不落库），返回已注册与未注册联系人及好友关系状态
+      operationId: 手机通讯录批量匹配好友
+      requestBody:
+        required: true
+        description: 联系人列表
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMatchRequest'
+      responses:
+        '200':
+          description: 通讯录匹配结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ContactMatchVO'
+              example:
+                code: 200
+                message: success
+                data:
+                  - contactName: 张三
+                    phone: 138****2020
+                    normalizedPhone: '13800002020'
+                    registered: true
+                    userId: 5
+                    friendshipId: null
+                    nickname: 用户2020
+                    avatar: null
+                    relationStatus: NONE
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/friend/search:
+    get:
+      tags:
+        - 好友
+      summary: 搜索可添加用户
+      description: 支持按用户 ID、手机号或昵称搜索用户
+      operationId: 搜索可添加用户
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          description: 用户 ID / 手机号 / 昵称关键字
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 匹配到的用户列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ContactMatchVO'
+              example:
+                code: 200
+                message: success
+                data: []
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/messages:
+    get:
+      tags:
+        - 推送中心
+      summary: 分页查询推送消息
+      description: 获取站内推送收件箱记录，支持按分类（share/reminder/social）和未读状态筛选
+      operationId: 分页查询推送消息
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: 分类：share / reminder / social 或具体消息类型
+          schema:
+            type: string
+        - name: unreadOnly
+          in: query
+          required: false
+          description: 是否仅查询未读
+          schema:
+            type: boolean
+        - name: current
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 推送消息分页结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PageResultPushMessage'
+              example:
+                code: 200
+                message: success
+                data:
+                  total: 1
+                  current: 1
+                  size: 20
+                  records: []
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/unread-count:
+    get:
+      tags:
+        - 推送中心
+      summary: 获取未读消息统计
+      description: 返回总未读数及行程分享/提醒/好友授权分类角标数
+      operationId: 获取未读消息统计
+      responses:
+        '200':
+          description: 未读消息统计
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                            format: int64
+                          shareLink:
+                            type: integer
+                            format: int64
+                          reminder:
+                            type: integer
+                            format: int64
+                          social:
+                            type: integer
+                            format: int64
+              example:
+                code: 200
+                message: success
+                data:
+                  total: 2
+                  shareLink: 1
+                  reminder: 0
+                  social: 1
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  '/api/push/{id}/read':
+    post:
+      tags:
+        - 推送中心
+      summary: 标记单条消息已读
+      description: 将本人指定推送消息置为已读
+      operationId: 标记单条消息已读
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 标记成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/read-all:
+    post:
+      tags:
+        - 推送中心
+      summary: 全部标记已读
+      description: 将本人全部（或指定分类）未读消息置为已读
+      operationId: 全部标记已读
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 更新数量
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          updated:
+                            type: integer
+              example:
+                code: 200
+                message: success
+                data:
+                  updated: 3
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  '/api/push/{id}':
+    delete:
+      tags:
+        - 推送中心
+      summary: 删除单条推送消息
+      description: 逻辑删除本人指定推送消息
+      operationId: 删除单条推送消息
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/cid:
+    post:
+      tags:
+        - 推送中心
+      summary: 绑定设备推送标识
+      description: 绑定当前登录设备的 UniPush 2.0 Client ID
+      operationId: 绑定设备推送标识
+      requestBody:
+        required: true
+        description: 客户端推送标识
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushCidRequest'
+      responses:
+        '200':
+          description: 绑定成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+              example:
+                code: 200
+                message: success
+                data: null
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/status:
+    get:
+      tags:
+        - 推送中心
+      summary: 查询推送通道状态
+      description: 查询当前用户 WebSocket 在线状态、UniPush 开关与 CID 绑定状态
+      operationId: 查询推送通道状态
+      responses:
+        '200':
+          description: 推送通道状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          wsOnline:
+                            type: boolean
+                          uniPushEnabled:
+                            type: boolean
+                          pushCidBound:
+                            type: boolean
+                          unread:
+                            type: object
+              example:
+                code: 200
+                message: success
+                data:
+                  wsOnline: true
+                  uniPushEnabled: false
+                  pushCidBound: true
+                  unread:
+                    total: 0
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+  /api/push/test:
+    post:
+      tags:
+        - 推送中心
+      summary: 发送测试推送
+      description: 向当前登录用户发送一条测试推送，验证入库、WebSocket 实时推送与厂商通道链路
+      operationId: 发送测试推送
+      requestBody:
+        required: false
+        description: 可选测试推送标题与正文
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushTestRequest'
+      responses:
+        '200':
+          description: 已入库并推送的消息对象
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PushMessage'
+              example:
+                code: 200
+                message: success
+                data:
+                  id: 1
+                  type: system
+                  title: 拾光集推送测试
+                timestamp: 1796457967801
+        '400':
+          description: 参数错误/业务校验失败（HTTP 200 + code=400）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+        '401':
+          description: 未登录（HTTP 200 + code=401）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
 components:
   securitySchemes:
     SaToken:
@@ -5531,7 +6126,7 @@ components:
           description: 链接包含的行程数量
         link:
           type: string
-          example: smartschedule://share/ZM6GPQ8A
+          example: 'smartschedule://share/ZM6GPQ8A'
         level:
           type: integer
         allowRemark:
@@ -5689,7 +6284,7 @@ components:
       properties:
         phone:
           type: string
-          pattern: ^1[3-9]\d{9}$
+          pattern: '^1[3-9]\d{9}$'
           example: '13900000001'
     LoginRequest:
       type: object
@@ -5795,6 +6390,10 @@ components:
           type: integer
         rrule:
           type: string
+        clearTime:
+          type: boolean
+          description: true 表示清空开始时间与截止时间
+          example: false
     ScheduleCreateRequest:
       type: object
       required:
@@ -5943,7 +6542,7 @@ components:
         shareCode:
           type: string
           description: 分享码或完整链接（多条行程时分享码以逗号分隔）
-          example: smartschedule://share/ZM6GPQ8A
+          example: 'smartschedule://share/ZM6GPQ8A'
         friendId:
           type: integer
           format: int64
@@ -5994,3 +6593,147 @@ components:
         pushCid:
           type: string
           description: UniPush 客户端标识
+    PushMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        userId:
+          type: integer
+          format: int64
+          example: 2
+        senderId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 1
+        type:
+          type: string
+          description: >-
+            消息类型：reminder / share_link / friend_request / friend_accepted / friend_rejected / grant_changed /
+            grant_revoked / schedule_replan / system
+          example: share_link
+        title:
+          type: string
+          example: 收到好友分享的行程
+        content:
+          type: string
+          example: 好友「小明」向你分享了 1 条行程，点击查看并一键导入
+        payload:
+          type: string
+          nullable: true
+          description: 结构化 JSON 负载
+        isRead:
+          type: integer
+          description: 0 未读，1 已读
+          example: 0
+        readTime:
+          type: string
+          format: date-time
+          nullable: true
+        pushChannel:
+          type: string
+          nullable: true
+          example: 'inbox,ws'
+        createTime:
+          type: string
+          format: date-time
+          nullable: true
+    PageResultPushMessage:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+          example: 10
+        current:
+          type: integer
+          format: int64
+          example: 1
+        size:
+          type: integer
+          format: int64
+          example: 20
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushMessage'
+    ContactMatchRequest:
+      type: object
+      required:
+        - contacts
+      properties:
+        contacts:
+          type: array
+          description: 手机通讯录联系人列表（仅即时匹配，服务端不保存原文）
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                example: 张三
+              phone:
+                type: string
+                example: +86 138-0000-2020
+    ContactMatchVO:
+      type: object
+      properties:
+        contactName:
+          type: string
+          example: 张三
+        phone:
+          type: string
+          description: 脱敏手机号
+          example: 138****2020
+        normalizedPhone:
+          type: string
+          description: 清洗后的 11 位手机号
+          example: '13800002020'
+        registered:
+          type: boolean
+          example: true
+        userId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 5
+        friendshipId:
+          type: integer
+          format: int64
+          nullable: true
+        nickname:
+          type: string
+          nullable: true
+          example: 用户2020
+        avatar:
+          type: string
+          nullable: true
+        relationStatus:
+          type: string
+          enum:
+            - NONE
+            - PENDING_SENT
+            - PENDING_RECEIVED
+            - FRIEND
+            - UNREGISTERED
+          example: NONE
+    PushCidRequest:
+      type: object
+      required:
+        - pushCid
+      properties:
+        pushCid:
+          type: string
+          description: UniPush 客户端设备标识 CID
+          example: cid-demo-001
+    PushTestRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: 拾光集推送测试
+        content:
+          type: string
+          example: 实时消息通道正常，日程提醒与好友分享将第一时间送达

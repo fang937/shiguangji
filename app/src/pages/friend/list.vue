@@ -1,33 +1,75 @@
 <template>
-  <view class="page">
-    <view v-if="pickMode" class="card">
+  <view class="page friend-page">
+    <view v-if="pickMode" class="card pick-banner">
       <view class="row-between">
-        <text class="title">选择好友</text>
+        <text class="title pick-title">选择要发送的好友</text>
         <text class="cancel-link" @click="cancelPick">取消</text>
       </view>
-      <view class="muted mt-s"
-        >点击好友右侧的「发送」，把行程链接发给对方</view
-      >
+      <view class="pick-sub">
+        点击下方好友右侧的「发送」，行程链接将实时推送到对方的消息中心与好友页
+      </view>
     </view>
 
-    <view v-else class="card add-card">
-      <view class="title">添加好友</view>
-      <view class="row gap mt">
-        <input
-          v-model="friendId"
-          class="input flex-1"
-          type="number"
-          placeholder="输入好友的用户 ID"
-        />
-        <view class="btn-primary small" @click="addFriend">申请</view>
+    <template v-else>
+      <view class="card add-card">
+        <view class="row-between">
+          <text class="title">添加好友</text>
+          <view class="my-id-pill" @click="copyMyId">
+            我的 ID：{{ me.id || '-' }} · 复制
+          </view>
+        </view>
+        <view class="add-row mt">
+          <input
+            v-model="friendInput"
+            class="input flex-1"
+            type="text"
+            placeholder="输入用户 ID 或手机号"
+          />
+          <view class="btn-primary add-btn" @click="addFriend">申请</view>
+        </view>
+        <view class="muted mt-s">
+          支持用户 ID 或手机号添加，对方同意后即可互相授权查看忙闲与分享行程
+        </view>
       </view>
-      <view class="muted mt-s"
-        >通过用户 ID 添加，对方同意后即可互相授权查看忙闲</view
-      >
-      <view class="muted mt-s"
-        >我的用户 ID：{{ me.id || '-' }}（把它告诉好友，对方即可添加你）</view
-      >
-    </view>
+
+      <view class="contacts-entry" @click="goContacts">
+        <view class="contacts-entry-icon">通</view>
+        <view class="contacts-entry-main">
+          <view class="contacts-entry-title">从手机通讯录发现好友</view>
+          <view class="contacts-entry-desc">
+            读取手机联系人一键匹配已注册好友，快速发起添加
+          </view>
+        </view>
+        <view class="contacts-entry-go">去添加 ›</view>
+      </view>
+
+      <view v-if="receivedShares.length > 0" class="card share-inbox-card">
+        <view class="row-between">
+          <view class="row gap-s">
+            <text class="title">好友发来的行程</text>
+            <text v-if="unreadShareCount > 0" class="badge-dot">
+              {{ unreadShareCount }}
+            </text>
+          </view>
+          <text class="btn-text" @click="goMessageCenter">消息中心</text>
+        </view>
+        <view
+          v-for="msg in receivedShares"
+          :key="msg.id"
+          class="share-msg-row"
+        >
+          <view class="share-msg-main">
+            <view class="row gap-xs">
+              <view v-if="msg.isRead === 0" class="unread-dot"></view>
+              <text class="share-msg-title">{{ msg.title }}</text>
+            </view>
+            <view class="share-msg-desc">{{ msg.content }}</view>
+            <view class="share-msg-time">{{ formatTime(msg.createTime) }}</view>
+          </view>
+          <view class="mini ok" @click="openShareMessage(msg)">查看导入</view>
+        </view>
+      </view>
+    </template>
 
     <view v-if="pendingList.length > 0" class="card">
       <view class="row-between">
@@ -39,7 +81,10 @@
         :key="item.friendshipId"
         class="pending-item"
       >
-        <view>
+        <view class="avatar soft">
+          {{ (item.nickname || '友').slice(0, 1) }}
+        </view>
+        <view class="friend-main">
           <view class="name">{{ item.nickname }}</view>
           <view class="sub">{{ item.phone }}</view>
         </view>
@@ -60,7 +105,10 @@
         :key="item.friendshipId"
         class="pending-item"
       >
-        <view>
+        <view class="avatar soft">
+          {{ (item.nickname || '友').slice(0, 1) }}
+        </view>
+        <view class="friend-main">
           <view class="name">{{ item.nickname }}</view>
           <view class="sub">{{ item.phone }}</view>
         </view>
@@ -73,16 +121,18 @@
     <view class="card">
       <view class="row-between">
         <text class="title">我的好友</text>
-        <text class="tag">{{ friends.length }}</text>
+        <text class="tag info">{{ friends.length }}</text>
       </view>
-      <view v-if="friends.length === 0" class="empty">还没有好友</view>
+      <view v-if="friends.length === 0" class="empty">
+        还没有好友，试试从手机通讯录添加或输入好友 ID / 手机号
+      </view>
       <view v-for="item in friends" :key="item.friendId" class="friend-item">
         <view class="avatar">{{ (item.nickname || 'U').slice(0, 1) }}</view>
         <view class="friend-main">
           <view class="name">{{ item.nickname }}</view>
           <view class="sub">{{ item.phone }}</view>
         </view>
-        <view class="row gap-s">
+        <view class="row gap-xs">
           <view v-if="pickMode" class="mini ok" @click="send(item)">发送</view>
           <template v-else>
             <view class="mini ghost" @click="goGrant(item.friendId)">授权</view>
@@ -96,44 +146,72 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { onLoad, onShow } from '@dcloudio/uni-app';
+import { computed, ref } from 'vue';
+import { onLoad, onShow, onUnload } from '@dcloudio/uni-app';
 import { friendApi } from '@/api/friend';
 import { shareApi } from '@/api/share';
 import { userApi } from '@/api/user';
+import { pushApi } from '@/api/push';
+import { openPushTarget, refreshUnreadCount } from '@/services/push';
 import { getUser, requireLogin } from '@/utils/auth';
+import { formatTime } from '@/utils/format';
 
 const friends = ref([]);
 const pendingList = ref([]);
 const sentList = ref([]);
-const friendId = ref('');
+const receivedShares = ref([]);
+const friendInput = ref('');
 const me = ref(getUser() || {});
 /** 选择好友发送行程链接模式 */
 const pickMode = ref(false);
 const shareCode = ref('');
 
+const unreadShareCount = computed(
+  () => receivedShares.value.filter((x) => x.isRead === 0).length
+);
+
 async function load() {
   if (!requireLogin()) return;
-  const [list, pending, sent, profile] = await Promise.all([
+  const [list, pending, sent, profile, sharePage] = await Promise.all([
     friendApi.list(),
     friendApi.pending(),
     friendApi.sent(),
-    userApi.me().catch(() => null)
+    userApi.me().catch(() => null),
+    pushApi.messages({ type: 'share', current: 1, size: 8 }).catch(() => null)
   ]);
   friends.value = list || [];
   pendingList.value = pending || [];
   sentList.value = sent || [];
+  receivedShares.value = (sharePage && sharePage.records) || [];
   if (profile) me.value = profile;
+  refreshUnreadCount();
+}
+
+function copyMyId() {
+  if (!me.value.id) return;
+  uni.setClipboardData({
+    data: String(me.value.id),
+    success: () => uni.showToast({ title: '已复制我的 ID', icon: 'success' })
+  });
 }
 
 async function addFriend() {
-  if (!friendId.value) {
-    uni.showToast({ title: '请输入好友 ID', icon: 'none' });
+  const raw = String(friendInput.value || '').trim();
+  if (!raw) {
+    uni.showToast({ title: '请输入好友 ID 或手机号', icon: 'none' });
     return;
   }
-  await friendApi.request(Number(friendId.value));
+  const digits = raw.replace(/\D/g, '');
+  if (/^1[3-9]\d{9}$/.test(digits)) {
+    await friendApi.requestByPhone(digits);
+  } else if (/^\d+$/.test(raw)) {
+    await friendApi.request(Number(raw));
+  } else {
+    uni.showToast({ title: '请输入正确的用户 ID 或 11 位手机号', icon: 'none' });
+    return;
+  }
   uni.showToast({ title: '申请已发送', icon: 'success' });
-  friendId.value = '';
+  friendInput.value = '';
   load();
 }
 
@@ -147,6 +225,18 @@ async function reject(item) {
   await friendApi.reject(item.friendshipId);
   uni.showToast({ title: '已拒绝', icon: 'none' });
   load();
+}
+
+function goContacts() {
+  uni.navigateTo({ url: '/pages/friend/contacts' });
+}
+
+function goMessageCenter() {
+  uni.navigateTo({ url: '/pages/message/index?type=share' });
+}
+
+function openShareMessage(msg) {
+  openPushTarget(msg);
 }
 
 function goGrant(friendIdValue) {
@@ -174,9 +264,11 @@ async function send(item) {
   uni.removeStorageSync('share_pick_link');
   pickMode.value = false;
   shareCode.value = '';
-  uni.showToast({
-    title: `已发送给${item.nickname || '好友'}`,
-    icon: 'success'
+  uni.showModal({
+    title: '发送成功',
+    content: `已推送给「${item.nickname || '好友'}」，对方可在「好友页 - 好友发来的行程」或「消息中心」直接查看并一键导入。`,
+    showCancel: false,
+    confirmText: '知道了'
   });
 }
 
@@ -186,15 +278,19 @@ function cancelPick() {
   shareCode.value = '';
 }
 
+function onLivePush() {
+  load();
+}
+
 onLoad((options) => {
   if (options && options.pick && options.code) {
     pickMode.value = true;
     shareCode.value = decodeURIComponent(options.code);
   }
+  uni.$on('notify', onLivePush);
 });
 
 onShow(() => {
-  // 从分享页“发给好友”跳转过来：读取待发送的链接进入选择好友模式
   const pendingLink = uni.getStorageSync('share_pick_link');
   if (pendingLink) {
     pickMode.value = true;
@@ -202,92 +298,202 @@ onShow(() => {
   }
   load();
 });
+
+onUnload(() => {
+  uni.$off('notify', onLivePush);
+});
 </script>
 
 <style scoped>
-.add-card .mt {
-  margin-top: 20rpx;
+.pick-banner {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: none;
+  color: #ffffff;
 }
-.mt-s {
-  margin-top: 12rpx;
+.pick-title {
+  color: #ffffff;
 }
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
+.pick-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.88);
 }
-.flex-1 {
-  flex: 1;
+.cancel-link {
+  font-size: 26rpx;
+  color: #ffffff;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.2);
 }
-.gap {
+.my-id-pill {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #eef4ff;
+  color: #2563eb;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+.add-row {
+  display: flex;
+  align-items: center;
   gap: 16rpx;
 }
-.gap-s {
-  gap: 14rpx;
-}
-.btn-primary.small {
-  width: 160rpx;
-  padding: 20rpx 0;
+.add-btn {
+  width: 152rpx;
+  height: 86rpx;
+  padding: 0;
   font-size: 28rpx;
+  flex-shrink: 0;
+}
+.contacts-entry {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%);
+  border: 1rpx solid #dbeafe;
+  border-radius: 24rpx;
+  padding: 24rpx 28rpx;
+  margin-bottom: 20rpx;
+}
+.contacts-entry-icon {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 22rpx;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8rpx 18rpx rgba(37, 99, 235, 0.22);
+}
+.contacts-entry-main {
+  flex: 1;
+  min-width: 0;
+}
+.contacts-entry-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+.contacts-entry-desc {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: #475569;
+}
+.contacts-entry-go {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+.share-inbox-card {
+  border-color: #c7d2fe;
+  background: #fbfdff;
+}
+.share-msg-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eef2f7;
+}
+.share-msg-row:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+.share-msg-main {
+  flex: 1;
+  min-width: 0;
+}
+.share-msg-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+.share-msg-desc {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #475569;
+  line-height: 1.45;
+}
+.share-msg-time {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+.unread-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+.gap-xs {
+  gap: 10rpx;
 }
 .pending-item,
 .friend-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
+  border-bottom: 1rpx solid #eef2f7;
 }
 .pending-item:last-child,
 .friend-item:last-child {
   border-bottom: none;
 }
 .avatar {
-  width: 76rpx;
-  height: 76rpx;
+  width: 80rpx;
+  height: 80rpx;
   border-radius: 50%;
-  background: #fdede8;
-  color: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
+  font-weight: 600;
   margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.avatar.soft {
+  background: #eef4ff;
+  color: #2563eb;
 }
 .friend-main {
   flex: 1;
+  min-width: 0;
 }
 .name {
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f172a;
 }
 .mini {
-  padding: 10rpx 24rpx;
+  padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  background: #f1ebe3;
-  color: #7a7168;
+  background: #f1f5f9;
+  color: #475569;
   font-size: 24rpx;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .mini.ok {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
 }
 .mini.ghost {
-  background: #fdede8;
-  color: #f2664c;
+  background: #eef4ff;
+  color: #2563eb;
 }
 .mini.danger {
-  background: #fdeceb;
-  color: #d9483b;
-}
-.tag.warn {
-  background: #fdf0e2;
-  color: #e08a2b;
-}
-.cancel-link {
-  font-size: 26rpx;
-  color: #f2664c;
+  background: #fef2f2;
+  color: #dc2626;
 }
 </style>

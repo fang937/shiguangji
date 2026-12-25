@@ -1,40 +1,36 @@
 <template>
   <view class="page mine-page">
-    <view class="profile">
+    <view class="profile-card">
       <view class="avatar">{{ (user.nickname || 'U').slice(0, 1) }}</view>
       <view class="profile-main">
-        <view class="name">{{ user.nickname || '未设置昵称' }}</view>
-        <view class="phone">ID：{{ user.id || '-' }}</view>
-        <view class="phone">{{ maskPhone(user.phone) }}</view>
+        <view class="row gap-xs">
+          <text class="name">{{ user.nickname || '未设置昵称' }}</text>
+          <text class="role-badge">{{
+            user.role === 1 ? '管理员' : '普通用户'
+          }}</text>
+        </view>
+        <view class="profile-meta" @click="copyId">
+          ID：{{ user.id || '-' }}（点此复制）
+        </view>
+        <view class="profile-meta">{{ maskPhone(user.phone) }}</view>
       </view>
-      <text class="tag info">{{
-        user.role === 1 ? '管理员' : '普通用户'
-      }}</text>
     </view>
 
     <view class="section-head">
-      <text class="section-name">通知与隐私</text>
+      <text class="section-name">消息推送</text>
     </view>
     <view class="card group">
-      <view class="cell">
+      <view class="cell" @click="go('/pages/message/index')">
+        <view class="cell-icon ic-indigo">推</view>
         <view class="cell-main">
-          <view class="cell-title">通知抓取监听</view>
-          <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
+          <view class="cell-title">消息与推送中心</view>
+          <view class="cell-desc">
+            好友分享行程、日程提醒、授权变更与通道状态
+          </view>
         </view>
-        <switch :checked="listening" color="#f2664c" @change="toggleListen" />
-      </view>
-      <view class="cell" @click="go('/pages/capture/index')">
-        <view class="cell-main">
-          <view class="cell-title">抓取授权与记录</view>
-          <view class="cell-desc">应用级开关、留痕查看与一键清空</view>
-        </view>
-        <text class="chevron">›</text>
-      </view>
-      <view class="cell" @click="go('/pages/calendar/index')">
-        <view class="cell-main">
-          <view class="cell-title">系统日历同步</view>
-          <view class="cell-desc">与手机日历双向同步</view>
-        </view>
+        <text v-if="unreadTotal > 0" class="badge-dot">{{
+          unreadTotal > 99 ? '99+' : unreadTotal
+        }}</text>
         <text class="chevron">›</text>
       </view>
     </view>
@@ -44,29 +40,23 @@
     </view>
     <view class="card group">
       <view class="cell quiet-cell">
+        <view class="cell-icon ic-amber">静</view>
         <view class="cell-main">
           <view class="cell-title">免打扰时段</view>
-          <view class="cell-desc">该时段内的提醒将顺延到结束后</view>
+          <view class="cell-desc">该时段内的提醒将顺延到结束后推送</view>
         </view>
         <view class="quiet-times">
-          <picker
-            mode="time"
-            :value="quietStart"
-            @change="onQuietStartChange"
-          >
-            <view class="time-pill">{{ quietStart || '开始' }}</view>
-          </picker>
+          <view class="time-pill" @click="openQuietPicker('start')">
+            {{ quietStart || '开始' }}
+          </view>
           <text class="quiet-dash">—</text>
-          <picker
-            mode="time"
-            :value="quietEnd"
-            @change="onQuietEndChange"
-          >
-            <view class="time-pill">{{ quietEnd || '结束' }}</view>
-          </picker>
+          <view class="time-pill" @click="openQuietPicker('end')">
+            {{ quietEnd || '结束' }}
+          </view>
         </view>
       </view>
       <view class="cell quiet-switch-cell">
+        <view class="cell-icon ic-slate">开</view>
         <view class="cell-main">
           <view class="cell-title">免打扰设置</view>
           <view class="cell-desc">{{
@@ -77,9 +67,39 @@
         </view>
         <switch
           :checked="quietEnabled"
-          color="#f2664c"
+          color="#2563eb"
           @change="onQuietSwitch"
         />
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-name">通知抓取与日历</text>
+    </view>
+    <view class="card group">
+      <view class="cell">
+        <view class="cell-icon ic-sky">抓</view>
+        <view class="cell-main">
+          <view class="cell-title">通知抓取监听</view>
+          <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
+        </view>
+        <switch :checked="listening" color="#2563eb" @change="toggleListen" />
+      </view>
+      <view class="cell" @click="go('/pages/capture/index')">
+        <view class="cell-icon ic-emerald">记</view>
+        <view class="cell-main">
+          <view class="cell-title">抓取授权与记录</view>
+          <view class="cell-desc">应用级开关、留痕查看与一键清空</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+      <view class="cell" @click="go('/pages/calendar/index')">
+        <view class="cell-icon ic-indigo">历</view>
+        <view class="cell-main">
+          <view class="cell-title">系统日历同步</view>
+          <view class="cell-desc">与手机日历双向同步</view>
+        </view>
+        <text class="chevron">›</text>
       </view>
     </view>
 
@@ -87,7 +107,16 @@
       <text class="section-name">好友与协同</text>
     </view>
     <view class="card group">
+      <view class="cell" @click="go('/pages/friend/contacts')">
+        <view class="cell-icon ic-indigo">通</view>
+        <view class="cell-main">
+          <view class="cell-title">手机通讯录加好友</view>
+          <view class="cell-desc">读取联系人快速匹配已注册好友</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
       <view class="cell" @click="go('/pages/grant/index')">
+        <view class="cell-icon ic-emerald">权</view>
         <view class="cell-main">
           <view class="cell-title">授权管理</view>
           <view class="cell-desc">两级授权、临时共享与撤回</view>
@@ -95,13 +124,15 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/share/create')">
+        <view class="cell-icon ic-sky">享</view>
         <view class="cell-main">
           <view class="cell-title">分享我的行程</view>
-          <view class="cell-desc">生成单向复制链接</view>
+          <view class="cell-desc">生成单向复制链接并直推好友</view>
         </view>
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/todo/parse')">
+        <view class="cell-icon ic-amber">AI</view>
         <view class="cell-main">
           <view class="cell-title">AI 解析待办</view>
           <view class="cell-desc">粘贴文本或语音快速建待办</view>
@@ -110,16 +141,46 @@
       </view>
     </view>
 
+    <!-- #ifndef H5 -->
+    <view class="section-head">
+      <text class="section-name">服务器设置（真机联调）</text>
+    </view>
+    <view class="card">
+      <view class="row gap">
+        <input
+          v-model="serverOrigin"
+          class="input flex-1"
+          placeholder="http://192.168.x.x:8080"
+        />
+        <view class="btn-primary save-origin-btn" @click="saveServerOrigin">
+          保存
+        </view>
+      </view>
+      <view class="muted mt-s">保存后将同步更新接口与 WebSocket 推送地址</view>
+    </view>
+    <!-- #endif -->
+
     <view class="logout" @click="logout">退出登录</view>
+
+    <TimePickerModal
+      v-model:visible="pickerVisible"
+      :value="pickerValue"
+      :title="pickerTitle"
+      :presets="pickerPresets"
+      @confirm="onQuietTimeConfirm"
+    />
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import TimePickerModal from '@/components/TimePickerModal.vue';
 import { userApi } from '@/api/user';
+import { getServerOrigin, setServerOrigin } from '@/config';
 import { clearAuth, getUser, setUser } from '@/utils/auth';
-import { closeNotify } from '@/utils/socket';
+import { closeNotify, connectNotify } from '@/utils/socket';
+import { refreshUnreadCount, resetPushState } from '@/services/push';
 import { isRunning, startCapture, stopCapture } from '@/services/capture';
 import { clearLocalData } from '@/services/localdb';
 
@@ -128,14 +189,44 @@ const quietStart = ref('23:00');
 const quietEnd = ref('07:00');
 const quietEnabled = ref(false);
 const listening = ref(false);
+const unreadTotal = ref(0);
+const serverOrigin = ref(getServerOrigin());
+
+const pickerVisible = ref(false);
+const pickerField = ref('start');
+
+const pickerTitle = computed(() =>
+  pickerField.value === 'start' ? '免打扰开始时间' : '免打扰结束时间'
+);
+const pickerValue = computed(() =>
+  pickerField.value === 'start'
+    ? quietStart.value || '23:00'
+    : quietEnd.value || '07:00'
+);
+const pickerPresets = computed(() =>
+  pickerField.value === 'start'
+    ? ['21:30', '22:00', '23:00', '23:30']
+    : ['06:30', '07:00', '07:30', '08:00']
+);
 
 function maskPhone(phone) {
   if (!phone || phone.length !== 11) return phone || '';
   return `${phone.slice(0, 3)}****${phone.slice(7)}`;
 }
 
+function copyId() {
+  if (!user.value.id) return;
+  uni.setClipboardData({
+    data: String(user.value.id),
+    success: () => uni.showToast({ title: '已复制用户 ID', icon: 'success' })
+  });
+}
+
 async function load() {
-  const profile = await userApi.me();
+  const [profile, counts] = await Promise.all([
+    userApi.me(),
+    refreshUnreadCount()
+  ]);
   user.value = profile;
   setUser(profile);
   quietStart.value = profile.quietStart
@@ -144,6 +235,12 @@ async function load() {
   quietEnd.value = profile.quietEnd ? String(profile.quietEnd).slice(0, 5) : '';
   quietEnabled.value = !!(profile.quietStart && profile.quietEnd);
   listening.value = isRunning();
+  unreadTotal.value = Number((counts && counts.total) || 0);
+}
+
+function openQuietPicker(field) {
+  pickerField.value = field;
+  pickerVisible.value = true;
 }
 
 /** 保存免打扰时段（免打扰开启时修改时间即时保存） */
@@ -157,19 +254,17 @@ async function persistQuiet() {
   setUser(updated);
 }
 
-async function onQuietStartChange(e) {
-  quietStart.value = e.detail.value;
-  if (quietEnabled.value) {
-    await persistQuiet();
-    uni.showToast({ title: '已保存', icon: 'none' });
+async function onQuietTimeConfirm(val) {
+  if (pickerField.value === 'start') {
+    quietStart.value = val;
+  } else {
+    quietEnd.value = val;
   }
-}
-
-async function onQuietEndChange(e) {
-  quietEnd.value = e.detail.value;
   if (quietEnabled.value) {
+    if (!quietStart.value) quietStart.value = '23:00';
+    if (!quietEnd.value) quietEnd.value = '07:00';
     await persistQuiet();
-    uni.showToast({ title: '已保存', icon: 'none' });
+    uni.showToast({ title: '免打扰时段已更新', icon: 'none' });
   }
 }
 
@@ -205,6 +300,18 @@ function toggleListen(e) {
   }
 }
 
+function saveServerOrigin() {
+  const val = String(serverOrigin.value || '').trim();
+  if (val && !/^https?:\/\//i.test(val)) {
+    uni.showToast({ title: '请输入 http:// 或 https:// 开头地址', icon: 'none' });
+    return;
+  }
+  setServerOrigin(val);
+  closeNotify();
+  connectNotify();
+  uni.showToast({ title: '服务器地址已更新', icon: 'success' });
+}
+
 function go(url) {
   uni.navigateTo({ url });
 }
@@ -217,6 +324,7 @@ async function logout() {
   if (!res.confirm) return;
   await userApi.logout().catch(() => {});
   closeNotify();
+  resetPushState();
   await clearLocalData();
   clearAuth();
   uni.reLaunch({ url: '/pages/login/index' });
@@ -229,48 +337,95 @@ onShow(load);
 .mine-page {
   padding-top: 20rpx;
 }
-.profile {
+.profile-card {
   display: flex;
   align-items: center;
-  padding: 16rpx 8rpx 32rpx;
+  padding: 32rpx 28rpx;
+  border-radius: 26rpx;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
+  margin-bottom: 12rpx;
+  box-shadow: 0 14rpx 32rpx rgba(37, 99, 235, 0.24);
 }
 .avatar {
-  width: 104rpx;
-  height: 104rpx;
+  width: 108rpx;
+  height: 108rpx;
   border-radius: 50%;
-  background: #f2664c;
+  background: rgba(255, 255, 255, 0.22);
+  border: 3rpx solid rgba(255, 255, 255, 0.5);
   color: #ffffff;
-  font-size: 40rpx;
+  font-size: 42rpx;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-right: 24rpx;
+  flex-shrink: 0;
 }
 .profile-main {
   flex: 1;
+  min-width: 0;
+}
+.gap-xs {
+  gap: 12rpx;
 }
 .name {
   font-size: 36rpx;
-  font-weight: 600;
-  color: #2b2622;
+  font-weight: 700;
+  color: #ffffff;
 }
-.phone {
-  margin-top: 6rpx;
+.role-badge {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 20rpx;
+}
+.profile-meta {
+  margin-top: 8rpx;
   font-size: 24rpx;
-  color: #a79c90;
-}
-.section-head {
-  padding: 24rpx 8rpx 12rpx;
-}
-.section-name {
-  font-size: 26rpx;
-  color: #a79c90;
+  color: rgba(255, 255, 255, 0.85);
 }
 .group {
-  padding: 0 28rpx;
+  padding: 4rpx 26rpx;
+}
+.cell-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+.ic-indigo {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.ic-amber {
+  background: #fef3c7;
+  color: #d97706;
+}
+.ic-emerald {
+  background: #d1fae5;
+  color: #059669;
+}
+.ic-sky {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+.ic-slate {
+  background: #f1f5f9;
+  color: #475569;
 }
 .quiet-cell {
-  align-items: flex-start;
+  align-items: center;
+}
+.quiet-cell .cell-main {
+  padding-right: 16rpx;
 }
 .quiet-switch-cell {
   align-items: center;
@@ -278,30 +433,43 @@ onShow(load);
 .quiet-times {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  margin-top: 6rpx;
+  gap: 10rpx;
+  flex-shrink: 0;
 }
 .time-pill {
-  height: 64rpx;
-  line-height: 64rpx;
-  padding: 0 20rpx;
-  background: #f7f3ee;
-  border-radius: 10rpx;
-  font-size: 24rpx;
-  color: #2b2622;
+  min-width: 108rpx;
+  height: 66rpx;
+  padding: 0 18rpx;
+  background: #eef4ff;
+  border: 1rpx solid #dbeafe;
+  border-radius: 14rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .quiet-dash {
-  color: #cbbfb2;
+  color: #94a3b8;
   font-size: 24rpx;
 }
+.save-origin-btn {
+  width: 140rpx;
+  height: 86rpx;
+  padding: 0;
+}
 .logout {
-  margin: 40rpx 0 60rpx;
-  text-align: center;
-  padding: 26rpx 0;
+  margin: 36rpx 0 60rpx;
+  height: 92rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #ffffff;
-  border: 1rpx solid #efe7dd;
-  border-radius: 16rpx;
-  color: #d9483b;
+  border: 1rpx solid #fee2e2;
+  border-radius: 22rpx;
+  color: #dc2626;
   font-size: 30rpx;
+  font-weight: 600;
 }
 </style>

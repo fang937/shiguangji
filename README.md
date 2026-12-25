@@ -10,11 +10,11 @@
 | 模块 | 能力 |
 | --- | --- |
 | 通知抓取与 AI 待办识别 | 无障碍服务读取通知、应用级授权与一键撤回、全量留痕、AI 解析、置信度分流、Hash 去重 |
-| 时空智能排程 | 硬约束锁定、优先级、通勤与休息缓冲、冲突三方案、排程确认落库、超时自动重排建议 |
-| 提醒体系 | 通勤前置提醒、临近 / 快迟到 / 已超时三级递进、免打扰顺延、WebSocket + UniPush、超时短信 |
-| 隐私与好友协同 | 应用级授权、两级好友授权、备注二次授权、临时共享自动回收、链接单向复制、留痕与一键清空 |
-| 用户交互与基础功能 | 自然语言 / 语音录入、标签筛选、RRule 周期、SQLite 离线缓存与补传队列、系统日历双向同步 |
-| Web 管理后台 | 登录、ECharts 数据看板、用户管理、访问日志审计、运营配置（微信 WeUI 风格配色） |
+| 时空智能排程 | 硬约束锁定、无时间灵活待办自动排程、优先级、通勤与休息缓冲、冲突标注、超时自动重排 |
+| 推送与消息中心 | 站内消息表持久化（离线不丢）、WebSocket 心跳实时推送、UniPush 2.0 + 系统通知栏、未读角标、一键测试推送 |
+| 隐私与好友协同 | 手机通讯录读取匹配加好友、手机号/ID 添友、两级好友授权、备注二次授权、行程直推好友并一键导入、留痕与清空 |
+| 用户交互与基础功能 | 清晨蔚蓝现代视觉风格、居中时间选择器、RRule 周期、SQLite 离线缓存与补传、系统日历双向同步 |
+| Web 管理后台 | 登录、ECharts 数据看板、用户管理、访问日志审计、运营配置（统一蔚蓝风格配色） |
 
 ---
 
@@ -31,7 +31,7 @@ Smart-Scheduling/
 │   └── native/android/notification-listener/   无障碍通知读取原生插件源码（可选）
 ├── admin-web/        Vue3 + Element Plus + ECharts 管理后台
 ├── docs/
-│   ├── apifox/       OpenAPI 规范（48 paths / 34 schemas）+ 联调说明
+│   ├── apifox/       OpenAPI 规范（58 paths / 40 schemas）+ 联调说明
 │   ├── 打包指南.md    Android 云打包 / 本地打包、iOS 边界与降级步骤
 │   ├── 测试记录.md    基线 → 清理 → 格式化 → 回归全记录
 │   └── 前端设计规范.md
@@ -97,6 +97,13 @@ docker compose up --build     # MySQL 3306（root/root）+ Redis 6379 + 后端 8
 
 > ⚠️ 重新打后端包前**必须先停掉正在运行的后端进程**，否则 Windows 下 `mvn clean` 删不掉被占用的 jar。
 
+```powershell
+# 一键全端打包（生成后端 JAR、管理后台 zip、APP H5 zip、Android .wgt 到 release/）
+powershell -ExecutionPolicy Bypass -File scripts/build-all.ps1
+```
+
+也可按模块分别打包：
+
 ```bat
 :: 后端 jar
 cd /d <项目路径>\Smart-Scheduling\backend
@@ -136,7 +143,7 @@ cd /d <项目路径>\Smart-Scheduling\app       && npm run build:app  :: 产物 
 | 三级提醒 + WebSocket | 通过 |
 | 定时任务（到期回收、自动重排推送） | 2 / 2 通过 |
 | 前端 UI 自动化（后台 4 项 + APP 10 项） | 14 / 14 通过 |
-| OpenAPI 规范校验 | VALID（48 paths / 34 schemas） |
+| OpenAPI 规范校验 | VALID（58 paths / 40 schemas） |
 
 明细见 `开发进度与测试报告.md` 与 `docs/测试记录.md`。
 

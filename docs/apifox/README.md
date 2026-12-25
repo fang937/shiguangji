@@ -7,7 +7,7 @@
 | `openapi.yaml` | 推荐导入，可读性好 |
 | `openapi.json` | 等价 JSON，便于脚本处理 |
 
-规范已通过校验（50 个路径、34 个数据模型）；`openapi.yaml` 与 `openapi.json` 内容等价。
+规范已通过校验（58 个路径、40 个数据模型）；`openapi.yaml` 与 `openapi.json` 内容等价。
 所有操作均带 `summary`/`description`，请求体与成功响应示例已按实际返回结构填写。
 
 ---
@@ -131,6 +131,11 @@ satoken: {{token}}
 | `POST /api/share/send` | 把链接推送给好友，需双方已是好友 |
 | `UserUpdateRequest.clearQuiet` | `true` 表示关闭免打扰，清空 `quietStart`/`quietEnd` |
 | `remindOffsetMinutes` | `0` 表示不提醒，此时 `remindTime` 为 `null` |
+| `POST /api/friend/request` | 支持传 `friendId` 或 `phone`（二选一，支持直接通过手机号加好友） |
+| `POST /api/friend/contacts/match` | 手机通讯录批量匹配已注册好友，服务端不存储通讯录原文 |
+| `GET /api/push/messages` | 站内推送收件箱分页查询，支持 `type=share/reminder/social` 分类与未读筛选 |
+| `POST /api/push/test` | 向当前用户发送测试推送并同时写入数据库与实时 WebSocket 推送 |
+| `TodoUpdateRequest.clearTime` | `true` 表示清空待办的开始时间与截止时间 |
 | 字段命名 | 所有请求/响应字段统一 camelCase，与后端 DTO/VO 一致 |
 | 响应示例 | 成功示例按实际返回结构填写；`data: null` 仅用于确实无返回数据的接口（登出、删除等） |
 | `operationId` | 统一使用中文操作名作为 Apifox 展示标识（全规范一致，未做大小写混排） |

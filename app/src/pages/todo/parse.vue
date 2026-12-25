@@ -1,21 +1,24 @@
 <template>
   <view class="page">
     <view class="card">
-      <view class="title">粘贴通知原文</view>
-      <view class="sub tip"
-        >支持课程通知、快递取件、会议、面试、缴费等场景文本</view
+      <view class="row-between">
+        <text class="title">粘贴通知原文</text>
+        <text class="tag info">AI 智能提取</text>
+      </view>
+      <view class="muted mt-s"
+        >支持课程通知、快递取件、会议、面试、缴费等自然语言文本</view
       >
       <textarea
         v-model="text"
-        class="textarea"
+        class="textarea mt parse-area"
         placeholder="例如：明天下午三点图书馆三楼讨论大创项目，记得带电脑"
         maxlength="500"
       />
-      <view class="row gap">
+      <view class="row gap mt">
         <view class="btn-ghost flex-1" @click="startVoice">{{
           recording ? '识别中...' : '语音输入'
         }}</view>
-        <view class="btn-ghost flex-1" @click="simulate">模拟一条通知</view>
+        <view class="btn-ghost flex-1" @click="simulate">模拟通知</view>
         <view class="btn-primary flex-1" @click="parse">{{
           parsing ? '解析中...' : 'AI 解析'
         }}</view>
@@ -31,9 +34,9 @@
           }}
         </text>
       </view>
-      <view class="muted mt-s">入库前可手动修改，AI 结果仅为建议</view>
+      <view class="muted mt-s">入库前可人工微调，AI 结果仅为建议</view>
 
-      <view class="field">
+      <view class="field mt">
         <text class="label">标题</text>
         <input
           v-model="form.title"
@@ -49,17 +52,14 @@
           <picker
             mode="date"
             :value="startDate"
+            class="flex-1"
             @change="(e) => (startDate = e.detail.value)"
           >
             <view class="picker">{{ startDate || '选择日期' }}</view>
           </picker>
-          <picker
-            mode="time"
-            :value="startClock"
-            @change="(e) => (startClock = e.detail.value)"
-          >
-            <view class="picker">{{ startClock || '选择时间' }}</view>
-          </picker>
+          <view class="picker flex-1" @click="openPicker('start')">
+            {{ startClock || '选择时间' }}
+          </view>
         </view>
       </view>
 
@@ -69,17 +69,14 @@
           <picker
             mode="date"
             :value="deadlineDate"
+            class="flex-1"
             @change="(e) => (deadlineDate = e.detail.value)"
           >
             <view class="picker">{{ deadlineDate || '选择日期' }}</view>
           </picker>
-          <picker
-            mode="time"
-            :value="deadlineClock"
-            @change="(e) => (deadlineClock = e.detail.value)"
-          >
-            <view class="picker">{{ deadlineClock || '选择时间' }}</view>
-          </picker>
+          <view class="picker flex-1" @click="openPicker('deadline')">
+            {{ deadlineClock || '选择时间' }}
+          </view>
         </view>
       </view>
 
@@ -117,6 +114,7 @@
           <view class="picker">{{ form.eventType || '其他' }}</view>
         </picker>
       </view>
+
       <view class="field">
         <text class="label">原始分数</text>
         <input
@@ -130,24 +128,36 @@
       <view class="btn-primary save-btn" @click="confirmCreate('todo')">
         {{ result.confidence === 1 ? '直接入库待办' : '确认加入待办' }}
       </view>
-      <view class="btn-ghost save-btn" @click="confirmCreate('schedule')">
-        导入为行程
-      </view>
-      <view class="btn-ghost save-btn" @click="confirmCreate('both')">
-        待办与行程一起导入
+      <view class="row gap save-btn">
+        <view class="btn-outline flex-1" @click="confirmCreate('schedule')">
+          导入为行程
+        </view>
+        <view class="btn-ghost flex-1" @click="confirmCreate('both')">
+          待办与行程一起导入
+        </view>
       </view>
     </view>
+
+    <TimePickerModal
+      v-model:visible="pickerVisible"
+      :value="pickerField === 'start' ? startClock || '09:00' : deadlineClock || '18:00'"
+      :title="pickerField === 'start' ? '选择开始时间' : '选择截止时间'"
+      :presets="['09:00', '14:00', '16:00', '19:00']"
+      @confirm="onPickerConfirm"
+    />
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue';
 import { onLoad, onUnload } from '@dcloudio/uni-app';
+import TimePickerModal from '@/components/TimePickerModal.vue';
 import { aiApi } from '@/api/ai';
 import { todoApi } from '@/api/todo';
 import { scheduleApi } from '@/api/schedule';
 import { useNotification } from '@/services/notification';
 import { EVENT_TYPES, TAGS } from '@/utils/constants';
+import { today } from '@/utils/format';
 
 const text = ref('');
 const result = ref(null);
@@ -165,11 +175,28 @@ const startDate = ref('');
 const startClock = ref('');
 const deadlineDate = ref('');
 const deadlineClock = ref('');
+const pickerVisible = ref(false);
+const pickerField = ref('start');
 
 const eventTypeIndex = computed(() => {
   const idx = eventTypes.indexOf(form.value.eventType);
   return idx < 0 ? eventTypes.length - 1 : idx;
 });
+
+function openPicker(field) {
+  pickerField.value = field;
+  pickerVisible.value = true;
+}
+
+function onPickerConfirm(val) {
+  if (pickerField.value === 'start') {
+    if (!startDate.value) startDate.value = today();
+    startClock.value = val;
+  } else {
+    if (!deadlineDate.value) deadlineDate.value = startDate.value || today();
+    deadlineClock.value = val;
+  }
+}
 
 function onEventTypeChange(e) {
   form.value.eventType = eventTypes[Number(e.detail.value)];
@@ -179,7 +206,6 @@ function simulate() {
   useNotification().simulate();
 }
 
-/** 语音录入：App 端调用系统语音识别（讯飞引擎），H5 提示需在 App 内使用 */
 function startVoice() {
   if (recording.value) return;
   // #ifdef APP-PLUS
@@ -229,7 +255,6 @@ function shiftMinutes(value, minutes) {
   )}:${pad(d.getMinutes())}:00`;
 }
 
-/** 解析结果回填到可编辑表单 */
 function fillForm(parsed) {
   form.value = {
     title: parsed.title || '',
@@ -297,7 +322,6 @@ function buildSchedulePayload() {
   };
 }
 
-/** target：todo 仅待办；schedule 仅行程；both 两者都导入 */
 async function confirmCreate(target) {
   if (!form.value.title.trim()) {
     uni.showToast({ title: '请填写标题', icon: 'none' });
@@ -310,7 +334,6 @@ async function confirmCreate(target) {
     return;
   }
   const needSchedule = target === 'schedule' || target === 'both';
-  // 先校验再落库，避免只导入了待办而行程因缺少时间被跳过
   if (needSchedule && !start && !deadline) {
     uni.showToast({ title: '请先填写时间，再导入行程', icon: 'none' });
     return;
@@ -321,7 +344,6 @@ async function confirmCreate(target) {
   if (needSchedule) {
     const payload = buildSchedulePayload();
     await scheduleApi.create(payload);
-    // 记录刚导入的行程日期，行程页打开时自动定位到该天
     uni.setStorageSync(
       'schedule_focus_date',
       (start || deadline).slice(0, 10)
@@ -356,51 +378,8 @@ onUnload(() => {
 </script>
 
 <style scoped>
-.tip {
-  margin: 10rpx 0 20rpx;
-}
-.textarea {
-  width: 100%;
-  height: 220rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
-  font-size: 28rpx;
-  box-sizing: border-box;
-  margin-bottom: 24rpx;
-}
-.row.gap {
-  gap: 16rpx;
-}
-.flex-1 {
-  flex: 1;
-}
-.field {
-  margin-top: 24rpx;
-}
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-}
-.picker {
-  min-width: 220rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  color: #2b2622;
-  text-align: center;
+.parse-area {
+  height: 210rpx;
 }
 .chip-row {
   display: flex;
@@ -410,40 +389,16 @@ onUnload(() => {
 .chip {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #f7f3ee;
-  color: #7a7168;
+  background: #f1f5f9;
+  color: #475569;
   font-size: 24rpx;
+  font-weight: 500;
 }
 .chip.active {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
 }
-.mt-s {
-  margin-top: 10rpx;
-}
-.tag.ok {
-  background: #e8f6ee;
-  color: #2e9e6b;
-}
-.tag.warn {
-  background: #fdf0e2;
-  color: #e08a2b;
-}
-.kv {
-  display: flex;
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid #f1ebe3;
-}
-.k {
-  width: 160rpx;
-  color: #7a7168;
-  font-size: 26rpx;
-}
-.v {
-  flex: 1;
-  font-size: 28rpx;
-}
 .save-btn {
-  margin-top: 22rpx;
+  margin-top: 20rpx;
 }
 </style>

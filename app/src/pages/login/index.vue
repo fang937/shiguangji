@@ -1,14 +1,18 @@
 <template>
   <view class="login">
-    <view class="brand">
-      <view class="brand-logo">智</view>
-      <view class="brand-name">智能行程</view>
-      <view class="brand-desc">通知自动成待办 · AI 排程 · 好友协同</view>
+    <view class="hero">
+      <view class="hero-orb orb-1"></view>
+      <view class="hero-orb orb-2"></view>
+      <view class="brand">
+        <view class="brand-logo">拾</view>
+        <view class="brand-name">拾光集</view>
+        <view class="brand-desc">AI 智能行程协同 · 推送提醒 · 好友忙闲共享</view>
+      </view>
     </view>
 
     <view class="panel">
-      <view class="panel-title">登录 / 注册</view>
-      <view class="panel-sub">未注册手机号将自动创建账号</view>
+      <view class="panel-title">手机号登录 / 注册</view>
+      <view class="panel-sub">未注册手机号验证后将自动为您创建账号</view>
 
       <view class="field">
         <text class="label">手机号</text>
@@ -45,9 +49,15 @@
         演示验证码：<text class="dev-code">{{ devCode }}</text> 已自动填入
       </view>
 
-      <view class="btn-primary" @click="login">
-        {{ loading ? '登录中...' : '登录 / 注册' }}
+      <view class="btn-primary submit-btn" @click="login">
+        {{ loading ? '登录中...' : '立即进入拾光集' }}
       </view>
+    </view>
+
+    <view class="feature-pills">
+      <text class="f-pill">AI 自动排程</text>
+      <text class="f-pill">通讯录找好友</text>
+      <text class="f-pill">实时消息推送</text>
     </view>
 
     <view class="footer">登录即表示同意《用户协议》与《隐私政策》</view>
@@ -59,6 +69,7 @@ import { ref } from 'vue';
 import { authApi } from '@/api/auth';
 import { setToken, setUser } from '@/utils/auth';
 import { connectNotify } from '@/utils/socket';
+import { initPushClient } from '@/services/push';
 
 const phone = ref('');
 const code = ref('');
@@ -100,6 +111,7 @@ async function login() {
     setToken(data.token);
     setUser(data.user);
     connectNotify();
+    initPushClient();
     uni.reLaunch({ url: '/pages/index/index' });
   } finally {
     loading.value = false;
@@ -110,110 +122,142 @@ async function login() {
 <style scoped>
 .login {
   min-height: 100vh;
-  background: linear-gradient(165deg, #fff2ea 0%, #fbf7f2 38%, #f7f3ee 100%);
-  padding: 0 40rpx;
+  background: #f4f7fb;
   display: flex;
   flex-direction: column;
 }
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #1d4ed8 0%, #2563eb 52%, #4f46e5 100%);
+  padding: 120rpx 44rpx 120rpx;
+  border-radius: 0 0 44rpx 44rpx;
+}
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.orb-1 {
+  width: 280rpx;
+  height: 280rpx;
+  right: -60rpx;
+  top: -50rpx;
+}
+.orb-2 {
+  width: 180rpx;
+  height: 180rpx;
+  left: -40rpx;
+  bottom: 10rpx;
+}
 .brand {
-  padding: 140rpx 0 72rpx;
+  position: relative;
+  z-index: 1;
 }
 .brand-logo {
   width: 104rpx;
   height: 104rpx;
-  border-radius: 24rpx;
-  background: linear-gradient(135deg, #f2664c 0%, #e9a23b 100%);
+  border-radius: 28rpx;
+  background: rgba(255, 255, 255, 0.22);
+  border: 2rpx solid rgba(255, 255, 255, 0.42);
   color: #ffffff;
   font-size: 48rpx;
-  font-weight: 600;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 32rpx;
+  margin-bottom: 26rpx;
 }
 .brand-name {
-  font-size: 48rpx;
-  font-weight: 600;
-  color: #2b2622;
-  letter-spacing: 1rpx;
+  font-size: 50rpx;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 2rpx;
 }
 .brand-desc {
   margin-top: 12rpx;
-  font-size: 26rpx;
-  color: #a79c90;
+  font-size: 25rpx;
+  color: rgba(255, 255, 255, 0.86);
 }
 .panel {
+  position: relative;
+  z-index: 2;
+  margin: -68rpx 32rpx 0;
   background: #ffffff;
-  border: 1rpx solid #efe7dd;
-  border-radius: 20rpx;
-  padding: 36rpx 32rpx 32rpx;
+  border: 1rpx solid #e7edf5;
+  border-radius: 28rpx;
+  padding: 40rpx 34rpx 36rpx;
+  box-shadow: 0 18rpx 44rpx rgba(15, 23, 42, 0.08);
 }
 .panel-title {
   font-size: 34rpx;
-  font-weight: 600;
-  color: #2b2622;
+  font-weight: 700;
+  color: #0f172a;
 }
 .panel-sub {
-  margin: 8rpx 0 40rpx;
+  margin: 8rpx 0 36rpx;
   font-size: 24rpx;
-  color: #a79c90;
-}
-.field {
-  margin-bottom: 28rpx;
-}
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
-.input {
-  height: 92rpx;
-  background: #f7f3ee;
-  border-radius: 12rpx;
-  padding: 0 24rpx;
-  font-size: 30rpx;
+  color: #94a3b8;
 }
 .code-row {
   display: flex;
   align-items: center;
-}
-.flex-1 {
-  flex: 1;
+  gap: 16rpx;
 }
 .code-btn {
-  width: 200rpx;
-  height: 92rpx;
-  line-height: 92rpx;
-  margin-left: 16rpx;
-  text-align: center;
-  border-radius: 12rpx;
-  background: #fdede8;
-  color: #f2664c;
+  width: 210rpx;
+  height: 86rpx;
+  border-radius: 16rpx;
+  background: #eef4ff;
+  border: 1rpx solid #dbeafe;
+  color: #2563eb;
   font-size: 26rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .code-btn.disabled {
   opacity: 0.6;
 }
 .dev-tip {
   font-size: 24rpx;
-  color: #2e9e6b;
-  background: #e8f6ee;
-  border-radius: 10rpx;
+  color: #059669;
+  background: #ecfdf5;
+  border: 1rpx solid #a7f3d0;
+  border-radius: 14rpx;
   padding: 16rpx 20rpx;
   margin-bottom: 24rpx;
 }
 .dev-code {
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 3rpx;
 }
-.btn-primary {
-  margin-top: 12rpx;
+.submit-btn {
+  margin-top: 8rpx;
+  height: 92rpx;
+}
+.feature-pills {
+  display: flex;
+  justify-content: center;
+  gap: 16rpx;
+  margin-top: 36rpx;
+  padding: 0 32rpx;
+}
+.f-pill {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #e2e8f0;
+  font-size: 22rpx;
+  color: #64748b;
 }
 .footer {
   margin: auto 0 48rpx;
+  padding-top: 36rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #c4baae;
+  color: #94a3b8;
 }
 </style>

@@ -38,6 +38,18 @@
       }
     },
     {
+      "path": "pages/friend/contacts",
+      "style": {
+        "navigationBarTitleText": "手机通讯录加好友"
+      }
+    },
+    {
+      "path": "pages/message/index",
+      "style": {
+        "navigationBarTitleText": "消息与推送中心"
+      }
+    },
+    {
       "path": "pages/todo/edit",
       "style": {
         "navigationBarTitleText": "新建待办"
@@ -100,13 +112,15 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "智能行程",
-    "navigationBarBackgroundColor": "#fbf8f3",
-    "backgroundColor": "#f7f3ee"
+    "navigationBarTitleText": "拾光集",
+    "navigationBarBackgroundColor": "#f4f7fb",
+    "backgroundColor": "#f4f7fb",
+    "rpxCalcMaxDeviceWidth": 450,
+    "rpxCalcBaseDeviceWidth": 375
   },
   "tabBar": {
-    "color": "#7a7168",
-    "selectedColor": "#f2664c",
+    "color": "#94a3b8",
+    "selectedColor": "#2563eb",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

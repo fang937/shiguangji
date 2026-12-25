@@ -9,12 +9,15 @@ import com.smartschedule.dto.ShareCreateRequest;
 import com.smartschedule.entity.GrantRecord;
 import com.smartschedule.entity.Schedule;
 import com.smartschedule.entity.ShareRecord;
+import com.smartschedule.entity.User;
 import com.smartschedule.mapper.ScheduleMapper;
 import com.smartschedule.mapper.ShareRecordMapper;
+import com.smartschedule.mapper.UserMapper;
 import com.smartschedule.vo.ShareLinkVO;
 import com.smartschedule.vo.SharedScheduleVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,6 +33,7 @@ public class ShareService {
 
   private final ShareRecordMapper shareRecordMapper;
   private final ScheduleMapper scheduleMapper;
+  private final UserMapper userMapper;
   private final GrantService grantService;
   private final FriendService friendService;
   private final AccessLogService accessLogService;
@@ -38,12 +42,14 @@ public class ShareService {
   public ShareService(
       ShareRecordMapper shareRecordMapper,
       ScheduleMapper scheduleMapper,
+      UserMapper userMapper,
       GrantService grantService,
       FriendService friendService,
       AccessLogService accessLogService,
       PushService pushService) {
     this.shareRecordMapper = shareRecordMapper;
     this.scheduleMapper = scheduleMapper;
+    this.userMapper = userMapper;
     this.grantService = grantService;
     this.friendService = friendService;
     this.accessLogService = accessLogService;
@@ -172,26 +178,48 @@ public class ShareService {
     return copy;
   }
 
-  /** 把分享链接推送给指定好友（仅好友之间，单向复制语义不变） */
+  /** 把分享链接推送给指定好友（仅好友之间，单向复制语义不变，同步写入好友消息收件箱） */
   public void send(Long userId, String shareCode, Long friendId) {
     List<String> codes = splitCodes(shareCode);
     if (codes.isEmpty()) {
       throw new BusinessException("分享码不能为空");
     }
+    List<String> titles = new ArrayList<>();
+    boolean anyFull = false;
     for (String code : codes) {
-      findValidShare(code);
+      ShareRecord share = findValidShare(code);
+      if (share.getLevel() != null && share.getLevel() >= Constants.GRANT_LEVEL_FULL) {
+        anyFull = true;
+        Schedule schedule = scheduleMapper.selectById(share.getScheduleId());
+        if (schedule != null && StringUtils.hasText(schedule.getTitle())) {
+          titles.add(schedule.getTitle());
+        }
+      }
     }
     friendService.requireFriend(userId, friendId);
-    pushService.push(
-        friendId,
-        "share_link",
-        Map.of(
-            "fromUserId",
-            userId,
-            "link",
-            LINK_PREFIX + String.join(",", codes),
-            "count",
-            codes.size()));
+    User sender = userMapper.selectById(userId);
+    String fromName =
+        sender != null && StringUtils.hasText(sender.getNickname())
+            ? sender.getNickname()
+            : "用户" + userId;
+    String fullLink = LINK_PREFIX + String.join(",", codes);
+    String preview =
+        !anyFull
+            ? "（忙闲时段）"
+            : titles.isEmpty()
+                ? ""
+                : "（" + titles.get(0) + (titles.size() > 1 ? " 等" : "") + "）";
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("fromUserId", userId);
+    payload.put("fromNickname", fromName);
+    payload.put("link", fullLink);
+    payload.put("shareCode", String.join(",", codes));
+    payload.put("count", codes.size());
+    payload.put("previewTitle", titles.isEmpty() ? "" : titles.get(0));
+    payload.put(
+        "message",
+        "好友「" + fromName + "」向你分享了 " + codes.size() + " 条行程" + preview + "，点击查看并一键导入");
+    pushService.push(friendId, "share_link", payload);
     accessLogService.record(userId, friendId, "share_send", "share", null, "发送行程链接");
   }
 

@@ -7,8 +7,10 @@ import com.smartschedule.common.ResultCode;
 import com.smartschedule.dto.GrantRequest;
 import com.smartschedule.entity.GrantRecord;
 import com.smartschedule.entity.Schedule;
+import com.smartschedule.entity.User;
 import com.smartschedule.mapper.GrantRecordMapper;
 import com.smartschedule.mapper.ScheduleMapper;
+import com.smartschedule.mapper.UserMapper;
 import com.smartschedule.vo.BusySlotVO;
 import com.smartschedule.vo.SharedScheduleVO;
 import java.time.LocalDate;
@@ -19,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /** 两级好友授权 + 临时共享：授权1仅忙闲掩码，授权2完整行程，敏感备注需二次授权 */
 @Service
@@ -26,6 +29,7 @@ public class GrantService {
 
   private final GrantRecordMapper grantRecordMapper;
   private final ScheduleMapper scheduleMapper;
+  private final UserMapper userMapper;
   private final FriendService friendService;
   private final AccessLogService accessLogService;
   private final PushService pushService;
@@ -33,11 +37,13 @@ public class GrantService {
   public GrantService(
       GrantRecordMapper grantRecordMapper,
       ScheduleMapper scheduleMapper,
+      UserMapper userMapper,
       FriendService friendService,
       AccessLogService accessLogService,
       PushService pushService) {
     this.grantRecordMapper = grantRecordMapper;
     this.scheduleMapper = scheduleMapper;
+    this.userMapper = userMapper;
     this.friendService = friendService;
     this.accessLogService = accessLogService;
     this.pushService = pushService;
@@ -82,10 +88,27 @@ public class GrantService {
       grantRecordMapper.updateById(record);
     }
 
+    User grantor = userMapper.selectById(grantorId);
+    String grantorName =
+        grantor != null && StringUtils.hasText(grantor.getNickname())
+            ? grantor.getNickname()
+            : "用户" + grantorId;
+    String levelText =
+        record.getLevel() != null && record.getLevel() >= Constants.GRANT_LEVEL_FULL
+            ? "完整行程（授权 2）"
+            : "忙闲掩码（授权 1）";
     pushService.push(
         request.getGranteeId(),
         "grant_changed",
-        Map.of("grantorId", grantorId, "level", record.getLevel()));
+        Map.of(
+            "grantorId",
+            grantorId,
+            "grantorNickname",
+            grantorName,
+            "level",
+            record.getLevel(),
+            "message",
+            "好友「" + grantorName + "」已向你开放" + levelText));
     return record;
   }
 
@@ -96,7 +119,21 @@ public class GrantService {
     }
     record.setStatus(Constants.GRANT_REVOKED);
     grantRecordMapper.updateById(record);
-    pushService.push(record.getGranteeId(), "grant_revoked", Map.of("grantorId", grantorId));
+    User grantor = userMapper.selectById(grantorId);
+    String grantorName =
+        grantor != null && StringUtils.hasText(grantor.getNickname())
+            ? grantor.getNickname()
+            : "用户" + grantorId;
+    pushService.push(
+        record.getGranteeId(),
+        "grant_revoked",
+        Map.of(
+            "grantorId",
+            grantorId,
+            "grantorNickname",
+            grantorName,
+            "message",
+            "好友「" + grantorName + "」已撤回行程查看授权"));
   }
 
   public List<GrantRecord> outgoing(Long grantorId) {

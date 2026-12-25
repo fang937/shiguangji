@@ -1,6 +1,6 @@
 <template>
   <view class="page">
-    <view class="card">
+    <view class="card hero-plan">
       <view class="row-between">
         <text class="title">智能排程建议</text>
         <picker
@@ -13,11 +13,11 @@
             }
           "
         >
-          <view class="tag">{{ date }}</view>
+          <view class="date-chip">{{ date }} ▾</view>
         </picker>
       </view>
-      <view class="sub tip">
-        综合优先级、截止时间、通勤与休息缓冲生成建议，确认后才会写入行程
+      <view class="muted tip">
+        综合优先级、截止时间、无时间待办与通勤缓冲生成排程，确认后才会写入行程
       </view>
       <view class="btn-primary" @click="generate">{{
         loading ? '生成中...' : '生成排程建议'
@@ -30,17 +30,17 @@
 
     <view v-for="(item, index) in planList" :key="index" class="card plan-card">
       <view class="row-between">
-        <view class="row gap-s">
+        <view class="row gap-s flex-1">
           <view class="time-block">
             <text class="time">{{ formatClock(item.startTime) }}</text>
             <text class="time-sub">{{ formatClock(item.endTime) }}</text>
           </view>
-          <view>
+          <view class="flex-1">
             <view class="plan-title">
               <text v-if="item.conflict" class="tag danger conflict-tag">冲突</text>
               {{ item.title }}
             </view>
-            <view class="sub">{{ item.location || '未填写地点' }}</view>
+            <view class="muted">{{ item.location || '未填写地点' }}</view>
           </view>
         </view>
         <view
@@ -115,66 +115,73 @@ onLoad((options) => {
 .tip {
   margin: 12rpx 0 24rpx;
 }
-.plan-card {
-  padding-bottom: 0;
-}
-.row.gap-s {
-  gap: 20rpx;
+.date-chip {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: #eef4ff;
+  color: #2563eb;
+  font-size: 24rpx;
+  font-weight: 600;
 }
 .time-block {
-  width: 110rpx;
+  width: 100rpx;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 .time {
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
+  color: #0f172a;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #a79c90;
+  color: #94a3b8;
 }
 .plan-title {
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f172a;
 }
 .conflict-tag {
   margin-right: 8rpx;
-  font-size: 20rpx;
-  padding: 2rpx 12rpx;
 }
 .check {
   width: 48rpx;
   height: 48rpx;
   border-radius: 50%;
-  border: 2rpx solid #e6ddd2;
+  border: 3rpx solid #cbd5e1;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  font-size: 28rpx;
+  font-size: 26rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
 }
 .check.checked {
-  background: #f2664c;
-  border-color: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border-color: transparent;
 }
 .reason {
-  margin-top: 20rpx;
-  background: #f7f3ee;
-  color: #7a7168;
+  margin-top: 18rpx;
+  background: #f5f8fc;
+  color: #475569;
   font-size: 24rpx;
   padding: 14rpx 18rpx;
-  border-radius: 12rpx;
+  border-radius: 14rpx;
 }
 .bottom-bar {
   position: sticky;
   bottom: 0;
   background: #ffffff;
-  border-radius: 16rpx 20rpx 0 0;
-  padding: 20rpx 4rpx 30rpx;
+  border: 1rpx solid #e7edf5;
+  border-radius: 22rpx;
+  padding: 20rpx 24rpx;
   display: flex;
   align-items: center;
   gap: 20rpx;
+  box-shadow: 0 -8rpx 28rpx rgba(15, 23, 42, 0.08);
 }
 .confirm-btn {
   flex: 1;

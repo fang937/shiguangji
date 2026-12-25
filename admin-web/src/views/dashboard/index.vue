@@ -120,12 +120,12 @@ function renderCharts() {
           {
             name: '高置信识别',
             value: stats.aiSuccessRate,
-            itemStyle: { color: '#07c160' }
+            itemStyle: { color: '#2563eb' }
           },
           {
             name: '需人工确认',
             value: Math.max(0, 100 - stats.aiSuccessRate),
-            itemStyle: { color: '#fa9d3b' }
+            itemStyle: { color: '#f59e0b' }
           }
         ]
       }
@@ -139,25 +139,25 @@ function renderCharts() {
     xAxis: {
       type: 'category',
       data: ['用户', '待办', '行程', '日志'],
-      axisLine: { lineStyle: { color: '#e5e5e5' } },
-      axisLabel: { color: '#7f7f7f' }
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#64748b' }
     },
     yAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#f0f0f0' } },
-      axisLabel: { color: '#7f7f7f' }
+      splitLine: { lineStyle: { color: '#eef2f7' } },
+      axisLabel: { color: '#64748b' }
     },
     series: [
       {
         type: 'bar',
-        barWidth: 34,
+        barWidth: 36,
         data: [
-          { value: stats.userCount, itemStyle: { color: '#07c160' } },
-          { value: stats.todoCount, itemStyle: { color: '#10aeff' } },
-          { value: stats.scheduleCount, itemStyle: { color: '#fa9d3b' } },
-          { value: stats.accessLogCount, itemStyle: { color: '#6467f0' } }
+          { value: stats.userCount, itemStyle: { color: '#2563eb' } },
+          { value: stats.todoCount, itemStyle: { color: '#0284c7' } },
+          { value: stats.scheduleCount, itemStyle: { color: '#f59e0b' } },
+          { value: stats.accessLogCount, itemStyle: { color: '#6366f1' } }
         ],
-        itemStyle: { borderRadius: [6, 6, 0, 0] }
+        itemStyle: { borderRadius: [8, 8, 0, 0] }
       }
     ]
   });

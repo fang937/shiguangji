@@ -2,21 +2,21 @@
   <view class="page">
     <view class="card">
       <view class="field">
-        <text class="label">标题 *</text>
+        <text class="label">待办标题 *</text>
         <input
           v-model="form.title"
           class="input"
-          placeholder="例如：图书馆小组讨论"
+          placeholder="例如：图书馆小组讨论、提交实验报告"
           maxlength="60"
         />
       </view>
 
       <view class="field">
-        <text class="label">描述</text>
+        <text class="label">补充说明</text>
         <textarea
           v-model="form.description"
           class="textarea"
-          placeholder="补充说明（可选）"
+          placeholder="补充细节或要点（可选）"
           maxlength="300"
         />
       </view>
@@ -26,52 +26,12 @@
         <input
           v-model="form.location"
           class="input"
-          placeholder="例如：图书馆三楼"
+          placeholder="例如：图书馆三楼（可选）"
         />
       </view>
 
       <view class="field">
-        <text class="label">开始时间</text>
-        <view class="row gap">
-          <picker
-            mode="date"
-            :value="startDate"
-            @change="(e) => (startDate = e.detail.value)"
-          >
-            <view class="picker">{{ startDate || '选择日期' }}</view>
-          </picker>
-          <picker
-            mode="time"
-            :value="startClock"
-            @change="(e) => (startClock = e.detail.value)"
-          >
-            <view class="picker">{{ startClock || '选择时间' }}</view>
-          </picker>
-        </view>
-      </view>
-
-      <view class="field">
-        <text class="label">截止时间</text>
-        <view class="row gap">
-          <picker
-            mode="date"
-            :value="deadlineDate"
-            @change="(e) => (deadlineDate = e.detail.value)"
-          >
-            <view class="picker">{{ deadlineDate || '选择日期' }}</view>
-          </picker>
-          <picker
-            mode="time"
-            :value="deadlineClock"
-            @change="(e) => (deadlineClock = e.detail.value)"
-          >
-            <view class="picker">{{ deadlineClock || '选择时间' }}</view>
-          </picker>
-        </view>
-      </view>
-
-      <view class="field">
-        <text class="label">标签</text>
+        <text class="label">标签分类</text>
         <view class="chip-row">
           <view
             v-for="tag in TAGS"
@@ -97,6 +57,54 @@
           >
         </view>
       </view>
+
+      <view class="field switch-row">
+        <view class="flex-1 switch-info">
+          <view class="label-inline">指定开始 / 截止时间（可选）</view>
+          <view class="muted">不开启时可快速建待办，由 AI 智能排程自动安排时段</view>
+        </view>
+        <switch
+          :checked="useTime"
+          color="#2563eb"
+          @change="onToggleTime"
+        />
+      </view>
+
+      <template v-if="useTime">
+        <view class="field">
+          <text class="label">开始时间</text>
+          <view class="row gap">
+            <picker
+              mode="date"
+              :value="startDate"
+              class="flex-1"
+              @change="(e) => (startDate = e.detail.value)"
+            >
+              <view class="picker">{{ startDate || '选择日期' }}</view>
+            </picker>
+            <view class="picker flex-1" @click="openTimePicker('start')">
+              {{ startClock || '选择时间' }}
+            </view>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="label">截止时间（可选）</text>
+          <view class="row gap">
+            <picker
+              mode="date"
+              :value="deadlineDate"
+              class="flex-1"
+              @change="(e) => (deadlineDate = e.detail.value)"
+            >
+              <view class="picker">{{ deadlineDate || '选择日期' }}</view>
+            </picker>
+            <view class="picker flex-1" @click="openTimePicker('deadline')">
+              {{ deadlineClock || '选择时间' }}
+            </view>
+          </view>
+        </view>
+      </template>
 
       <view class="field">
         <text class="label">是否重复</text>
@@ -132,7 +140,9 @@
           }}</text>
           <text class="chevron">›</text>
         </view>
-        <view v-if="repeatMode === 'weekly' && byDay.length === 0" class="muted mt-s"
+        <view
+          v-if="repeatMode === 'weekly' && byDay.length === 0"
+          class="muted mt-s"
           >请至少选择一天</view
         >
         <view
@@ -173,9 +183,9 @@
             <text v-if="cell">{{ cell }}</text>
           </view>
         </view>
-        <view class="cal-tip muted"
-          >已选：{{ byMonthDay.length ? byMonthDay.join('、') + ' 号' : '未选择' }}</view
-        >
+        <view class="cal-tip muted">
+          已选：{{ byMonthDay.length ? byMonthDay.join('、') + ' 号' : '未选择' }}
+        </view>
         <view class="row gap cal-actions">
           <view class="btn-ghost flex-1" @click="showCalendar = false"
             >取消</view
@@ -186,12 +196,21 @@
         </view>
       </view>
     </view>
+
+    <TimePickerModal
+      v-model:visible="timePickerVisible"
+      :value="timePickerField === 'start' ? startClock || '09:00' : deadlineClock || '18:00'"
+      :title="timePickerField === 'start' ? '选择开始时间' : '选择截止时间'"
+      :presets="['09:00', '14:00', '18:00', '21:00']"
+      @confirm="onTimeConfirm"
+    />
   </view>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import TimePickerModal from '@/components/TimePickerModal.vue';
 import { todoApi } from '@/api/todo';
 import { enqueue } from '@/services/localdb';
 import { RRULE_WEEKDAYS, TAGS } from '@/utils/constants';
@@ -207,10 +226,15 @@ const form = ref({
   rrule: ''
 });
 
+/** 新建待办默认不强制选时间，开启开关后可指定开始/截止时间 */
+const useTime = ref(false);
 const startDate = ref(today());
 const startClock = ref('09:00');
 const deadlineDate = ref('');
 const deadlineClock = ref('');
+
+const timePickerVisible = ref(false);
+const timePickerField = ref('start');
 
 const priorities = [
   { label: '低', value: 1 },
@@ -228,7 +252,6 @@ const repeatMode = ref('none');
 const byDay = ref([]);
 const byMonthDay = ref([]);
 
-/** 按日历重复：弹窗月历选择每月固定日期 */
 const showCalendar = ref(false);
 const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
 const now = new Date();
@@ -244,6 +267,29 @@ const calendarCells = computed(() => {
   while (cells.length % 7 !== 0) cells.push(0);
   return cells;
 });
+
+function onToggleTime(e) {
+  useTime.value = !!e.detail.value;
+  if (useTime.value && !startDate.value) {
+    startDate.value = today();
+    startClock.value = '09:00';
+  }
+}
+
+function openTimePicker(field) {
+  timePickerField.value = field;
+  timePickerVisible.value = true;
+}
+
+function onTimeConfirm(val) {
+  if (timePickerField.value === 'start') {
+    if (!startDate.value) startDate.value = today();
+    startClock.value = val;
+  } else {
+    if (!deadlineDate.value) deadlineDate.value = startDate.value || today();
+    deadlineClock.value = val;
+  }
+}
 
 function shiftMonth(delta) {
   const target = new Date(calYear.value, calMonth.value + delta, 1);
@@ -271,7 +317,6 @@ function toggleMonthDay(day) {
   }
 }
 
-/** 由「是否重复」选项拼出 RRule */
 function buildRrule() {
   if (repeatMode.value === 'daily') {
     return 'FREQ=DAILY;INTERVAL=1';
@@ -289,7 +334,6 @@ function buildRrule() {
   return '';
 }
 
-/** 把已有 RRule 还原成选项状态 */
 function parseRrule(rrule) {
   const rule = String(rrule || '').toUpperCase();
   byDay.value = [];
@@ -328,6 +372,9 @@ async function loadDetail(todoId) {
     rrule: data.rrule || ''
   };
   parseRrule(data.rrule);
+  if (data.startTime || data.deadline) {
+    useTime.value = true;
+  }
   if (data.startTime) {
     startDate.value = String(data.startTime).slice(0, 10);
     startClock.value = String(data.startTime).slice(11, 16);
@@ -343,8 +390,12 @@ async function save() {
     uni.showToast({ title: '请填写标题', icon: 'none' });
     return;
   }
-  const startTime = buildDateTime(startDate.value, startClock.value);
-  const deadline = buildDateTime(deadlineDate.value, deadlineClock.value);
+  const startTime = useTime.value
+    ? buildDateTime(startDate.value, startClock.value)
+    : null;
+  const deadline = useTime.value
+    ? buildDateTime(deadlineDate.value, deadlineClock.value)
+    : null;
   if (startTime && deadline && deadline < startTime) {
     uni.showToast({ title: '截止时间不能早于开始时间', icon: 'none' });
     return;
@@ -361,7 +412,8 @@ async function save() {
     ...form.value,
     rrule,
     startTime,
-    deadline
+    deadline,
+    ...(id.value && !useTime.value ? { clearTime: true } : {})
   };
   try {
     if (id.value) {
@@ -372,7 +424,6 @@ async function save() {
       uni.showToast({ title: '已创建', icon: 'success' });
     }
   } catch (e) {
-    // 离线兜底：写入本地队列，联网后自动补传
     if (id.value) {
       await enqueue('todo.update', { id: id.value, body: payload });
     } else {
@@ -396,48 +447,17 @@ onLoad((options) => {
 </script>
 
 <style scoped>
-.field {
-  margin-bottom: 28rpx;
+.switch-info {
+  padding-right: 18rpx;
 }
-.label {
-  display: block;
-  font-size: 26rpx;
-  color: #7a7168;
-  margin-bottom: 12rpx;
-}
-.input {
-  height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
+.label-inline {
   font-size: 28rpx;
+  font-weight: 500;
+  color: #0f172a;
+  margin-bottom: 4rpx;
 }
 .textarea {
-  width: 100%;
-  height: 160rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 18rpx 22rpx;
-  font-size: 28rpx;
-  box-sizing: border-box;
-}
-.row.gap {
-  gap: 16rpx;
-}
-.picker {
-  min-width: 220rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  color: #2b2622;
-  text-align: center;
-}
-.picker.full {
-  width: 100%;
-  box-sizing: border-box;
+  height: 150rpx;
 }
 .chip-row {
   display: flex;
@@ -447,30 +467,29 @@ onLoad((options) => {
 .chip {
   padding: 14rpx 30rpx;
   border-radius: 999rpx;
-  background: #f7f3ee;
-  color: #7a7168;
-  font-size: 26rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .chip.active {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
-}
-.mt-s {
-  margin-top: 12rpx;
 }
 .calendar-trigger {
   margin-top: 16rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 84rpx;
-  padding: 0 22rpx;
-  background: #f7f3ee;
-  border-radius: 14rpx;
+  height: 86rpx;
+  padding: 0 24rpx;
+  background: #f5f8fc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
 }
 .calendar-trigger-text {
   font-size: 28rpx;
-  color: #2b2622;
+  color: #0f172a;
 }
 .cal-mask {
   position: fixed;
@@ -478,7 +497,7 @@ onLoad((options) => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(15, 23, 42, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -487,26 +506,27 @@ onLoad((options) => {
 .cal-panel {
   width: 640rpx;
   background: #ffffff;
-  border-radius: 20rpx;
-  padding: 28rpx;
+  border-radius: 26rpx;
+  padding: 30rpx;
   box-sizing: border-box;
+  box-shadow: 0 24rpx 60rpx rgba(15, 23, 42, 0.22);
 }
 .cal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16rpx;
+  margin-bottom: 18rpx;
 }
 .cal-title {
   font-size: 32rpx;
-  font-weight: 600;
-  color: #2b2622;
+  font-weight: 700;
+  color: #0f172a;
 }
 .cal-nav {
   width: 80rpx;
   text-align: center;
   font-size: 40rpx;
-  color: #f2664c;
+  color: #2563eb;
 }
 .cal-week {
   display: flex;
@@ -516,7 +536,7 @@ onLoad((options) => {
   width: 14.28%;
   text-align: center;
   font-size: 24rpx;
-  color: #a79c90;
+  color: #94a3b8;
   padding: 8rpx 0;
 }
 .cal-grid {
@@ -525,34 +545,29 @@ onLoad((options) => {
 }
 .cal-cell {
   width: 14.28%;
-  height: 72rpx;
+  height: 74rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 26rpx;
-  color: #2b2622;
-  border-radius: 12rpx;
+  color: #0f172a;
+  border-radius: 14rpx;
   box-sizing: border-box;
 }
 .cal-cell.empty {
   color: transparent;
 }
 .cal-cell.active {
-  background: #f2664c;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
+  font-weight: 600;
 }
 .cal-tip {
-  margin-top: 12rpx;
+  margin-top: 14rpx;
   font-size: 24rpx;
   text-align: center;
 }
 .cal-actions {
-  margin-top: 20rpx;
-}
-.row.gap {
-  gap: 16rpx;
-}
-.flex-1 {
-  flex: 1;
+  margin-top: 22rpx;
 }
 </style>

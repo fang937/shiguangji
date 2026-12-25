@@ -164,11 +164,22 @@ public class TodoService {
     if (request.getLatitude() != null) {
       todo.setLatitude(request.getLatitude());
     }
-    if (request.getStartTime() != null) {
-      todo.setStartTime(request.getStartTime());
-    }
-    if (request.getDeadline() != null) {
-      todo.setDeadline(request.getDeadline());
+    if (Boolean.TRUE.equals(request.getClearTime())) {
+      todo.setStartTime(null);
+      todo.setDeadline(null);
+      todoMapper.update(
+          null,
+          Wrappers.<Todo>lambdaUpdate()
+              .eq(Todo::getId, id)
+              .set(Todo::getStartTime, null)
+              .set(Todo::getDeadline, null));
+    } else {
+      if (request.getStartTime() != null) {
+        todo.setStartTime(request.getStartTime());
+      }
+      if (request.getDeadline() != null) {
+        todo.setDeadline(request.getDeadline());
+      }
     }
     if (request.getTag() != null) {
       todo.setTag(request.getTag());
@@ -236,7 +247,8 @@ public class TodoService {
                         .lt(Todo::getStartTime, date.plusDays(1).atStartOfDay())
                         .or()
                         .ge(Todo::getDeadline, date.atStartOfDay())
-                        .lt(Todo::getDeadline, date.plusDays(1).atStartOfDay()))
+                        .lt(Todo::getDeadline, date.plusDays(1).atStartOfDay())
+                        .or(u -> u.isNull(Todo::getStartTime).isNull(Todo::getDeadline)))
             .orderByDesc(Todo::getPriority)
             .orderByAsc(Todo::getDeadline));
   }

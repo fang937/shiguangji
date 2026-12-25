@@ -11,7 +11,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-/** 实时通知 WebSocket 处理器（授权状态变更、提醒推送） */
+/** 实时通知 WebSocket 处理器（授权变更、提醒推送、好友分享、心跳保活） */
 @Slf4j
 @Component
 public class NotificationWebSocketHandler extends TextWebSocketHandler {
@@ -38,6 +38,22 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
   }
 
   @Override
+  protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+    String payload = message.getPayload();
+    if ("ping".equalsIgnoreCase(payload) || payload.contains("\"ping\"")) {
+      try {
+        synchronized (session) {
+          if (session.isOpen()) {
+            session.sendMessage(new TextMessage("{\"type\":\"pong\"}"));
+          }
+        }
+      } catch (Exception e) {
+        log.debug("心跳响应失败: {}", e.getMessage());
+      }
+    }
+  }
+
+  @Override
   public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
     Long userId = (Long) session.getAttributes().get(ATTR_USER_ID);
     if (userId != null) {
@@ -59,19 +75,28 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     }
   }
 
-  /** 向指定用户推送消息，用户不在线时静默忽略（由 UniPush 兜底） */
-  public void sendToUser(Long userId, Object payload) {
+  public boolean isOnline(Long userId) {
     Set<WebSocketSession> set = SESSIONS.get(userId);
     if (set == null || set.isEmpty()) {
-      return;
+      return false;
+    }
+    return set.stream().anyMatch(WebSocketSession::isOpen);
+  }
+
+  /** 向指定用户推送消息，返回是否至少投递到一个在线会话 */
+  public boolean sendToUser(Long userId, Object payload) {
+    Set<WebSocketSession> set = SESSIONS.get(userId);
+    if (set == null || set.isEmpty()) {
+      return false;
     }
     String text;
     try {
       text = objectMapper.writeValueAsString(payload);
     } catch (Exception e) {
       log.warn("消息序列化失败", e);
-      return;
+      return false;
     }
+    boolean delivered = false;
     for (WebSocketSession session : set) {
       if (!session.isOpen()) {
         set.remove(session);
@@ -80,10 +105,12 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
       try {
         synchronized (session) {
           session.sendMessage(new TextMessage(text));
+          delivered = true;
         }
       } catch (Exception e) {
         log.warn("WebSocket 推送失败, userId={}", userId, e);
       }
     }
+    return delivered;
   }
 }
