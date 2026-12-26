@@ -12,11 +12,13 @@
 param(
     [switch]$SkipBackend,
     [string]$JavaHome = $env:JAVA_HOME,
-    [string]$MavenBin = ""
+    [string]$MavenBin = "",
+    [string]$H5Base = "/"
 )
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Root = Split-Path -Parent $PSScriptRoot
 $ReleaseDir = Join-Path $Root "release"
@@ -24,7 +26,18 @@ $ReleaseDir = Join-Path $Root "release"
 function Pack-DirToZip {
     param([string]$SourceDir, [string]$OutFile)
     if (Test-Path $OutFile) { Remove-Item $OutFile -Force }
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceDir, $OutFile)
+    $fullRoot = (Resolve-Path $SourceDir).Path.TrimEnd('\', '/')
+    $archive = [System.IO.Compression.ZipFile]::Open($OutFile, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        Get-ChildItem -Path $fullRoot -Recurse -File | ForEach-Object {
+            $rel = $_.FullName.Substring($fullRoot.Length + 1).Replace('\', '/')
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal
+            ) | Out-Null
+        }
+    } finally {
+        $archive.Dispose()
+    }
 }
 
 if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome "bin\java.exe"))) {
@@ -82,14 +95,16 @@ try {
     Pop-Location
 }
 
-Write-Host "=== [3/4] APP H5 演示包构建 ===" -ForegroundColor Cyan
+Write-Host "=== [3/4] APP H5 演示包构建 (base=$H5Base) ===" -ForegroundColor Cyan
 Push-Location (Join-Path $Root "app")
 try {
+    $env:H5_BASE = $H5Base
     & npm run build:h5
     if ($LASTEXITCODE -ne 0) { throw "APP H5 构建失败" }
     $H5Zip = Join-Path $ReleaseDir "app-h5-dist.zip"
     Pack-DirToZip -SourceDir (Join-Path (Get-Location) "dist\build\h5") -OutFile $H5Zip
 } finally {
+    Remove-Item Env:H5_BASE -ErrorAction SilentlyContinue
     Pop-Location
 }
 

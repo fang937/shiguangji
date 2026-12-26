@@ -24,51 +24,22 @@
         >
           开启浏览器弹窗
         </view>
+        <!-- #ifdef APP-PLUS -->
+        <view
+          v-if="!notifyEnabled"
+          class="pill-btn outline"
+          @click="openNotifySettings"
+        >
+          开启系统通知
+        </view>
+        <view class="pill-btn outline" @click="openAutostart">
+          后台保活设置
+        </view>
+        <!-- #endif -->
         <view class="pill-btn primary" @click="sendTestPush">
           {{ testing ? '推送中...' : '测试推送' }}
         </view>
       </view>
-    </view>
-
-    <view class="card vendor-card">
-      <view class="row-between">
-        <view class="vendor-head">
-          <text class="vendor-title">多厂商推送适配</text>
-          <text class="vendor-badge">
-            {{ vendorInfo.label }} · {{ vendorInfo.rom }}
-          </text>
-        </view>
-        <text
-          class="tag vendor-status-tag"
-          :class="notifyEnabled ? 'ok' : 'warn'"
-        >
-          {{ notifyEnabled ? '通知已开启' : '待开启通知' }}
-        </text>
-      </view>
-      <view class="vendor-chips">
-        <text
-          v-for="v in adaptedVendors"
-          :key="v.key"
-          class="vendor-chip"
-          :class="{ active: vendorInfo.key === v.key }"
-        >
-          {{ v.name }}
-        </text>
-      </view>
-      <view class="vendor-tip">{{ vendorInfo.tips }}</view>
-      <!-- #ifdef APP-PLUS -->
-      <view class="vendor-actions">
-        <view class="vendor-btn" @click="openNotifySettings">
-          通知渠道设置
-        </view>
-        <view class="vendor-btn" @click="openAutostart">
-          自启动 / 保活
-        </view>
-        <view class="vendor-btn" @click="openBattery">
-          忽略电池优化
-        </view>
-      </view>
-      <!-- #endif -->
     </view>
 
     <view class="segmented">
@@ -182,16 +153,13 @@ import { computed, ref } from 'vue';
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app';
 import { pushApi } from '@/api/push';
 import {
-  ADAPTED_VENDORS,
   checkAndroidNotificationEnabled,
   getBrowserNotifyState,
-  getDeviceVendorInfo,
   openPushTarget,
   openSystemNotificationSettings,
   openVendorAutostartSettings,
   refreshUnreadCount,
-  requestBrowserNotifyPermission,
-  requestIgnoreBatteryOptimization
+  requestBrowserNotifyPermission
 } from '@/services/push';
 import { isSocketConnected } from '@/utils/socket';
 import { requireLogin } from '@/utils/auth';
@@ -215,8 +183,6 @@ const testing = ref(false);
 const wsOnline = ref(isSocketConnected());
 const unread = ref({ total: 0, shareLink: 0, reminder: 0, social: 0 });
 const browserNotifyState = ref(getBrowserNotifyState());
-const vendorInfo = ref(getDeviceVendorInfo());
-const adaptedVendors = ADAPTED_VENDORS;
 const notifyEnabled = ref(checkAndroidNotificationEnabled());
 
 const unreadTotal = computed(() => Number(unread.value.total || 0));
@@ -347,10 +313,6 @@ function openAutostart() {
   openVendorAutostartSettings();
 }
 
-function openBattery() {
-  requestIgnoreBatteryOptimization();
-}
-
 async function sendTestPush() {
   if (testing.value) return;
   testing.value = true;
@@ -382,7 +344,6 @@ onLoad((options) => {
 });
 
 onShow(() => {
-  vendorInfo.value = getDeviceVendorInfo();
   notifyEnabled.value = checkAndroidNotificationEnabled();
   load(true);
 });
@@ -446,79 +407,6 @@ onUnload(() => {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1rpx solid rgba(255, 255, 255, 0.28);
-}
-.vendor-card {
-  padding: 24rpx 26rpx;
-  margin-bottom: 20rpx;
-}
-.vendor-head {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 0;
-}
-.vendor-status-tag {
-  white-space: nowrap;
-  flex-shrink: 0;
-  margin-left: 12rpx;
-}
-.vendor-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #18181b;
-}
-.vendor-badge {
-  font-size: 22rpx;
-  color: #b45309;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
-  padding: 4rpx 14rpx;
-  border-radius: 999rpx;
-}
-.vendor-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10rpx;
-  margin-top: 16rpx;
-}
-.vendor-chip {
-  font-size: 22rpx;
-  padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: #f4f4f5;
-  color: #52525b;
-  border: 1rpx solid #e4e4e7;
-}
-.vendor-chip.active {
-  background: #18181b;
-  color: #fbbf24;
-  border-color: #18181b;
-  font-weight: 600;
-}
-.vendor-tip {
-  margin-top: 14rpx;
-  font-size: 23rpx;
-  color: #71717a;
-  line-height: 1.5;
-}
-.vendor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  margin-top: 18rpx;
-}
-.vendor-btn {
-  padding: 10rpx 20rpx;
-  border-radius: 999rpx;
-  background: #18181b;
-  color: #fbbf24;
-  font-size: 22rpx;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 .tab-dot {
   margin-left: 6rpx;
