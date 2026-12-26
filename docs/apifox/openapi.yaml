@@ -213,6 +213,33 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       security: []
+  /api/auth/login-password:
+    post:
+      tags:
+        - 认证
+      summary: 手机号+密码登录（支持记住密码与自动登录）
+      description: 使用已设置的登录密码进行身份认证并返回 30 天有效期的 Sa-Token
+      operationId: 手机号密码登录
+      requestBody:
+        required: true
+        description: 手机号与登录密码
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordLoginRequest'
+      responses:
+        '200':
+          description: 登录成功返回 token 与用户信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LoginVO'
+      security: []
   /api/health:
     get:
       tags:
@@ -462,6 +489,26 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserUpdateRequest'
+  /api/user/password:
+    post:
+      tags:
+        - 用户
+      summary: 设置或修改登录密码
+      description: 首次设置密码无需旧密码；已设置过密码时需校验旧密码
+      operationId: 设置或修改登录密码
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        '200':
+          description: 统一响应，code=200 表示成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
   /api/user/logout:
     post:
       tags:
@@ -5830,6 +5877,46 @@ paths:
                     properties:
                       data:
                         nullable: true
+  /api/campus/parse:
+    post:
+      tags:
+        - 行程
+      summary: 智能解析超星学习通作业、考试与教务课表（自研引擎）
+      description: 纯自研校园日程解析接口（不调用 Muse 或任何第三方服务），支持超星学习通作业 DDL、考试通知、教务周课表文本、WakeUp JSON 与 .ics
+      operationId: 解析校园与学习通日程
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusParseRequest'
+      responses:
+        '200':
+          description: 返回结构化校园日程预览数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/campus/import:
+    post:
+      tags:
+        - 行程
+      summary: 批量导入已勾选的校园与学习通日程
+      description: 按条目导入至本人行程（Schedule）和/或待办（Todo），自动去重
+      operationId: 批量导入校园与学习通日程
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusCommitRequest'
+      responses:
+        '200':
+          description: 返回行程与待办导入统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
 components:
   securitySchemes:
     SaToken:
@@ -6517,6 +6604,34 @@ components:
         code:
           type: string
           example: '123456'
+        password:
+          type: string
+          description: 选填，6-32 位；验证码登录时可同步设置登录密码
+          example: 'Pass123456'
+    PasswordLoginRequest:
+      type: object
+      required:
+        - phone
+        - password
+      properties:
+        phone:
+          type: string
+          example: '13900000001'
+        password:
+          type: string
+          example: 'Pass123456'
+    SetPasswordRequest:
+      type: object
+      required:
+        - newPassword
+      properties:
+        oldPassword:
+          type: string
+          description: 首次设置密码可留空；修改密码时必填
+        newPassword:
+          type: string
+          description: 新密码（6-32 位）
+          example: 'Pass123456'
     TodoCreateRequest:
       type: object
       required:
@@ -7031,3 +7146,64 @@ components:
           type: integer
         notifyOnline:
           type: boolean
+    CampusParseRequest:
+      type: object
+      required:
+        - rawText
+      properties:
+        rawText:
+          type: string
+          description: 学习通作业/考试/周课表文本、WakeUp JSON 或 .ics 内容
+        sourceType:
+          type: string
+          default: auto
+        semesterStartDate:
+          type: string
+          format: date
+          nullable: true
+        weeksAhead:
+          type: integer
+          minimum: 1
+          maximum: 8
+          default: 2
+    CampusCommitRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - title
+            properties:
+              title:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - course
+                  - homework
+                  - exam
+              importAs:
+                type: string
+                enum:
+                  - schedule
+                  - todo
+                  - both
+                default: schedule
+              location:
+                type: string
+              startTime:
+                type: string
+                format: date-time
+              endTime:
+                type: string
+                format: date-time
+              remark:
+                type: string
+              hardConstraint:
+                type: integer
+              remindOffsetMinutes:
+                type: integer

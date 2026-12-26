@@ -25,6 +25,7 @@ export function request(options) {
     params,
     header = {},
     showError = true,
+    silentAuth = false,
     loading = false
   } = options;
 
@@ -52,7 +53,7 @@ export function request(options) {
         const code = body.code || res.statusCode;
         if (code === 401) {
           clearAuth();
-          if (!redirecting) {
+          if (!silentAuth && !redirecting) {
             redirecting = true;
             uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' });
             setTimeout(() => {

@@ -20,7 +20,8 @@
         },
         "modules" : {
             "Push" : {},
-            "Contacts" : {}
+            "Contacts" : {},
+            "SQLite" : {}
         },
         "distribute" : {
             "android" : {

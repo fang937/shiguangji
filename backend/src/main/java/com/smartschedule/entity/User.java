@@ -1,11 +1,13 @@
 package com.smartschedule.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.smartschedule.common.BaseEntity;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.springframework.util.StringUtils;
 
 /** 用户 */
 @Data
@@ -16,6 +18,10 @@ public class User extends BaseEntity {
   private String phone;
   private String nickname;
   private String avatar;
+
+  /** 登录密码哈希（不对外返回） */
+  @JsonIgnore
+  private String passwordHash;
 
   /** 0普通用户 1管理员 */
   private Integer role;
@@ -32,4 +38,9 @@ public class User extends BaseEntity {
   private LocalTime quietEnd;
 
   private LocalDateTime lastLoginTime;
+
+  /** 前端用于判断当前账号是否已设置登录密码 */
+  public boolean isHasPassword() {
+    return StringUtils.hasText(passwordHash);
+  }
 }

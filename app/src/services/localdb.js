@@ -19,13 +19,26 @@ function isNative() {
 
 function open() {
   if (!isNative()) return Promise.resolve(false);
+  try {
+    if (
+      typeof plus.sqlite.isOpenDatabase === 'function' &&
+      plus.sqlite.isOpenDatabase({ name: DB_NAME, path: DB_PATH })
+    ) {
+      return Promise.resolve(true);
+    }
+  } catch (e) {
+    // ignore
+  }
   if (!opening) {
     opening = new Promise((resolve) => {
       plus.sqlite.openDatabase({
         name: DB_NAME,
         path: DB_PATH,
         success: () => resolve(true),
-        fail: () => resolve(false)
+        fail: () => {
+          opening = null;
+          resolve(false);
+        }
       });
     });
   }

@@ -56,6 +56,13 @@
       <text class="section-name">快捷入口</text>
     </view>
     <view class="card quick-card">
+      <view class="cell" @click="goCampus">
+        <view class="cell-main">
+          <view class="cell-title">学习通 · 教务课表智能导入</view>
+          <view class="cell-desc">读取学习通作业 DDL、考试安排与周课表（自研解析）</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
       <view class="cell" @click="goCalendar">
         <view class="cell-main">
           <view class="cell-title">导入日历行程（手机日历 / .ics）</view>
@@ -165,6 +172,9 @@ function goShare(id) {
 }
 function goPlan() {
   uni.navigateTo({ url: `/pages/schedule/plan?date=${date.value}` });
+}
+function goCampus() {
+  uni.navigateTo({ url: '/pages/schedule/campus' });
 }
 function goCalendar() {
   uni.navigateTo({ url: '/pages/calendar/index' });

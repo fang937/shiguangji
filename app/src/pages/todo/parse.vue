@@ -208,33 +208,11 @@ function simulate() {
 
 function startVoice() {
   if (recording.value) return;
-  // #ifdef APP-PLUS
-  if (!window.plus || !plus.speech) {
-    uni.showToast({ title: '当前设备不支持语音识别', icon: 'none' });
-    return;
-  }
-  recording.value = true;
-  plus.speech.startRecognize(
-    { engine: 'iFly', punctuation: true, timeout: 15000 },
-    (res) => {
-      recording.value = false;
-      const recognized = (res && res.result) || '';
-      if (!recognized) {
-        uni.showToast({ title: '没有听清，请重试', icon: 'none' });
-        return;
-      }
-      text.value = recognized;
-      parse();
-    },
-    () => {
-      recording.value = false;
-      uni.showToast({ title: '语音识别失败，请重试', icon: 'none' });
-    }
-  );
-  // #endif
-  // #ifndef APP-PLUS
-  uni.showToast({ title: '语音输入需在 Android App 内使用', icon: 'none' });
-  // #endif
+  uni.showToast({
+    title: '请点击输入框，使用手机键盘麦克风语音输入后点击「AI 解析」',
+    icon: 'none',
+    duration: 2800
+  });
 }
 
 function handleNotice(notice) {

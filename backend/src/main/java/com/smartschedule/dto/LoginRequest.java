@@ -13,4 +13,7 @@ public class LoginRequest {
 
   @NotBlank(message = "验证码不能为空")
   private String code;
+
+  /** 可选：验证码登录/首次注册时同步设置登录密码 */
+  private String password;
 }

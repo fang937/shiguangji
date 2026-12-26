@@ -9,11 +9,28 @@ import { getServerOrigin } from '@/config';
 
 const FALLBACK_VERSION_NAME = '1.1.0';
 const FALLBACK_VERSION_CODE = 110;
+const DISMISSED_CODE_KEY = 'ss_dismissed_update_code';
 
 let checking = false;
 let updating = false;
-let dismissedCode = 0;
+let lastAutoCheckAt = 0;
 let cachedCheckResult = null;
+
+function getDismissedCode() {
+  try {
+    return Number(uni.getStorageSync(DISMISSED_CODE_KEY) || 0);
+  } catch (e) {
+    return 0;
+  }
+}
+
+function setDismissedCode(code) {
+  try {
+    uni.setStorageSync(DISMISSED_CODE_KEY, Number(code || 0));
+  } catch (e) {
+    // ignore
+  }
+}
 
 /** 获取当前真实运行版本号与版本码 */
 export function getCurrentAppVersion() {
@@ -99,7 +116,7 @@ export async function checkForUpdates(opts = {}) {
     if (isH5 && !manual) {
       return cachedCheckResult;
     }
-    if (!manual && !latest.forceUpdate && dismissedCode === latest.versionCode) {
+    if (!manual && !latest.forceUpdate && getDismissedCode() === Number(latest.versionCode || 0)) {
       return cachedCheckResult;
     }
     if (!silent || manual || latest.forceUpdate) {
@@ -114,6 +131,14 @@ export async function checkForUpdates(opts = {}) {
   } finally {
     checking = false;
   }
+}
+
+/** 切回前台时的节流检查（默认间隔 20 秒），确保 Web 端刚发新包回到 APP 立即弹窗提示 */
+export function checkForUpdatesThrottled() {
+  const now = Date.now();
+  if (now - lastAutoCheckAt < 20000) return;
+  lastAutoCheckAt = now;
+  checkForUpdates({ manual: false });
 }
 
 /** 收到后端 WebSocket 实时发版广播时自动比对版本并触发更新提示 */
@@ -148,12 +173,12 @@ function promptUpdate(latest, current, isH5 = false) {
     showCancel: isH5 || !latest.forceUpdate,
     confirmText: isH5 ? '下载更新包' : '立即更新',
     confirmColor: '#d97706',
-    cancelText: '稍后再说',
+    cancelText: '暂不更新',
     success: (res) => {
       if (res.confirm) {
         downloadAndInstall(latest);
       } else if (!latest.forceUpdate) {
-        dismissedCode = Number(latest.versionCode || 0);
+        setDismissedCode(latest.versionCode);
       }
     }
   });

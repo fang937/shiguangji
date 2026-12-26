@@ -6,7 +6,7 @@ import {
   initPushClient,
   refreshUnreadCount
 } from '@/services/push';
-import { checkForUpdates } from '@/services/updater';
+import { checkForUpdates, checkForUpdatesThrottled } from '@/services/updater';
 import { startCapture, isRunning } from '@/services/capture';
 import { initLocalDb, syncOutbox } from '@/services/localdb';
 
@@ -23,6 +23,7 @@ export default {
     }
   },
   onShow() {
+    checkForUpdatesThrottled();
     if (!isLogin()) return;
     connectNotify();
     initPushClient();

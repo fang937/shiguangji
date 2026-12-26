@@ -38,7 +38,7 @@ mybatis-plus:
 
 sa-token:
   token-name: satoken
-  timeout: 604800
+  timeout: 2592000
   active-timeout: -1
   is-concurrent: true
   is-share: false

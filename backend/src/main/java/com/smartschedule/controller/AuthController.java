@@ -2,6 +2,7 @@ package com.smartschedule.controller;
 
 import com.smartschedule.common.Result;
 import com.smartschedule.dto.LoginRequest;
+import com.smartschedule.dto.PasswordLoginRequest;
 import com.smartschedule.dto.SendCodeRequest;
 import com.smartschedule.service.AuthService;
 import com.smartschedule.vo.LoginVO;
@@ -41,5 +42,11 @@ public class AuthController {
   @PostMapping("/login")
   public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
     return Result.ok(authService.login(request));
+  }
+
+  /** 手机号 + 密码登录（配合记住密码与自动登录） */
+  @PostMapping("/login-password")
+  public Result<LoginVO> loginByPassword(@Valid @RequestBody PasswordLoginRequest request) {
+    return Result.ok(authService.loginByPassword(request));
   }
 }

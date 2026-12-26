@@ -71,5 +71,21 @@ public class SchemaInitializer implements ApplicationRunner {
     } catch (Exception e) {
       log.warn("检查 app_release 表失败: {}", e.getMessage());
     }
+    try {
+      Integer colCnt =
+          jdbcTemplate.queryForObject(
+              """
+              SELECT COUNT(*) FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'password_hash'
+              """,
+              Integer.class);
+      if (colCnt == null || colCnt == 0) {
+        jdbcTemplate.execute(
+            "ALTER TABLE `user` ADD COLUMN `password_hash` VARCHAR(128) DEFAULT NULL COMMENT '登录密码哈希' AFTER `avatar`");
+        log.info("已为 user 表新增 password_hash 字段");
+      }
+    } catch (Exception e) {
+      log.warn("检查 user.password_hash 字段失败: {}", e.getMessage());
+    }
   }
 }

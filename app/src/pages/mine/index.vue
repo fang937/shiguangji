@@ -142,9 +142,19 @@
     </view>
 
     <view class="section-head">
-      <text class="section-name">关于与更新</text>
+      <text class="section-name">关于与安全</text>
     </view>
     <view class="card group">
+      <view class="cell" @click="openPasswordModal">
+        <view class="cell-icon ic-indigo">密</view>
+        <view class="cell-main">
+          <view class="cell-title">{{
+            user.hasPassword ? '修改登录密码' : '设置登录密码'
+          }}</view>
+          <view class="cell-desc">设置密码后可配合「记住密码」快速登录</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
       <view class="cell" @click="checkUpdate">
         <view class="cell-icon ic-slate">更</view>
         <view class="cell-main">
@@ -157,6 +167,40 @@
     </view>
 
     <view class="logout" @click="logout">退出登录</view>
+
+    <view v-if="pwdModalVisible" class="pwd-mask" @click="pwdModalVisible = false">
+      <view class="pwd-dialog" @click.stop>
+        <view class="pwd-title">{{
+          user.hasPassword ? '修改登录密码' : '设置登录密码'
+        }}</view>
+        <view v-if="user.hasPassword" class="field mt">
+          <text class="label">原密码</text>
+          <input
+            v-model="pwdForm.oldPassword"
+            class="input"
+            :password="true"
+            placeholder="请输入原密码"
+          />
+        </view>
+        <view class="field mt">
+          <text class="label">新密码（6-32位）</text>
+          <input
+            v-model="pwdForm.newPassword"
+            class="input"
+            :password="true"
+            placeholder="请输入新密码"
+          />
+        </view>
+        <view class="row gap mt">
+          <view class="btn-outline flex-1" @click="pwdModalVisible = false">
+            取消
+          </view>
+          <view class="btn-primary flex-1" @click="submitPassword">
+            保存密码
+          </view>
+        </view>
+      </view>
+    </view>
 
     <TimePickerModal
       v-model:visible="pickerVisible"
@@ -173,7 +217,14 @@ import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import TimePickerModal from '@/components/TimePickerModal.vue';
 import { userApi } from '@/api/user';
-import { clearAuth, getUser, setUser } from '@/utils/auth';
+import {
+  clearAuth,
+  getUser,
+  loadLoginPrefs,
+  markManualLogout,
+  saveLoginPrefs,
+  setUser
+} from '@/utils/auth';
 import { closeNotify } from '@/utils/socket';
 import { refreshUnreadCount, resetPushState } from '@/services/push';
 import { checkForUpdates, getCurrentAppVersion } from '@/services/updater';
@@ -188,6 +239,8 @@ const listening = ref(false);
 const unreadTotal = ref(0);
 const appVersion = ref('1.1.0');
 const hasNewVersion = ref(false);
+const pwdModalVisible = ref(false);
+const pwdForm = ref({ oldPassword: '', newPassword: '' });
 
 const pickerVisible = ref(false);
 const pickerField = ref('start');
@@ -305,6 +358,31 @@ function toggleListen(e) {
   }
 }
 
+function openPasswordModal() {
+  pwdForm.value = { oldPassword: '', newPassword: '' };
+  pwdModalVisible.value = true;
+}
+
+async function submitPassword() {
+  const newPwd = String(pwdForm.value.newPassword || '').trim();
+  if (newPwd.length < 6 || newPwd.length > 32) {
+    uni.showToast({ title: '新密码需为 6-32 位', icon: 'none' });
+    return;
+  }
+  await userApi.setPassword({
+    oldPassword: pwdForm.value.oldPassword,
+    newPassword: newPwd
+  });
+  user.value = { ...user.value, hasPassword: true };
+  setUser(user.value);
+  const prefs = loadLoginPrefs();
+  if (prefs.rememberPassword) {
+    saveLoginPrefs({ ...prefs, phone: user.value.phone || prefs.phone, password: newPwd });
+  }
+  pwdModalVisible.value = false;
+  uni.showToast({ title: '登录密码设置成功', icon: 'success' });
+}
+
 function go(url) {
   uni.navigateTo({ url });
 }
@@ -319,6 +397,7 @@ async function logout() {
   closeNotify();
   resetPushState();
   await clearLocalData();
+  markManualLogout();
   clearAuth();
   uni.reLaunch({ url: '/pages/login/index' });
 }
@@ -460,5 +539,28 @@ onShow(load);
   color: #dc2626;
   font-size: 30rpx;
   font-weight: 600;
+}
+.pwd-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(17, 17, 20, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+.pwd-dialog {
+  width: 100%;
+  max-width: 620rpx;
+  background: #ffffff;
+  border-radius: 26rpx;
+  padding: 34rpx 32rpx;
+  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.25);
+}
+.pwd-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #18181b;
 }
 </style>

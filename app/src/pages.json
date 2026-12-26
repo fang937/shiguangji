@@ -1,6 +1,13 @@
 {
   "pages": [
     {
+      "path": "pages/splash/index",
+      "style": {
+        "navigationBarTitleText": "拾光集",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/login/index",
       "style": {
         "navigationBarTitleText": "登录",
@@ -71,6 +78,12 @@
       "path": "pages/schedule/plan",
       "style": {
         "navigationBarTitleText": "智能排程"
+      }
+    },
+    {
+      "path": "pages/schedule/campus",
+      "style": {
+        "navigationBarTitleText": "学习通 · 课表导入"
       }
     },
     {

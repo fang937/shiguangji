@@ -12,6 +12,7 @@ CREATE TABLE `user`
 (
     `id`              BIGINT AUTO_INCREMENT PRIMARY KEY,
     `phone`           VARCHAR(20)  NOT NULL COMMENT '手机号',
+    `password_hash`   VARCHAR(128) DEFAULT NULL COMMENT 'PBKDF2 密码哈希（支持密码登录与记住密码）',
     `nickname`        VARCHAR(50)  DEFAULT NULL COMMENT '昵称',
     `avatar`          VARCHAR(255) DEFAULT NULL COMMENT '头像',
     `role`            TINYINT      NOT NULL DEFAULT 0 COMMENT '0普通用户 1管理员',

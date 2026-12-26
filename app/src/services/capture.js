@@ -15,13 +15,15 @@ const LOGS_KEY = 'ss_capture_logs';
 const RUNNING_KEY = 'ss_capture_running';
 const LOG_LIMIT = 100;
 
-/** 可授权的应用清单（演示用，真机可按已安装应用动态生成） */
+/** 可授权的应用清单（内置学习通/雨课堂/智慧树/教务与主流办公沟通应用） */
 export const CAPTURE_APPS = [
+  { pkg: 'com.chaoxing.mobile', name: '超星学习通' },
+  { pkg: 'com.xuetangx.ykt', name: '雨课堂' },
+  { pkg: 'com.able.wisdomtree', name: '智慧树' },
+  { pkg: 'com.jmu.jwc', name: '教务系统' },
   { pkg: 'com.tencent.mm', name: '微信' },
-  { pkg: 'com.taobao.taobao', name: '淘宝' },
   { pkg: 'com.alibaba.android.dingtalk', name: '钉钉' },
-  { pkg: 'com.android.mms', name: '短信' },
-  { pkg: 'com.jmu.jwc', name: '教务系统' }
+  { pkg: 'com.android.mms', name: '短信' }
 ];
 
 let started = false;
