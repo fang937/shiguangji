@@ -120,11 +120,11 @@ onLoad((options) => {
 .time {
   font-size: 30rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .slot-main {
   flex: 1;
@@ -133,11 +133,11 @@ onLoad((options) => {
 .slot-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .busy-block {
-  background: #f1f5f9;
-  color: #64748b;
+  background: #f4f4f6;
+  color: #71717a;
   border-radius: 14rpx;
   padding: 18rpx;
   font-size: 26rpx;
@@ -146,6 +146,6 @@ onLoad((options) => {
 .remark {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #475569;
+  color: #52525b;
 }
 </style>

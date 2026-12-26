@@ -49,7 +49,7 @@
         </view>
         <switch
           :checked="form.hardConstraint === 1"
-          color="#2563eb"
+          color="#d97706"
           @change="(e) => (form.hardConstraint = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -104,7 +104,7 @@
         </view>
         <switch
           :checked="form.remarkLocalOnly === 1"
-          color="#2563eb"
+          color="#d97706"
           @change="onLocalOnlyChange"
         />
       </view>
@@ -371,7 +371,7 @@ onLoad((options) => {
 .label-inline {
   font-size: 28rpx;
   font-weight: 500;
-  color: #0f172a;
+  color: #18181b;
   margin-bottom: 4rpx;
 }
 .remark-area {

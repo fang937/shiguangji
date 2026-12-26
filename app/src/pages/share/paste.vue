@@ -157,22 +157,22 @@ onLoad((options) => {
 .share-item {
   margin-top: 22rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #eef2f7;
+  border-top: 1rpx solid #efeff2;
 }
 .kv {
   display: flex;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .k {
   width: 130rpx;
-  color: #64748b;
+  color: #71717a;
   font-size: 26rpx;
 }
 .v {
   flex: 1;
   font-size: 28rpx;
-  color: #0f172a;
+  color: #18181b;
 }
 .center {
   text-align: center;

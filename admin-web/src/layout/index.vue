@@ -60,7 +60,7 @@
           <div class="admin-chip">
             <div class="avatar">{{ initial }}</div>
             <span class="admin-name">{{ user.nickname || '管理员' }}</span>
-            <el-tag size="small" :type="user.role === 1 ? 'primary' : 'info'">
+            <el-tag size="small" :type="user.role === 1 ? 'warning' : 'info'">
               {{ user.role === 1 ? '管理员' : '普通用户' }}
             </el-tag>
           </div>
@@ -145,14 +145,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+  box-shadow: 0 6px 16px rgba(24, 24, 27, 0.22);
 }
 .brand-text {
   overflow: hidden;
@@ -182,12 +182,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   color: var(--wx-text-2);
 }
 .menu :deep(.el-menu-item:hover) {
-  background: #f4f7fb;
+  background: #f7f7f8;
   color: var(--wx-text-1);
 }
 .menu :deep(.el-menu-item.is-active) {
-  background: var(--brand-tint);
-  color: var(--brand-primary);
+  background: #fffbeb;
+  color: #b45309;
   font-weight: 600;
 }
 .aside-footer {
@@ -204,7 +204,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10b981;
+  background: #d97706;
 }
 .header {
   background: #ffffff;
@@ -237,7 +237,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   align-items: center;
   gap: 10px;
   padding: 4px 12px 4px 6px;
-  background: #f8fafc;
+  background: #f8f8fa;
   border: 1px solid var(--wx-line);
   border-radius: 999px;
 }
@@ -245,8 +245,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   font-size: 13px;
   font-weight: 700;
   display: flex;

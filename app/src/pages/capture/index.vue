@@ -6,7 +6,7 @@
           <view class="title">通知抓取总开关</view>
           <view class="muted mt-s">关闭后不再读取任何应用通知</view>
         </view>
-        <switch :checked="running" color="#2563eb" @change="toggleRunning" />
+        <switch :checked="running" color="#d97706" @change="toggleRunning" />
       </view>
       <view class="btn-outline mt" @click="simulate">模拟一条通知（演示）</view>
     </view>
@@ -24,7 +24,7 @@
         </view>
         <switch
           :checked="app.enabled"
-          color="#2563eb"
+          color="#d97706"
           @change="(e) => toggleApp(app, e.detail.value)"
         />
       </view>
@@ -172,7 +172,7 @@ onUnload(() => {
   align-items: center;
   justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .app-row:last-of-type {
   border-bottom: none;
@@ -180,11 +180,11 @@ onUnload(() => {
 .app-name {
   font-size: 29rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .log-row {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .log-row:last-child {
   border-bottom: none;
@@ -192,11 +192,11 @@ onUnload(() => {
 .log-app {
   font-size: 26rpx;
   font-weight: 600;
-  color: #2563eb;
+  color: #b45309;
 }
 .log-content {
   font-size: 26rpx;
-  color: #334155;
+  color: #3f3f46;
   margin-top: 8rpx;
 }
 .tip-card {

@@ -219,7 +219,7 @@ onShow(refreshPermission);
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .event-row:last-child {
   border-bottom: none;
@@ -230,13 +230,14 @@ onShow(refreshPermission);
 .event-title {
   font-size: 29rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .import-btn {
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  color: #b45309;
   font-size: 24rpx;
   font-weight: 600;
 }

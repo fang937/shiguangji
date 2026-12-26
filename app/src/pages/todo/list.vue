@@ -274,16 +274,16 @@ onShow(() => load());
 .page-title {
   font-size: 40rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .add-pill {
   padding: 14rpx 26rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   font-size: 25rpx;
   font-weight: 600;
-  box-shadow: 0 6rpx 16rpx rgba(37, 99, 235, 0.24);
+  box-shadow: 0 6rpx 16rpx rgba(24, 24, 27, 0.2);
 }
 .chip-scroll {
   white-space: nowrap;
@@ -297,22 +297,22 @@ onShow(() => load());
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid #e4e4e7;
   font-size: 24rpx;
-  color: #475569;
+  color: #52525b;
 }
 .chip.active {
-  background: #eef4ff;
-  border-color: #bfdbfe;
-  color: #2563eb;
+  background: #18181b;
+  border-color: #18181b;
+  color: #fbbf24;
   font-weight: 600;
 }
 .todo-card {
   padding: 24rpx 26rpx;
-  border-left: 8rpx solid #f59e0b;
+  border-left: 8rpx solid #d97706;
 }
 .todo-card.prio-high {
-  border-left-color: #ef4444;
+  border-left-color: #dc2626;
 }
 .todo-card.prio-low {
   border-left-color: #10b981;
@@ -325,14 +325,14 @@ onShow(() => load());
   width: 42rpx;
   height: 42rpx;
   border-radius: 50%;
-  border: 3rpx solid #cbd5e1;
+  border: 3rpx solid #d4d4d8;
   margin: 4rpx 20rpx 0 0;
   flex-shrink: 0;
 }
 .checkbox.checked {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
   border-color: transparent;
-  color: #ffffff;
+  color: #fbbf24;
   font-size: 24rpx;
   display: flex;
   align-items: center;
@@ -345,11 +345,11 @@ onShow(() => load());
 .todo-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
   line-height: 1.4;
 }
 .todo-title.done {
-  color: #94a3b8;
+  color: #a1a1aa;
   text-decoration: line-through;
 }
 .todo-meta {
@@ -365,7 +365,7 @@ onShow(() => load());
 .priority {
   font-size: 22rpx;
   font-weight: 500;
-  color: #64748b;
+  color: #71717a;
 }
 .priority.high {
   color: #dc2626;
@@ -374,11 +374,11 @@ onShow(() => load());
   color: #059669;
 }
 .priority.mid {
-  color: #d97706;
+  color: #b45309;
 }
 .meta-text {
   font-size: 23rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .todo-actions {
   display: flex;
@@ -387,19 +387,19 @@ onShow(() => load());
   gap: 28rpx;
   margin-top: 16rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eef2f7;
+  border-top: 1rpx solid #efeff2;
 }
 .action {
   font-size: 24rpx;
-  font-weight: 500;
-  color: #2563eb;
+  font-weight: 600;
+  color: #b45309;
 }
 .action.danger {
   color: #dc2626;
 }
 .load-more {
   text-align: center;
-  color: #64748b;
+  color: #71717a;
   font-size: 26rpx;
   padding: 20rpx 0 40rpx;
 }

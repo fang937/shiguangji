@@ -254,12 +254,12 @@ onUnload(() => {
   padding-top: 20rpx;
 }
 .hero-panel {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(145deg, #141417 0%, #232329 100%);
   border-radius: 28rpx;
   padding: 30rpx 28rpx 26rpx;
   color: #ffffff;
   margin-bottom: 18rpx;
-  box-shadow: 0 14rpx 34rpx rgba(37, 99, 235, 0.24);
+  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
 }
 .topbar {
   display: flex;
@@ -275,7 +275,7 @@ onUnload(() => {
 .date {
   margin-top: 6rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.65);
 }
 .top-actions {
   display: flex;
@@ -287,8 +287,8 @@ onUnload(() => {
   height: 68rpx;
   padding: 0 22rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1rpx solid rgba(255, 255, 255, 0.32);
+  background: rgba(251, 191, 36, 0.14);
+  border: 1rpx solid rgba(251, 191, 36, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -299,7 +299,7 @@ onUnload(() => {
 .bell-text {
   font-size: 24rpx;
   font-weight: 600;
-  color: #ffffff;
+  color: #fbbf24;
 }
 .bell-badge {
   min-width: 32rpx;
@@ -318,9 +318,9 @@ onUnload(() => {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.24);
-  border: 2rpx solid rgba(255, 255, 255, 0.5);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2rpx solid rgba(251, 191, 36, 0.55);
+  color: #fbbf24;
   font-size: 28rpx;
   font-weight: 700;
   display: flex;
@@ -330,8 +330,8 @@ onUnload(() => {
 .metrics {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1rpx solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
   border-radius: 20rpx;
   padding: 22rpx 0;
 }
@@ -342,24 +342,24 @@ onUnload(() => {
 .metric-value {
   font-size: 40rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #fbbf24;
 }
 .metric-label {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.72);
 }
 .metric-divider {
   width: 1rpx;
   height: 44rpx;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
 }
 .share-alert {
   display: flex;
   align-items: center;
   gap: 14rpx;
-  background: #eef4ff;
-  border: 1rpx solid #bfdbfe;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
   border-radius: 18rpx;
   padding: 20rpx 24rpx;
   margin-bottom: 12rpx;
@@ -368,27 +368,27 @@ onUnload(() => {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #ef4444;
+  background: #d97706;
   flex-shrink: 0;
 }
 .share-alert-text {
   flex: 1;
   font-size: 25rpx;
-  color: #1e40af;
+  color: #92400e;
   font-weight: 500;
 }
 .share-alert-go {
   font-size: 24rpx;
   font-weight: 600;
-  color: #2563eb;
+  color: #b45309;
 }
 .quick-grid {
   display: flex;
   background: #ffffff;
-  border: 1rpx solid #e7edf5;
+  border: 1rpx solid #e6e6ea;
   border-radius: 24rpx;
   padding: 26rpx 12rpx 22rpx;
-  box-shadow: 0 6rpx 24rpx rgba(15, 23, 42, 0.04);
+  box-shadow: 0 6rpx 24rpx rgba(24, 24, 27, 0.045);
 }
 .quick-item {
   flex: 1;
@@ -408,25 +408,25 @@ onUnload(() => {
   margin-bottom: 12rpx;
 }
 .quick-icon.q-blue {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #18181b;
+  color: #fbbf24;
 }
 .quick-icon.q-indigo {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #fef3c7;
+  color: #b45309;
 }
 .quick-icon.q-emerald {
-  background: #d1fae5;
+  background: #ecfdf5;
   color: #059669;
 }
 .quick-icon.q-amber {
-  background: #fef3c7;
-  color: #d97706;
+  background: #f4f4f5;
+  color: #27272a;
 }
 .quick-label {
   font-size: 24rpx;
   font-weight: 500;
-  color: #334155;
+  color: #3f3f46;
   white-space: nowrap;
 }
 .time-col {
@@ -437,18 +437,18 @@ onUnload(() => {
 .time {
   font-size: 28rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .timeline-bar {
   width: 6rpx;
   height: 54rpx;
   border-radius: 999rpx;
-  background: linear-gradient(180deg, #2563eb 0%, #6366f1 100%);
+  background: linear-gradient(180deg, #d97706 0%, #f59e0b 100%);
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }

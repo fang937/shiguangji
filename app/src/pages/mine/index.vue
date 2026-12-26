@@ -67,7 +67,7 @@
         </view>
         <switch
           :checked="quietEnabled"
-          color="#2563eb"
+          color="#d97706"
           @change="onQuietSwitch"
         />
       </view>
@@ -83,7 +83,7 @@
           <view class="cell-title">通知抓取监听</view>
           <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
         </view>
-        <switch :checked="listening" color="#2563eb" @change="toggleListen" />
+        <switch :checked="listening" color="#d97706" @change="toggleListen" />
       </view>
       <view class="cell" @click="go('/pages/capture/index')">
         <view class="cell-icon ic-emerald">记</view>
@@ -342,18 +342,18 @@ onShow(load);
   align-items: center;
   padding: 32rpx 28rpx;
   border-radius: 26rpx;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
   color: #ffffff;
   margin-bottom: 12rpx;
-  box-shadow: 0 14rpx 32rpx rgba(37, 99, 235, 0.24);
+  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
 }
 .avatar {
   width: 108rpx;
   height: 108rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  border: 3rpx solid rgba(255, 255, 255, 0.5);
-  color: #ffffff;
+  background: rgba(251, 191, 36, 0.14);
+  border: 3rpx solid rgba(251, 191, 36, 0.55);
+  color: #fbbf24;
   font-size: 42rpx;
   font-weight: 700;
   display: flex;
@@ -377,14 +377,15 @@ onShow(load);
 .role-badge {
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1rpx solid rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
   font-size: 20rpx;
 }
 .profile-meta {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.72);
 }
 .group {
   padding: 4rpx 26rpx;
@@ -402,24 +403,24 @@ onShow(load);
   flex-shrink: 0;
 }
 .ic-indigo {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #18181b;
+  color: #fbbf24;
 }
 .ic-amber {
   background: #fef3c7;
-  color: #d97706;
+  color: #b45309;
 }
 .ic-emerald {
-  background: #d1fae5;
+  background: #ecfdf5;
   color: #059669;
 }
 .ic-sky {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #f0fdfa;
+  color: #0f766e;
 }
 .ic-slate {
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f5;
+  color: #52525b;
 }
 .quiet-cell {
   align-items: center;
@@ -440,18 +441,18 @@ onShow(load);
   min-width: 108rpx;
   height: 66rpx;
   padding: 0 18rpx;
-  background: #eef4ff;
-  border: 1rpx solid #dbeafe;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
   border-radius: 14rpx;
   font-size: 25rpx;
   font-weight: 600;
-  color: #2563eb;
+  color: #b45309;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .quiet-dash {
-  color: #94a3b8;
+  color: #a1a1aa;
   font-size: 24rpx;
 }
 .save-origin-btn {

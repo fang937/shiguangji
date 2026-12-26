@@ -113,14 +113,14 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "拾光集",
-    "navigationBarBackgroundColor": "#f4f7fb",
-    "backgroundColor": "#f4f7fb",
+    "navigationBarBackgroundColor": "#f7f7f8",
+    "backgroundColor": "#f7f7f8",
     "rpxCalcMaxDeviceWidth": 450,
     "rpxCalcBaseDeviceWidth": 375
   },
   "tabBar": {
-    "color": "#94a3b8",
-    "selectedColor": "#2563eb",
+    "color": "#a1a1aa",
+    "selectedColor": "#18181b",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

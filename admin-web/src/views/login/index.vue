@@ -107,15 +107,15 @@ async function login() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top left, #dbeafe 0%, #f4f7fb 46%, #e0e7ff 100%);
+  background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.16) 0%, #f4f4f6 48%, #e4e4e7 100%);
 }
 .login-card {
   width: 420px;
   background: #ffffff;
-  border: 1px solid #e7edf5;
+  border: 1px solid #e6e6ea;
   border-radius: 22px;
   padding: 38px 36px;
-  box-shadow: 0 22px 54px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 22px 54px rgba(24, 24, 27, 0.1);
 }
 .brand {
   display: flex;
@@ -127,23 +127,23 @@ async function login() {
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 8px 20px rgba(24, 24, 27, 0.25);
 }
 .brand-name {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .brand-sub {
   font-size: 12px;
-  color: #64748b;
+  color: #71717a;
   margin-top: 2px;
 }
 .code-row {
@@ -154,13 +154,14 @@ async function login() {
 .login-btn {
   width: 100%;
   margin-top: 10px;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
   border: none;
+  color: #ffffff;
 }
 .dev-tip {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #059669;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 13px;
@@ -169,7 +170,7 @@ async function login() {
 .tips {
   margin-top: 20px;
   text-align: center;
-  color: #94a3b8;
+  color: #a1a1aa;
   font-size: 12px;
 }
 </style>

@@ -130,22 +130,22 @@ function confirm() {
   align-items: center;
   justify-content: space-between;
   padding: 26rpx 32rpx;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .tp-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .tp-cancel {
   font-size: 28rpx;
-  color: #64748b;
+  color: #71717a;
   padding: 6rpx 8rpx;
 }
 .tp-confirm {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #2563eb;
+  font-weight: 700;
+  color: #b45309;
   padding: 6rpx 8rpx;
 }
 .tp-preview {
@@ -155,7 +155,7 @@ function confirm() {
 .tp-clock {
   font-size: 52rpx;
   font-weight: 700;
-  color: #2563eb;
+  color: #18181b;
   letter-spacing: 4rpx;
 }
 .tp-presets {
@@ -168,13 +168,13 @@ function confirm() {
 .tp-preset {
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f6;
+  color: #52525b;
   font-size: 24rpx;
 }
 .tp-preset.active {
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fef3c7;
+  color: #b45309;
   font-weight: 600;
 }
 .tp-columns {
@@ -184,14 +184,14 @@ function confirm() {
 }
 .tp-col {
   flex: 1;
-  background: #f8fafc;
+  background: #f7f7f8;
   border-radius: 18rpx;
   padding: 14rpx 10rpx;
 }
 .tp-col-label {
   text-align: center;
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
   margin-bottom: 10rpx;
 }
 .tp-scroll {
@@ -203,13 +203,13 @@ function confirm() {
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  color: #334155;
+  color: #3f3f46;
   border-radius: 12rpx;
   margin-bottom: 6rpx;
 }
 .tp-option.active {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   font-weight: 600;
 }
 </style>

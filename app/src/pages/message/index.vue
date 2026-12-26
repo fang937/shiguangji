@@ -328,18 +328,18 @@ onUnload(() => {
 
 <style scoped>
 .status-banner {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
   border-radius: 24rpx;
   padding: 28rpx;
   color: #ffffff;
   margin-bottom: 20rpx;
-  box-shadow: 0 12rpx 28rpx rgba(37, 99, 235, 0.22);
+  box-shadow: 0 12rpx 28rpx rgba(24, 24, 27, 0.22);
 }
 .status-dot {
   width: 18rpx;
   height: 18rpx;
   border-radius: 50%;
-  background: #fde047;
+  background: #fbbf24;
   flex-shrink: 0;
 }
 .status-dot.online {
@@ -354,7 +354,7 @@ onUnload(() => {
 .status-sub {
   margin-top: 6rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.72);
 }
 .status-actions {
   display: flex;
@@ -366,19 +366,19 @@ onUnload(() => {
   padding: 12rpx 24rpx;
   border-radius: 999rpx;
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .pill-btn.primary {
-  background: #ffffff;
-  color: #2563eb;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
 }
 .pill-btn.outline {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  border: 1rpx solid rgba(255, 255, 255, 0.4);
+  border: 1rpx solid rgba(255, 255, 255, 0.28);
 }
 .tab-dot {
   margin-left: 6rpx;
@@ -386,7 +386,7 @@ onUnload(() => {
   min-width: 28rpx;
   height: 28rpx;
   border-radius: 999rpx;
-  background: #ef4444;
+  background: #dc2626;
   color: #ffffff;
   font-size: 18rpx;
   display: inline-flex;
@@ -403,8 +403,8 @@ onUnload(() => {
   padding: 24rpx 26rpx;
 }
 .msg-card.unread {
-  border-color: #bfdbfe;
-  background: #fbfdff;
+  border-color: #fde68a;
+  background: #fffefb;
 }
 .msg-head {
   display: flex;
@@ -423,24 +423,24 @@ onUnload(() => {
   flex-shrink: 0;
 }
 .ic-indigo {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #18181b;
+  color: #fbbf24;
 }
 .ic-amber {
   background: #fef3c7;
-  color: #d97706;
+  color: #b45309;
 }
 .ic-emerald {
-  background: #d1fae5;
+  background: #ecfdf5;
   color: #059669;
 }
 .ic-sky {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #f0fdfa;
+  color: #0f766e;
 }
 .ic-slate {
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f5;
+  color: #52525b;
 }
 .msg-main {
   flex: 1;
@@ -453,23 +453,23 @@ onUnload(() => {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #ef4444;
+  background: #d97706;
   flex-shrink: 0;
 }
 .msg-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .msg-time {
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
   flex-shrink: 0;
 }
 .msg-content {
   margin-top: 10rpx;
   font-size: 26rpx;
-  color: #475569;
+  color: #52525b;
   line-height: 1.55;
 }
 .msg-footer {
@@ -478,7 +478,7 @@ onUnload(() => {
   justify-content: space-between;
   margin-top: 18rpx;
   padding-top: 16rpx;
-  border-top: 1rpx solid #eef2f7;
+  border-top: 1rpx solid #efeff2;
   flex-wrap: wrap;
   gap: 12rpx;
 }
@@ -490,18 +490,19 @@ onUnload(() => {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
   font-size: 23rpx;
-  font-weight: 500;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .mini-action.primary {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .mini-action.ghost {
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1rpx solid #fde68a;
 }
 .mini-action.danger {
   background: #fef2f2;
@@ -509,7 +510,7 @@ onUnload(() => {
 }
 .load-more {
   text-align: center;
-  color: #64748b;
+  color: #71717a;
   font-size: 26rpx;
   padding: 20rpx 0 40rpx;
 }

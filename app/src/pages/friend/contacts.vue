@@ -307,20 +307,22 @@ function inviteContact(item) {
 
 <style scoped>
 .hero-card {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
   border-radius: 26rpx;
   padding: 32rpx 28rpx;
   color: #ffffff;
   margin-bottom: 22rpx;
-  box-shadow: 0 14rpx 32rpx rgba(37, 99, 235, 0.24);
+  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
 }
 .hero-badge {
   display: inline-flex;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(251, 191, 36, 0.16);
+  border: 1rpx solid rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
   font-size: 22rpx;
-  font-weight: 500;
+  font-weight: 600;
 }
 .hero-title {
   margin-top: 16rpx;
@@ -331,12 +333,12 @@ function inviteContact(item) {
   margin-top: 10rpx;
   font-size: 24rpx;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.76);
 }
 .hero-cap {
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(251, 191, 36, 0.86);
 }
 .hero-actions {
   margin-top: 26rpx;
@@ -344,14 +346,14 @@ function inviteContact(item) {
 .hero-btn-main {
   height: 86rpx;
   border-radius: 18rpx;
-  background: #ffffff;
-  color: #2563eb;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
   font-size: 30rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8rpx 20rpx rgba(217, 119, 6, 0.32);
 }
 .hero-sub-row {
   display: flex;
@@ -362,8 +364,8 @@ function inviteContact(item) {
   flex: 1;
   height: 74rpx;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1rpx solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1rpx solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
   font-size: 25rpx;
   font-weight: 500;
@@ -388,23 +390,23 @@ function inviteContact(item) {
 .stat-num {
   font-size: 40rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .stat-num.accent {
-  color: #2563eb;
+  color: #b45309;
 }
 .stat-num.muted-num {
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .stat-label {
   font-size: 22rpx;
-  color: #64748b;
+  color: #71717a;
   margin-top: 4rpx;
 }
 .stat-sep {
   width: 1rpx;
   height: 44rpx;
-  background: #e2e8f0;
+  background: #e4e4e7;
 }
 .mb-s {
   margin-bottom: 10rpx;
@@ -413,7 +415,7 @@ function inviteContact(item) {
   display: flex;
   align-items: center;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .contact-row:last-child {
   border-bottom: none;
@@ -426,17 +428,17 @@ function inviteContact(item) {
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   margin-right: 20rpx;
   flex-shrink: 0;
 }
 .avatar.reg {
-  background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
-  color: #2563eb;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .avatar.unreg {
-  background: #f1f5f9;
-  color: #64748b;
+  background: #f4f4f6;
+  color: #71717a;
 }
 .contact-main {
   flex: 1;
@@ -445,12 +447,12 @@ function inviteContact(item) {
 .contact-name {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .contact-sub {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #64748b;
+  color: #71717a;
 }
 .act-btn {
   padding: 12rpx 26rpx;
@@ -463,15 +465,16 @@ function inviteContact(item) {
   flex-shrink: 0;
 }
 .act-btn.primary {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .act-btn.ok {
   background: #10b981;
   color: #ffffff;
 }
 .act-btn.ghost {
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1rpx solid #fde68a;
 }
 </style>

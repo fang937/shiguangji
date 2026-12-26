@@ -122,33 +122,34 @@ async function login() {
 <style scoped>
 .login {
   min-height: 100vh;
-  background: #f4f7fb;
+  background: #f7f7f8;
   display: flex;
   flex-direction: column;
 }
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(145deg, #1d4ed8 0%, #2563eb 52%, #4f46e5 100%);
+  background: linear-gradient(145deg, #111113 0%, #1c1c20 55%, #27272c 100%);
   padding: 120rpx 44rpx 120rpx;
   border-radius: 0 0 44rpx 44rpx;
 }
 .hero-orb {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
 }
 .orb-1 {
-  width: 280rpx;
-  height: 280rpx;
-  right: -60rpx;
-  top: -50rpx;
+  width: 320rpx;
+  height: 320rpx;
+  right: -70rpx;
+  top: -60rpx;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0) 70%);
 }
 .orb-2 {
-  width: 180rpx;
-  height: 180rpx;
-  left: -40rpx;
-  bottom: 10rpx;
+  width: 220rpx;
+  height: 220rpx;
+  left: -50rpx;
+  bottom: -10rpx;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0) 70%);
 }
 .brand {
   position: relative;
@@ -158,46 +159,47 @@ async function login() {
   width: 104rpx;
   height: 104rpx;
   border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.22);
-  border: 2rpx solid rgba(255, 255, 255, 0.42);
-  color: #ffffff;
+  background: linear-gradient(135deg, #27272a 0%, #18181b 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.55);
+  color: #fbbf24;
   font-size: 48rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 26rpx;
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.35);
 }
 .brand-name {
   font-size: 50rpx;
   font-weight: 700;
   color: #ffffff;
-  letter-spacing: 2rpx;
+  letter-spacing: 3rpx;
 }
 .brand-desc {
   margin-top: 12rpx;
   font-size: 25rpx;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.72);
 }
 .panel {
   position: relative;
   z-index: 2;
   margin: -68rpx 32rpx 0;
   background: #ffffff;
-  border: 1rpx solid #e7edf5;
+  border: 1rpx solid #e6e6ea;
   border-radius: 28rpx;
   padding: 40rpx 34rpx 36rpx;
-  box-shadow: 0 18rpx 44rpx rgba(15, 23, 42, 0.08);
+  box-shadow: 0 18rpx 44rpx rgba(24, 24, 27, 0.08);
 }
 .panel-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .panel-sub {
   margin: 8rpx 0 36rpx;
   font-size: 24rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .code-row {
   display: flex;
@@ -208,9 +210,9 @@ async function login() {
   width: 210rpx;
   height: 86rpx;
   border-radius: 16rpx;
-  background: #eef4ff;
-  border: 1rpx solid #dbeafe;
-  color: #2563eb;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  color: #b45309;
   font-size: 26rpx;
   font-weight: 600;
   display: flex;
@@ -249,15 +251,15 @@ async function login() {
   padding: 8rpx 20rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid #e4e4e7;
   font-size: 22rpx;
-  color: #64748b;
+  color: #52525b;
 }
 .footer {
   margin: auto 0 48rpx;
   padding-top: 36rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #a1a1aa;
 }
 </style>

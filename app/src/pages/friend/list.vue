@@ -306,7 +306,7 @@ onUnload(() => {
 
 <style scoped>
 .pick-banner {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
   border: none;
   color: #ffffff;
 }
@@ -316,22 +316,23 @@ onUnload(() => {
 .pick-sub {
   margin-top: 10rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.78);
 }
 .cancel-link {
   font-size: 26rpx;
-  color: #ffffff;
+  color: #fbbf24;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(251, 191, 36, 0.16);
 }
 .my-id-pill {
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  color: #b45309;
   font-size: 22rpx;
-  font-weight: 500;
+  font-weight: 600;
 }
 .add-row {
   display: flex;
@@ -349,8 +350,8 @@ onUnload(() => {
   display: flex;
   align-items: center;
   gap: 20rpx;
-  background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%);
-  border: 1rpx solid #dbeafe;
+  background: linear-gradient(135deg, #fffdf7 0%, #fffbeb 100%);
+  border: 1rpx solid #fde68a;
   border-radius: 24rpx;
   padding: 24rpx 28rpx;
   margin-bottom: 20rpx;
@@ -359,15 +360,15 @@ onUnload(() => {
   width: 80rpx;
   height: 80rpx;
   border-radius: 22rpx;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   font-size: 32rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 8rpx 18rpx rgba(37, 99, 235, 0.22);
+  box-shadow: 0 8rpx 18rpx rgba(24, 24, 27, 0.2);
 }
 .contacts-entry-main {
   flex: 1;
@@ -376,29 +377,29 @@ onUnload(() => {
 .contacts-entry-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .contacts-entry-desc {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #475569;
+  color: #52525b;
 }
 .contacts-entry-go {
   font-size: 25rpx;
   font-weight: 600;
-  color: #2563eb;
+  color: #b45309;
   flex-shrink: 0;
 }
 .share-inbox-card {
-  border-color: #c7d2fe;
-  background: #fbfdff;
+  border-color: #fde68a;
+  background: #fffefb;
 }
 .share-msg-row {
   display: flex;
   align-items: center;
   gap: 18rpx;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .share-msg-row:last-child {
   border-bottom: none;
@@ -411,24 +412,24 @@ onUnload(() => {
 .share-msg-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .share-msg-desc {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: #475569;
+  color: #52525b;
   line-height: 1.45;
 }
 .share-msg-time {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .unread-dot {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #ef4444;
+  background: #d97706;
   flex-shrink: 0;
 }
 .gap-xs {
@@ -439,7 +440,7 @@ onUnload(() => {
   display: flex;
   align-items: center;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .pending-item:last-child,
 .friend-item:last-child {
@@ -449,19 +450,19 @@ onUnload(() => {
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   margin-right: 18rpx;
   flex-shrink: 0;
 }
 .avatar.soft {
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fef3c7;
+  color: #b45309;
 }
 .friend-main {
   flex: 1;
@@ -470,13 +471,13 @@ onUnload(() => {
 .name {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .mini {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f6;
+  color: #52525b;
   font-size: 24rpx;
   font-weight: 500;
   display: inline-flex;
@@ -485,12 +486,13 @@ onUnload(() => {
   flex-shrink: 0;
 }
 .mini.ok {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .mini.ghost {
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1rpx solid #fde68a;
 }
 .mini.danger {
   background: #fef2f2;

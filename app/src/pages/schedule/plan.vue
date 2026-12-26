@@ -118,8 +118,9 @@ onLoad((options) => {
 .date-chip {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  background: #eef4ff;
-  color: #2563eb;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  color: #b45309;
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -132,16 +133,16 @@ onLoad((options) => {
 .time {
   font-size: 30rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .plan-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .conflict-tag {
   margin-right: 8rpx;
@@ -150,23 +151,23 @@ onLoad((options) => {
   width: 48rpx;
   height: 48rpx;
   border-radius: 50%;
-  border: 3rpx solid #cbd5e1;
+  border: 3rpx solid #d4d4d8;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: #fbbf24;
   font-size: 26rpx;
   flex-shrink: 0;
   margin-left: 16rpx;
 }
 .check.checked {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
   border-color: transparent;
 }
 .reason {
   margin-top: 18rpx;
-  background: #f5f8fc;
-  color: #475569;
+  background: #f4f4f6;
+  color: #52525b;
   font-size: 24rpx;
   padding: 14rpx 18rpx;
   border-radius: 14rpx;
@@ -175,13 +176,13 @@ onLoad((options) => {
   position: sticky;
   bottom: 0;
   background: #ffffff;
-  border: 1rpx solid #e7edf5;
+  border: 1rpx solid #e6e6ea;
   border-radius: 22rpx;
   padding: 20rpx 24rpx;
   display: flex;
   align-items: center;
   gap: 20rpx;
-  box-shadow: 0 -8rpx 28rpx rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -8rpx 28rpx rgba(24, 24, 27, 0.08);
 }
 .confirm-btn {
   flex: 1;

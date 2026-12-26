@@ -46,7 +46,7 @@
         <switch
           :checked="form.allowRemark === 1"
           :disabled="form.level !== 2"
-          color="#2563eb"
+          color="#d97706"
           @change="(e) => (form.allowRemark = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -214,29 +214,29 @@ onShow(load);
 }
 .level {
   flex: 1;
-  border: 2rpx solid #e2e8f0;
+  border: 2rpx solid #e4e4e7;
   border-radius: 18rpx;
   padding: 22rpx;
-  background: #f8fafc;
+  background: #f7f7f8;
 }
 .level.active {
-  border-color: #2563eb;
-  background: #eef4ff;
+  border-color: #18181b;
+  background: #fffbeb;
 }
 .level-title {
   font-size: 27rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .level-desc {
   font-size: 22rpx;
-  color: #64748b;
+  color: #71717a;
   margin-top: 8rpx;
 }
 .label-inline {
   font-size: 28rpx;
   font-weight: 500;
-  color: #0f172a;
+  color: #18181b;
   margin-bottom: 4rpx;
 }
 .chip-row {
@@ -246,18 +246,18 @@ onShow(load);
 .chip {
   padding: 14rpx 30rpx;
   border-radius: 999rpx;
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f6;
+  color: #52525b;
   font-size: 25rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .grant-item {
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #eef2f7;
+  border-bottom: 1rpx solid #efeff2;
 }
 .grant-item:last-child {
   border-bottom: none;
@@ -265,7 +265,7 @@ onShow(load);
 .grant-title {
   font-size: 29rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .revoke {
   margin-top: 14rpx;

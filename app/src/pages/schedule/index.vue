@@ -200,12 +200,12 @@ onShow(() => {
 .date-title {
   font-size: 44rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .date-sub {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: #64748b;
+  color: #71717a;
 }
 .date-nav {
   display: flex;
@@ -216,19 +216,19 @@ onShow(() => {
   height: 68rpx;
   border-radius: 20rpx;
   background: #ffffff;
-  border: 1rpx solid #e2e8f0;
-  color: #334155;
+  border: 1rpx solid #e4e4e7;
+  color: #3f3f46;
   font-size: 30rpx;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4rpx 12rpx rgba(24, 24, 27, 0.04);
 }
 .nav-btn.center {
-  background: #eef4ff;
-  border-color: #bfdbfe;
-  color: #2563eb;
+  background: #18181b;
+  border-color: #18181b;
+  color: #fbbf24;
   font-size: 26rpx;
 }
 .action-row {
@@ -251,18 +251,18 @@ onShow(() => {
 .time {
   font-size: 28rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #94a3b8;
+  color: #9a9aa3;
 }
 .timeline-bar {
   width: 6rpx;
   height: 64rpx;
   border-radius: 999rpx;
-  background: linear-gradient(180deg, #2563eb 0%, #6366f1 100%);
+  background: linear-gradient(180deg, #d97706 0%, #f59e0b 100%);
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }
@@ -270,10 +270,10 @@ onShow(() => {
   background: #10b981;
 }
 .timeline-bar.warn {
-  background: #f59e0b;
+  background: #d97706;
 }
 .timeline-bar.muted {
-  background: #cbd5e1;
+  background: #d4d4d8;
 }
 .schedule-main {
   flex: 1;
@@ -282,7 +282,7 @@ onShow(() => {
 .schedule-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
 }
 .schedule-meta {
   display: flex;
@@ -293,13 +293,13 @@ onShow(() => {
 }
 .meta-text {
   font-size: 23rpx;
-  color: #64748b;
+  color: #71717a;
 }
 .remark {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #475569;
-  background: #f5f8fc;
+  color: #52525b;
+  background: #f4f4f6;
   border-radius: 14rpx;
   padding: 14rpx 18rpx;
 }
@@ -309,12 +309,12 @@ onShow(() => {
   gap: 28rpx;
   margin-top: 16rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eef2f7;
+  border-top: 1rpx solid #efeff2;
 }
 .action {
   font-size: 24rpx;
-  font-weight: 500;
-  color: #2563eb;
+  font-weight: 600;
+  color: #b45309;
 }
 .action.danger {
   color: #dc2626;

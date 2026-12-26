@@ -1,70 +1,72 @@
-/* 拾光集 · 现代智感日程统一色板（清晨蔚蓝 Indigo-Blue） */
+/* 拾光集 · 极简石墨黑金统一色板（Obsidian Graphite + Warm Amber Gold） */
 :root {
-  --brand-primary: #2563eb;
-  --brand-primary-dark: #1d4ed8;
-  --brand-indigo: #4f46e5;
-  --brand-tint: #eef4ff;
+  --brand-primary: #18181b;
+  --brand-primary-dark: #09090b;
+  --brand-gold: #d97706;
+  --brand-gold-dark: #b45309;
+  --brand-gold-tint: #fffbeb;
+  --brand-tint: #f4f4f6;
 
   --wx-green: #10b981;
   --wx-green-dark: #059669;
   --wx-green-tint: #ecfdf5;
-  --wx-blue: #2563eb;
-  --wx-blue-tint: #eef4ff;
-  --wx-orange: #f59e0b;
+  --wx-blue: #18181b;
+  --wx-blue-tint: #f4f4f5;
+  --wx-orange: #d97706;
   --wx-orange-tint: #fffbeb;
-  --wx-purple: #6366f1;
-  --wx-purple-tint: #eef2ff;
-  --wx-red: #ef4444;
+  --wx-purple: #52525b;
+  --wx-purple-tint: #f4f4f5;
+  --wx-red: #dc2626;
   --wx-red-tint: #fef2f2;
-  --wx-link: #2563eb;
+  --wx-link: #b45309;
 
-  --wx-bg: #f4f7fb;
+  --wx-bg: #f7f7f8;
   --wx-card: #ffffff;
-  --wx-text-1: #0f172a;
-  --wx-text-2: #475569;
-  --wx-text-3: #94a3b8;
-  --wx-line: #e7edf5;
+  --wx-text-1: #18181b;
+  --wx-text-2: #52525b;
+  --wx-text-3: #9a9aa3;
+  --wx-line: #e6e6ea;
 
-  /* Element Plus 主题变量对齐拾光集品牌蓝 */
-  --el-color-primary: #2563eb;
-  --el-color-primary-light-3: #60a5fa;
-  --el-color-primary-light-5: #93c5fd;
-  --el-color-primary-light-7: #bfdbfe;
-  --el-color-primary-light-8: #dbeafe;
-  --el-color-primary-light-9: #eff6ff;
-  --el-color-primary-dark-2: #1d4ed8;
+  /* Element Plus 主题变量对齐极简石墨黑金 */
+  --el-color-primary: #18181b;
+  --el-color-primary-light-3: #3f3f46;
+  --el-color-primary-light-5: #71717a;
+  --el-color-primary-light-7: #a1a1aa;
+  --el-color-primary-light-8: #d4d4d8;
+  --el-color-primary-light-9: #f4f4f5;
+  --el-color-primary-dark-2: #09090b;
 
   --el-color-success: #10b981;
   --el-color-success-light-9: #ecfdf5;
-  --el-color-warning: #f59e0b;
+  --el-color-warning: #d97706;
   --el-color-warning-light-9: #fffbeb;
-  --el-color-danger: #ef4444;
-  --el-color-error: #ef4444;
+  --el-color-danger: #dc2626;
+  --el-color-error: #dc2626;
   --el-color-danger-light-9: #fef2f2;
-  --el-color-info: #64748b;
+  --el-color-info: #71717a;
 
-  --el-text-color-primary: #0f172a;
-  --el-text-color-regular: #334155;
-  --el-text-color-secondary: #64748b;
-  --el-text-color-placeholder: #94a3b8;
+  --el-text-color-primary: #18181b;
+  --el-text-color-regular: #3f3f46;
+  --el-text-color-secondary: #71717a;
+  --el-text-color-placeholder: #a1a1aa;
 
-  --el-border-color: #e2e8f0;
-  --el-border-color-light: #e7edf5;
-  --el-border-color-lighter: #eef2f7;
+  --el-border-color: #e4e4e7;
+  --el-border-color-light: #e6e6ea;
+  --el-border-color-lighter: #efeff2;
 
   --el-bg-color: #ffffff;
-  --el-bg-color-page: #f4f7fb;
+  --el-bg-color-page: #f7f7f8;
   --el-fill-color-blank: #ffffff;
-  --el-fill-color-light: #f8fafc;
-  --el-fill-color-lighter: #f8fafc;
+  --el-fill-color-light: #f8f8fa;
+  --el-fill-color-lighter: #fafafa;
 
   --el-border-radius-base: 10px;
   --el-border-radius-small: 8px;
 
   --el-menu-bg-color: #ffffff;
-  --el-menu-text-color: #334155;
-  --el-menu-active-color: #2563eb;
-  --el-menu-hover-bg-color: #f4f7fb;
+  --el-menu-text-color: #52525b;
+  --el-menu-active-color: #18181b;
+  --el-menu-hover-bg-color: #f7f7f8;
 }
 
 * {
@@ -89,7 +91,7 @@ body,
   border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 22px 24px;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 20px rgba(24, 24, 27, 0.045);
 }
 
 .page-title {
@@ -113,21 +115,21 @@ body,
 }
 
 .stat-card {
-  --accent: var(--wx-blue);
-  --accent-tint: var(--wx-blue-tint);
+  --accent: #18181b;
+  --accent-tint: #f4f4f5;
   position: relative;
   overflow: hidden;
   background: var(--wx-card);
   border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 22px 22px 22px 26px;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 20px rgba(24, 24, 27, 0.045);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 10px 26px rgba(24, 24, 27, 0.08);
 }
 
 .stat-card::before {
@@ -157,27 +159,27 @@ body,
 }
 
 .stat-card.accent-green {
-  --accent: #2563eb;
-  --accent-tint: #eef4ff;
+  --accent: #18181b;
+  --accent-tint: #f4f4f5;
 }
 
 .stat-card.accent-blue {
-  --accent: #0284c7;
-  --accent-tint: #e0f2fe;
-}
-
-.stat-card.accent-orange {
-  --accent: #f59e0b;
+  --accent: #d97706;
   --accent-tint: #fffbeb;
 }
 
+.stat-card.accent-orange {
+  --accent: #0f766e;
+  --accent-tint: #f0fdfa;
+}
+
 .stat-card.accent-purple {
-  --accent: #6366f1;
-  --accent-tint: #eef2ff;
+  --accent: #b45309;
+  --accent-tint: #fef3c7;
 }
 
 .stat-card.accent-red {
-  --accent: #ef4444;
+  --accent: #dc2626;
   --accent-tint: #fef2f2;
 }
 
@@ -199,7 +201,7 @@ body,
 }
 
 .el-table th.el-table__cell {
-  background: #f8fafc;
+  background: #f8f8fa;
   color: var(--wx-text-2);
   font-weight: 600;
 }
@@ -245,12 +247,12 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a1a1aa;
 }
 
 ::-webkit-scrollbar-track {

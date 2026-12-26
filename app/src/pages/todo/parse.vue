@@ -389,14 +389,14 @@ onUnload(() => {
 .chip {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #f1f5f9;
-  color: #475569;
+  background: #f4f4f6;
+  color: #52525b;
   font-size: 24rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
+  color: #fbbf24;
 }
 .save-btn {
   margin-top: 20rpx;
