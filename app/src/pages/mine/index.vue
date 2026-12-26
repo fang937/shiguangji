@@ -141,25 +141,6 @@
       </view>
     </view>
 
-    <!-- #ifndef H5 -->
-    <view class="section-head">
-      <text class="section-name">服务器设置（真机联调）</text>
-    </view>
-    <view class="card">
-      <view class="row gap">
-        <input
-          v-model="serverOrigin"
-          class="input flex-1"
-          placeholder="https://8.140.239.81"
-        />
-        <view class="btn-primary save-origin-btn" @click="saveServerOrigin">
-          保存
-        </view>
-      </view>
-      <view class="muted mt-s">保存后将同步更新接口与 WebSocket 推送地址</view>
-    </view>
-    <!-- #endif -->
-
     <view class="logout" @click="logout">退出登录</view>
 
     <TimePickerModal
@@ -177,9 +158,8 @@ import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import TimePickerModal from '@/components/TimePickerModal.vue';
 import { userApi } from '@/api/user';
-import { getServerOrigin, setServerOrigin } from '@/config';
 import { clearAuth, getUser, setUser } from '@/utils/auth';
-import { closeNotify, connectNotify } from '@/utils/socket';
+import { closeNotify } from '@/utils/socket';
 import { refreshUnreadCount, resetPushState } from '@/services/push';
 import { isRunning, startCapture, stopCapture } from '@/services/capture';
 import { clearLocalData } from '@/services/localdb';
@@ -190,7 +170,6 @@ const quietEnd = ref('07:00');
 const quietEnabled = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
-const serverOrigin = ref(getServerOrigin());
 
 const pickerVisible = ref(false);
 const pickerField = ref('start');
@@ -298,18 +277,6 @@ function toggleListen(e) {
     listening.value = false;
     uni.showToast({ title: '已关闭监听', icon: 'none' });
   }
-}
-
-function saveServerOrigin() {
-  const val = String(serverOrigin.value || '').trim();
-  if (val && !/^https?:\/\//i.test(val)) {
-    uni.showToast({ title: '请输入 http:// 或 https:// 开头地址', icon: 'none' });
-    return;
-  }
-  setServerOrigin(val);
-  closeNotify();
-  connectNotify();
-  uni.showToast({ title: '服务器地址已更新', icon: 'success' });
 }
 
 function go(url) {
@@ -454,11 +421,6 @@ onShow(load);
 .quiet-dash {
   color: #a1a1aa;
   font-size: 24rpx;
-}
-.save-origin-btn {
-  width: 140rpx;
-  height: 86rpx;
-  padding: 0;
 }
 .logout {
   margin: 36rpx 0 60rpx;

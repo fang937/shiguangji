@@ -52,13 +52,13 @@
     </view>
 
     <view class="card tip-card">
-      <view class="title">真机使用说明</view>
+      <view class="title">使用说明</view>
       <view class="sub mt-s"
-        >· 首次使用需在系统设置中开启本应用的无障碍服务；</view
+        >· 首次使用请在系统设置中开启本应用的通知读取与无障碍权限；</view
       >
-      <view class="sub">· 部分定制 ROM 会清理后台，请将本应用加入白名单；</view>
+      <view class="sub">· 如系统开启后台清理限制，建议将本应用加入后台保活白名单；</view>
       <view class="sub"
-        >· 当前演示环境为模拟通知，真机由原生无障碍插件读取通知栏。</view
+        >· 仅在您主动开启对应应用开关后才会读取通知标题与摘要，随时可撤回。</view
       >
     </view>
   </view>
