@@ -6,12 +6,15 @@ import {
   initPushClient,
   refreshUnreadCount
 } from '@/services/push';
+import { checkForUpdates } from '@/services/updater';
 import { startCapture, isRunning } from '@/services/capture';
 import { initLocalDb, syncOutbox } from '@/services/localdb';
 
 export default {
   onLaunch() {
     initLocalDb();
+    // 启动自动检测后端是否有新发布的更新包（免登录即可升级）
+    checkForUpdates({ manual: false });
     if (isLogin()) {
       connectNotify();
       initPushClient();

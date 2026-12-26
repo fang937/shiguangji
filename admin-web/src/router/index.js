@@ -35,6 +35,12 @@ const routes = [
         name: 'configs',
         component: () => import('@/views/configs/index.vue'),
         meta: { title: '运营配置' }
+      },
+      {
+        path: 'releases',
+        name: 'releases',
+        component: () => import('@/views/releases/index.vue'),
+        meta: { title: '版本发布' }
       }
     ]
   }

@@ -187,3 +187,24 @@ CREATE TABLE `push_message`
     KEY `idx_user_read_time` (`user_id`, `is_read`, `create_time`),
     KEY `idx_user_type` (`user_id`, `type`)
 ) ENGINE = InnoDB COMMENT ='推送消息与通知中心';
+
+CREATE TABLE IF NOT EXISTS `app_release`
+(
+    `id`                         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `platform`                   VARCHAR(16)  NOT NULL DEFAULT 'android' COMMENT '平台 android/ios',
+    `version_name`               VARCHAR(32)  NOT NULL COMMENT '展示版本号',
+    `version_code`               INT          NOT NULL COMMENT '递增整数版本码',
+    `pkg_type`                   VARCHAR(16)  NOT NULL DEFAULT 'wgt' COMMENT 'wgt热更新 / apk整包',
+    `download_url`               VARCHAR(512) NOT NULL COMMENT '下载地址',
+    `file_size`                  BIGINT       NOT NULL DEFAULT 0 COMMENT '文件大小(字节)',
+    `sha256`                     VARCHAR(64)  DEFAULT NULL COMMENT '安装包SHA-256校验值',
+    `release_notes`              TEXT         DEFAULT NULL COMMENT '更新说明',
+    `force_update`               TINYINT      NOT NULL DEFAULT 0 COMMENT '1强制更新 0可选更新',
+    `min_supported_version_code` INT          NOT NULL DEFAULT 0 COMMENT '低于此版本强制更新',
+    `status`                     TINYINT      NOT NULL DEFAULT 1 COMMENT '1已发布 0已下架',
+    `publisher_id`               BIGINT       DEFAULT NULL COMMENT '发布管理员ID',
+    `create_time`                DATETIME     DEFAULT NULL,
+    `update_time`                DATETIME     DEFAULT NULL,
+    `deleted`                    TINYINT      NOT NULL DEFAULT 0,
+    KEY `idx_platform_status_code` (`platform`, `status`, `version_code`)
+) ENGINE = InnoDB COMMENT ='APP 版本发布与自动更新表';

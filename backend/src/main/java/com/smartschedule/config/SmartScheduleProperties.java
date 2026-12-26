@@ -14,6 +14,7 @@ public class SmartScheduleProperties {
   private Ai ai = new Ai();
   private Reminder reminder = new Reminder();
   private Push push = new Push();
+  private Release release = new Release();
 
   @Data
   public static class Sms {
@@ -86,5 +87,11 @@ public class SmartScheduleProperties {
   public static class Reminder {
     private int defaultOffsetMinutes = 15;
     private long scanIntervalMillis = 60000;
+  }
+
+  /** APP 安装包与热更新包本地存储配置 */
+  @Data
+  public static class Release {
+    private String storageDir = "./data/releases";
   }
 }

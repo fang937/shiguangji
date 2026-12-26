@@ -32,6 +32,10 @@
           <el-icon><Setting /></el-icon>
           <template #title>运营配置</template>
         </el-menu-item>
+        <el-menu-item index="/releases">
+          <el-icon><UploadFilled /></el-icon>
+          <template #title>版本发布</template>
+        </el-menu-item>
       </el-menu>
 
       <div v-show="!collapsed" class="aside-footer">
@@ -88,6 +92,7 @@ import {
   Expand,
   Fold,
   Setting,
+  UploadFilled,
   User
 } from '@element-plus/icons-vue';
 

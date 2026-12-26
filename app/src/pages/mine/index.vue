@@ -141,6 +141,21 @@
       </view>
     </view>
 
+    <view class="section-head">
+      <text class="section-name">关于与更新</text>
+    </view>
+    <view class="card group">
+      <view class="cell" @click="checkUpdate">
+        <view class="cell-icon ic-slate">更</view>
+        <view class="cell-main">
+          <view class="cell-title">检查版本更新</view>
+          <view class="cell-desc">当前版本 v{{ appVersion }} · 支持自动更新</view>
+        </view>
+        <text v-if="hasNewVersion" class="badge-dot">新</text>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+
     <view class="logout" @click="logout">退出登录</view>
 
     <TimePickerModal
@@ -161,6 +176,7 @@ import { userApi } from '@/api/user';
 import { clearAuth, getUser, setUser } from '@/utils/auth';
 import { closeNotify } from '@/utils/socket';
 import { refreshUnreadCount, resetPushState } from '@/services/push';
+import { checkForUpdates, getCurrentAppVersion } from '@/services/updater';
 import { isRunning, startCapture, stopCapture } from '@/services/capture';
 import { clearLocalData } from '@/services/localdb';
 
@@ -170,6 +186,8 @@ const quietEnd = ref('07:00');
 const quietEnabled = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
+const appVersion = ref('1.1.0');
+const hasNewVersion = ref(false);
 
 const pickerVisible = ref(false);
 const pickerField = ref('start');
@@ -215,6 +233,14 @@ async function load() {
   quietEnabled.value = !!(profile.quietStart && profile.quietEnd);
   listening.value = isRunning();
   unreadTotal.value = Number((counts && counts.total) || 0);
+  const ver = await getCurrentAppVersion();
+  appVersion.value = ver.versionName;
+  const upd = await checkForUpdates({ silent: true });
+  hasNewVersion.value = !!(upd && upd.hasUpdate);
+}
+
+function checkUpdate() {
+  checkForUpdates({ manual: true });
 }
 
 function openQuietPicker(field) {

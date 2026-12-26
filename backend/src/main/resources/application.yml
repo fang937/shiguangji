@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: smart-schedule-server
+  servlet:
+    multipart:
+      max-file-size: 120MB
+      max-request-size: 120MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:smart_schedule}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
@@ -84,3 +88,5 @@ smart-schedule:
     scan-interval-millis: 300000
   replan:
     scan-interval-millis: 60000
+  release:
+    storage-dir: ${RELEASE_STORAGE_DIR:./data/releases}

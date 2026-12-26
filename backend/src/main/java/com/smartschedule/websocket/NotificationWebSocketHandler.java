@@ -113,4 +113,36 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     }
     return delivered;
   }
+
+  /** 向所有在线会话广播轻量消息（如 APP 新版本发布提醒） */
+  public int broadcast(Object payload) {
+    if (SESSIONS.isEmpty()) {
+      return 0;
+    }
+    String text;
+    try {
+      text = objectMapper.writeValueAsString(payload);
+    } catch (Exception e) {
+      log.warn("广播消息序列化失败", e);
+      return 0;
+    }
+    int count = 0;
+    for (Set<WebSocketSession> set : SESSIONS.values()) {
+      for (WebSocketSession session : set) {
+        if (!session.isOpen()) {
+          set.remove(session);
+          continue;
+        }
+        try {
+          synchronized (session) {
+            session.sendMessage(new TextMessage(text));
+            count++;
+          }
+        } catch (Exception e) {
+          log.debug("WebSocket 广播失败: {}", e.getMessage());
+        }
+      }
+    }
+    return count;
+  }
 }

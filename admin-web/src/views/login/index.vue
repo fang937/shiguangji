@@ -89,11 +89,12 @@ async function login() {
   loading.value = true;
   try {
     const data = await http.post('/auth/login', form.value);
+    if (data.user && data.user.role !== 1) {
+      ElMessage.error('该账号为普通用户，无管理后台访问权限，请使用管理员账号登录');
+      return;
+    }
     localStorage.setItem('satoken', data.token);
     localStorage.setItem('admin_user', JSON.stringify(data.user || {}));
-    if (data.user && data.user.role !== 1) {
-      ElMessage.warning('当前账号不是管理员，后台功能将受限');
-    }
     router.replace('/dashboard');
   } finally {
     loading.value = false;

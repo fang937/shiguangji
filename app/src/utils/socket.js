@@ -1,6 +1,7 @@
 import { getWsUrl } from '@/config';
 import { getToken } from '@/utils/auth';
 import { handleIncomingPush } from '@/services/push';
+import { handleAppUpdateBroadcast } from '@/services/updater';
 
 let socketTask = null;
 let connecting = false;
@@ -43,6 +44,10 @@ export function connectNotify() {
       return;
     }
     if (payload && payload.type === 'pong') return;
+    if (payload && payload.type === 'app_update') {
+      handleAppUpdateBroadcast(payload.data);
+      return;
+    }
     handleIncomingPush(payload);
   });
 

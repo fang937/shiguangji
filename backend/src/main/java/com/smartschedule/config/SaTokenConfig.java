@@ -36,7 +36,11 @@ public class SaTokenConfig implements WebMvcConfigurer {
                   }
                 }))
         .addPathPatterns("/api/**")
-        .excludePathPatterns("/api/auth/**", "/api/health");
+        .excludePathPatterns(
+            "/api/auth/**",
+            "/api/health",
+            "/api/app/version/check",
+            "/api/app/release/download/**");
   }
 
   /** 角色数据源：普通用户 user，管理员 admin */

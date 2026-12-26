@@ -9298,6 +9298,218 @@
         }
       }
     },
+    "/api/app/version/check": {
+      "get": {
+        "tags": [
+          "版本更新"
+        ],
+        "summary": "检查 APP 自动更新",
+        "description": "客户端免登录检查是否存在更高版本的 .wgt 热更新包或 .apk 整包",
+        "operationId": "检查APP自动更新",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "android"
+            }
+          },
+          {
+            "name": "versionCode",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 110
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "版本检查结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app/release/download/{fileName}": {
+      "get": {
+        "tags": [
+          "版本更新"
+        ],
+        "summary": "下载已发布的更新包",
+        "description": "免登录下载管理员上传的 .wgt 或 .apk 更新包",
+        "operationId": "下载已发布的更新包",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "二进制文件流"
+          }
+        }
+      }
+    },
+    "/api/admin/releases/upload": {
+      "post": {
+        "tags": [
+          "管理后台"
+        ],
+        "summary": "管理员上传 .wgt/.apk 安装包",
+        "description": "仅管理员可调用，校验文件头并计算 SHA-256 返回下载地址",
+        "operationId": "管理员上传安装包",
+        "responses": {
+          "200": {
+            "description": "上传成功信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases": {
+      "get": {
+        "tags": [
+          "管理后台"
+        ],
+        "summary": "分页查询 APP 发布历史",
+        "description": "仅管理员可调用",
+        "operationId": "分页查询APP发布历史",
+        "responses": {
+          "200": {
+            "description": "发布记录分页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "管理后台"
+        ],
+        "summary": "管理员发布新版本",
+        "description": "发布新的 .wgt 或 .apk 版本并可向在线客户端广播更新提醒",
+        "operationId": "管理员发布新版本",
+        "requestBody": {
+          "required": true,
+          "description": "新版本元数据",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppReleaseCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发布成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases/{id}/status": {
+      "put": {
+        "tags": [
+          "管理后台"
+        ],
+        "summary": "上架或下架回滚版本",
+        "description": "下架当前版本后客户端自动回滚到上一个生效版本",
+        "operationId": "上架或下架回滚版本",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "状态更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases/{id}": {
+      "delete": {
+        "tags": [
+          "管理后台"
+        ],
+        "summary": "删除已下架版本",
+        "description": "删除已下架版本记录并自动清理无引用的本地包文件",
+        "operationId": "删除已下架版本",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/push/status": {
       "get": {
         "tags": [
@@ -11046,6 +11258,62 @@
             "type": "string",
             "description": "RFC 5545 标准 iCalendar (.ics) 文本内容",
             "example": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:项目评审\r\nDTSTART:20261227T100000\r\nDTEND:20261227T110000\r\nEND:VEVENT\r\nEND:VCALENDAR"
+          }
+        }
+      },
+      "AppReleaseCreateRequest": {
+        "type": "object",
+        "required": [
+          "versionName",
+          "versionCode",
+          "pkgType",
+          "downloadUrl"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "default": "android"
+          },
+          "versionName": {
+            "type": "string",
+            "example": "1.1.1"
+          },
+          "versionCode": {
+            "type": "integer",
+            "example": 111
+          },
+          "pkgType": {
+            "type": "string",
+            "enum": [
+              "wgt",
+              "apk"
+            ]
+          },
+          "downloadUrl": {
+            "type": "string",
+            "example": "/api/app/release/download/shiguangji-demo.wgt"
+          },
+          "fileSize": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "releaseNotes": {
+            "type": "string"
+          },
+          "forceUpdate": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "minSupportedVersionCode": {
+            "type": "integer"
+          },
+          "notifyOnline": {
+            "type": "boolean"
           }
         }
       }
