@@ -3,39 +3,52 @@ package com.smartschedule.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartschedule.common.BusinessException;
 import com.smartschedule.common.PageResult;
+import com.smartschedule.dto.PushCidRequest;
 import com.smartschedule.entity.PushMessage;
 import com.smartschedule.entity.User;
 import com.smartschedule.mapper.PushMessageMapper;
 import com.smartschedule.mapper.UserMapper;
 import com.smartschedule.websocket.NotificationWebSocketHandler;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-/** 站内消息与推送中心服务 */
+/** 站内消息与多厂商推送中心服务 */
 @Service
 public class PushMessageService {
+
+  private static final String DEVICE_KEY_PREFIX = "push:device:";
 
   private final PushMessageMapper pushMessageMapper;
   private final UserMapper userMapper;
   private final NotificationWebSocketHandler webSocketHandler;
   private final UniPushClient uniPushClient;
+  private final StringRedisTemplate redisTemplate;
+  private final ObjectMapper objectMapper;
 
   public PushMessageService(
       PushMessageMapper pushMessageMapper,
       UserMapper userMapper,
       NotificationWebSocketHandler webSocketHandler,
-      UniPushClient uniPushClient) {
+      UniPushClient uniPushClient,
+      StringRedisTemplate redisTemplate,
+      ObjectMapper objectMapper) {
     this.pushMessageMapper = pushMessageMapper;
     this.userMapper = userMapper;
     this.webSocketHandler = webSocketHandler;
     this.uniPushClient = uniPushClient;
+    this.redisTemplate = redisTemplate;
+    this.objectMapper = objectMapper;
   }
 
   public PageResult<PushMessage> page(
@@ -143,12 +156,36 @@ public class PushMessageService {
     pushMessageMapper.deleteById(id);
   }
 
-  public void bindPushCid(Long userId, String pushCid) {
+  public void bindPushCid(Long userId, PushCidRequest request) {
     userMapper.update(
         null,
         Wrappers.<User>lambdaUpdate()
             .eq(User::getId, userId)
-            .set(User::getPushCid, pushCid.trim()));
+            .set(User::getPushCid, request.getPushCid().trim()));
+    if (StringUtils.hasText(request.getBrand())
+        || StringUtils.hasText(request.getManufacturer())
+        || StringUtils.hasText(request.getModel())) {
+      Map<String, String> meta = new LinkedHashMap<>();
+      if (StringUtils.hasText(request.getBrand())) meta.put("brand", request.getBrand().trim());
+      if (StringUtils.hasText(request.getManufacturer())) {
+        meta.put("manufacturer", request.getManufacturer().trim());
+      }
+      if (StringUtils.hasText(request.getModel())) meta.put("model", request.getModel().trim());
+      if (StringUtils.hasText(request.getOsVersion())) {
+        meta.put("osVersion", request.getOsVersion().trim());
+      }
+      meta.put("updatedAt", LocalDateTime.now().toString());
+      try {
+        redisTemplate
+            .opsForValue()
+            .set(
+                DEVICE_KEY_PREFIX + userId,
+                objectMapper.writeValueAsString(meta),
+                Duration.ofDays(30));
+      } catch (Exception ignored) {
+        // Redis 缓存设备品牌信息失败不影响主流程
+      }
+    }
   }
 
   public Map<String, Object> status(Long userId) {
@@ -158,6 +195,20 @@ public class PushMessageService {
     result.put("uniPushEnabled", uniPushClient.isEnabled());
     result.put("pushCidBound", user != null && StringUtils.hasText(user.getPushCid()));
     result.put("unread", unreadCount(userId));
+    result.put("channel", uniPushClient.channelInfo());
+    result.put("device", readDeviceMeta(userId));
     return result;
+  }
+
+  private Map<String, String> readDeviceMeta(Long userId) {
+    try {
+      String raw = redisTemplate.opsForValue().get(DEVICE_KEY_PREFIX + userId);
+      if (StringUtils.hasText(raw)) {
+        return objectMapper.readValue(raw, new TypeReference<>() {});
+      }
+    } catch (Exception ignored) {
+      // ignore
+    }
+    return Map.of();
   }
 }

@@ -1,7 +1,11 @@
 <script>
 import { isLogin } from '@/utils/auth';
 import { connectNotify } from '@/utils/socket';
-import { initPushClient, refreshUnreadCount } from '@/services/push';
+import {
+  checkLaunchPushPayload,
+  initPushClient,
+  refreshUnreadCount
+} from '@/services/push';
 import { startCapture, isRunning } from '@/services/capture';
 import { initLocalDb, syncOutbox } from '@/services/localdb';
 
@@ -19,6 +23,7 @@ export default {
     if (!isLogin()) return;
     connectNotify();
     initPushClient();
+    checkLaunchPushPayload();
     refreshUnreadCount();
     // 联网后自动补传离线创建的待办
     syncOutbox().then((res) => {

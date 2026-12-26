@@ -96,8 +96,8 @@
       <view class="cell" @click="go('/pages/calendar/index')">
         <view class="cell-icon ic-indigo">历</view>
         <view class="cell-main">
-          <view class="cell-title">系统日历同步</view>
-          <view class="cell-desc">与手机日历双向同步</view>
+          <view class="cell-title">日历行程导入与同步</view>
+          <view class="cell-desc">导入手机日历 / .ics 日历文件并双向同步</view>
         </view>
         <text class="chevron">›</text>
       </view>
@@ -150,7 +150,7 @@
         <input
           v-model="serverOrigin"
           class="input flex-1"
-          placeholder="http://192.168.x.x:8080"
+          placeholder="https://8.140.239.81"
         />
         <view class="btn-primary save-origin-btn" @click="saveServerOrigin">
           保存

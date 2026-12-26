@@ -46,10 +46,13 @@ if ($MavenBin -and (Test-Path $MavenBin)) {
     }
 }
 
-if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    if (Test-Path "D:\nvm\v24.22.0\npm.cmd") {
-        $env:Path = "D:\nvm\v24.22.0;$env:Path"
-    }
+$nodeOk = $false
+try {
+    & node -v *> $null
+    if ($LASTEXITCODE -eq 0) { $nodeOk = $true }
+} catch {}
+if (-not $nodeOk -and (Test-Path "D:\nvm\v24.22.0\node.exe")) {
+    $env:Path = "D:\nvm\v24.22.0;$env:Path"
 }
 
 New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null

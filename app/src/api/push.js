@@ -14,9 +14,9 @@ export const pushApi = {
     ),
   /** 删除单条消息 */
   remove: (id) => http.del(`/push/${id}`),
-  /** 绑定客户端推送标识（UniPush CID） */
-  bindCid: (pushCid) =>
-    http.post('/push/cid', { pushCid }, { showError: false }),
+  /** 绑定客户端推送标识（UniPush CID）与设备厂商信息 */
+  bindCid: (pushCid, deviceMeta = {}) =>
+    http.post('/push/cid', { pushCid, ...deviceMeta }, { showError: false }),
   /** 查看推送通道状态 */
   status: () => http.get('/push/status', null, { showError: false }),
   /** 发送测试推送 */

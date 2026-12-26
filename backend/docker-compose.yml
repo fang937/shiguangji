@@ -43,6 +43,11 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      UNIPUSH_APP_ID: ${UNIPUSH_APP_ID:-}
+      UNIPUSH_APP_KEY: ${UNIPUSH_APP_KEY:-}
+      UNIPUSH_MASTER_SECRET: ${UNIPUSH_MASTER_SECRET:-}
+      UNIPUSH_PACKAGE_NAME: ${UNIPUSH_PACKAGE_NAME:-com.smartschedule.app}
+      UNIPUSH_CHANNEL_ID: ${UNIPUSH_CHANNEL_ID:-smartschedule_important}
       TZ: Asia/Shanghai
     ports:
       - "8080:8080"

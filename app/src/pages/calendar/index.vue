@@ -1,120 +1,414 @@
 <template>
-  <view class="page">
-    <view class="card">
+  <view class="page cal-page">
+    <view class="hero-card">
       <view class="row-between">
         <view>
-          <view class="title">系统日历同步</view>
-          <view class="muted mt-s"
-            >与手机自带日历双向同步（仅 Android App）</view
-          >
-        </view>
-        <text class="tag" :class="supported ? 'ok' : 'warn'">
-          {{ supported ? (granted ? '已授权' : '缺权限') : '不支持' }}
-        </text>
-      </view>
-      <view v-if="!supported" class="offline-tip mt">
-        H5/PC 环境无法访问系统日历，请使用 Android App 体验。
-      </view>
-      <view v-else-if="!granted" class="offline-tip mt">
-        需要日历读写权限，请在系统设置中开启后重试。
-      </view>
-      <view
-        v-if="supported && !granted"
-        class="btn-outline mt"
-        @click="openSettings"
-      >
-        前往系统设置授权
-      </view>
-    </view>
-
-    <view class="card">
-      <view class="title">日期范围</view>
-      <view class="row gap mt">
-        <picker
-          mode="date"
-          :value="startDate"
-          class="flex-1"
-          @change="(e) => (startDate = e.detail.value)"
-        >
-          <view class="picker">{{ startDate }}</view>
-        </picker>
-        <text class="sub">至</text>
-        <picker
-          mode="date"
-          :value="endDate"
-          class="flex-1"
-          @change="(e) => (endDate = e.detail.value)"
-        >
-          <view class="picker">{{ endDate }}</view>
-        </picker>
-      </view>
-    </view>
-
-    <view class="card">
-      <view class="title">导出到系统日历</view>
-      <view class="muted mt-s"
-        >把该日期范围内的行程写入手机日历，便于系统提醒</view
-      >
-      <view class="btn-primary mt" @click="exportSchedules">
-        {{ exporting ? '导出中...' : '导出行程到系统日历' }}
-      </view>
-    </view>
-
-    <view class="card">
-      <view class="row-between">
-        <view>
-          <view class="title">从系统日历导入</view>
-          <view class="muted mt-s">读取系统日历事件，选择后复制为本人行程</view>
-        </view>
-        <text class="btn-text" @click="loadSystemEvents">刷新</text>
-      </view>
-      <view v-if="events.length === 0" class="empty">暂无系统日历事件</view>
-      <view v-for="(event, index) in events" :key="index" class="event-row">
-        <view class="event-main">
-          <view class="event-title">{{ event.title }}</view>
-          <view class="sub">
-            {{ event.startTime.slice(5, 16).replace('T', ' ') }}
-            <text v-if="event.location"> · {{ event.location }}</text>
+          <view class="hero-title">导入与同步日历行程</view>
+          <view class="hero-sub">
+            支持手机自带日历一键读取，及标准 .ics 日历文件批量导入（自动去重）
           </view>
         </view>
-        <view class="import-btn" @click="importEvent(event)">导入</view>
+        <text class="hero-badge">
+          {{ supported ? (granted ? '日历已授权' : '待授权') : 'ICS 通用' }}
+        </text>
+      </view>
+    </view>
+
+    <view class="segmented">
+      <view
+        class="segmented-item"
+        :class="{ active: mode === 'system' }"
+        @click="mode = 'system'"
+      >
+        手机系统日历
       </view>
       <view
-        v-if="events.length > 0"
-        class="btn-outline mt"
-        @click="importAllEvents"
+        class="segmented-item"
+        :class="{ active: mode === 'ics' }"
+        @click="mode = 'ics'"
       >
-        全部导入（{{ events.length }}）
+        导入 .ics 日历
+      </view>
+    </view>
+
+    <!-- 模式一：Android 手机系统日历双向同步 -->
+    <view v-if="mode === 'system'">
+      <view class="card mt">
+        <view class="row-between">
+          <view class="title">系统日历权限</view>
+          <text class="tag" :class="supported && granted ? 'ok' : 'warn'">
+            {{ supported ? (granted ? '已授权' : '未授权') : '仅 Android App' }}
+          </text>
+        </view>
+        <view v-if="!supported" class="tip-box mt-s">
+          当前为 H5/浏览器环境，无法直读手机原生系统日历；请切换到右侧「导入 .ics 日历」或安装 Android APK 使用一键读取。
+        </view>
+        <view v-else-if="!granted" class="tip-box mt-s">
+          授予日历读写权限后，即可一键导入手机日历中的单次与重复日程（会议、课表、纪念日）。
+        </view>
+        <view v-if="supported && !granted" class="row gap mt">
+          <view class="btn-primary flex-1" @click="requestPermissionAndLoad">
+            一键授权并读取日历
+          </view>
+          <view class="btn-outline" @click="openSettings">系统设置</view>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="row-between">
+          <view class="title">同步日期范围</view>
+          <view class="quick-ranges">
+            <text
+              v-for="r in rangePresets"
+              :key="r.days"
+              class="range-chip"
+              :class="{ active: activeRangeDays === r.days }"
+              @click="applyRangePreset(r.days)"
+            >
+              {{ r.label }}
+            </text>
+          </view>
+        </view>
+        <view class="row gap mt">
+          <picker
+            mode="date"
+            :value="startDate"
+            class="flex-1"
+            @change="onStartDateChange"
+          >
+            <view class="picker">{{ startDate }}</view>
+          </picker>
+          <text class="sub">至</text>
+          <picker
+            mode="date"
+            :value="endDate"
+            class="flex-1"
+            @change="onEndDateChange"
+          >
+            <view class="picker">{{ endDate }}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="row-between">
+          <view>
+            <view class="title">从手机日历导入行程</view>
+            <view class="muted mt-s">
+              支持单次与周期重复事件展开，导入时自动跳过已存在行程
+            </view>
+          </view>
+          <text class="btn-text" @click="loadSystemEvents">
+            {{ loadingSystem ? '读取中...' : '刷新读取' }}
+          </text>
+        </view>
+
+        <view v-if="systemEvents.length > 0" class="select-bar">
+          <text class="muted">
+            共读取 {{ systemEvents.length }} 条，已选 {{ selectedSystemCount }} 条
+          </text>
+          <text class="btn-text" @click="toggleSelectAll('system')">
+            {{ allSystemSelected ? '取消全选' : '全选' }}
+          </text>
+        </view>
+
+        <view v-if="systemEvents.length === 0" class="empty">
+          {{
+            supported
+              ? granted
+                ? '该日期范围内暂无手机日历事件，可切换「近30天」后点刷新'
+                : '请先点击上方「一键授权并读取日历」'
+              : '请切换上方「导入 .ics 日历」或使用 Android App'
+          }}
+        </view>
+
+        <view
+          v-for="ev in systemEvents"
+          :key="ev.uid"
+          class="event-row"
+          @click="toggleEvent('system', ev.uid)"
+        >
+          <view
+            class="check-box"
+            :class="{ checked: isSelected('system', ev.uid) }"
+          >
+            {{ isSelected('system', ev.uid) ? '✓' : '' }}
+          </view>
+          <view class="event-main">
+            <view class="row gap-xs">
+              <text class="event-title">{{ ev.title }}</text>
+              <text v-if="ev.allDay" class="tag info">全天</text>
+            </view>
+            <view class="sub mt-xs">
+              {{ formatEventRange(ev) }}
+              <text v-if="ev.location"> · {{ ev.location }}</text>
+            </view>
+            <view v-if="ev.calendarName" class="cal-source">
+              来源：{{ ev.calendarName }}
+            </view>
+          </view>
+          <view
+            class="import-btn"
+            @click.stop="importSingleEvent(ev, 'system')"
+          >
+            导入
+          </view>
+        </view>
+
+        <view
+          v-if="systemEvents.length > 0"
+          class="btn-primary mt"
+          @click="importSelected('system')"
+        >
+          {{
+            importing
+              ? '导入中...'
+              : `一键导入已选行程（${selectedSystemCount} 条）`
+          }}
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="title">导出拾光集行程到手机日历</view>
+        <view class="muted mt-s">
+          将选定日期范围内的拾光集行程写入手机自带日历，配合系统闹钟双重提醒
+        </view>
+        <view class="btn-outline mt" @click="exportSchedules">
+          {{ exporting ? '导出中...' : '导出行程到手机日历' }}
+        </view>
+      </view>
+    </view>
+
+    <!-- 模式二：标准 .ics 日历导入与导出（全端通用） -->
+    <view v-else>
+      <view class="card mt">
+        <view class="title">导入标准日历文件（.ics）</view>
+        <view class="muted mt-s">
+          兼容 Apple 日历、华为/小米/OPPO/vivo 日历导出、钉钉、飞书、Outlook、Google 日历及高校教务课程表 .ics
+        </view>
+
+        <view class="ics-actions mt">
+          <!-- #ifdef H5 -->
+          <view class="btn-primary flex-1" @click="chooseIcsFile">
+            选择 .ics 日历文件
+          </view>
+          <!-- #endif -->
+          <view class="btn-outline flex-1" @click="fillSampleIcs">
+            加载示例日历
+          </view>
+        </view>
+
+        <textarea
+          v-model="icsText"
+          class="textarea mt"
+          placeholder="可选择 .ics 文件，或直接粘贴 BEGIN:VCALENDAR ... END:VCALENDAR 日历文本"
+          maxlength="-1"
+        />
+
+        <view class="row gap mt">
+          <view class="btn-primary flex-1" @click="parseIcsInput">
+            解析日历行程
+          </view>
+          <view v-if="icsText" class="btn-outline" @click="clearIcs">清空</view>
+        </view>
+      </view>
+
+      <view v-if="icsEvents.length > 0" class="card">
+        <view class="row-between">
+          <view class="title">解析结果预览（{{ icsEvents.length }} 条）</view>
+          <text class="btn-text" @click="toggleSelectAll('ics')">
+            {{ allIcsSelected ? '取消全选' : '全选' }}
+          </text>
+        </view>
+        <view class="muted mt-s">
+          已勾选 {{ selectedIcsCount }} 条，导入时服务端自动跳过完全重复的行程
+        </view>
+
+        <view
+          v-for="ev in icsEvents"
+          :key="ev.uid"
+          class="event-row"
+          @click="toggleEvent('ics', ev.uid)"
+        >
+          <view
+            class="check-box"
+            :class="{ checked: isSelected('ics', ev.uid) }"
+          >
+            {{ isSelected('ics', ev.uid) ? '✓' : '' }}
+          </view>
+          <view class="event-main">
+            <view class="row gap-xs">
+              <text class="event-title">{{ ev.title }}</text>
+              <text v-if="ev.allDay" class="tag info">全天</text>
+            </view>
+            <view class="sub mt-xs">
+              {{ formatEventRange(ev) }}
+              <text v-if="ev.location"> · {{ ev.location }}</text>
+            </view>
+            <view v-if="ev.description" class="cal-source">
+              {{ ev.description }}
+            </view>
+          </view>
+          <view class="import-btn" @click.stop="importSingleEvent(ev, 'ics')">
+            导入
+          </view>
+        </view>
+
+        <view class="btn-primary mt" @click="importSelected('ics')">
+          {{
+            importing
+              ? '导入中...'
+              : `批量导入已选行程（${selectedIcsCount} 条）`
+          }}
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="title">导出为 .ics 日历文件</view>
+        <view class="muted mt-s">
+          导出当前选定范围（{{ startDate }} 至 {{ endDate }}）内的拾光集行程，方便导入其他日历应用
+        </view>
+        <view class="btn-outline mt" @click="exportIcsFile">
+          {{ exporting ? '导出中...' : '导出 .ics 日历文件' }}
+        </view>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { scheduleApi } from '@/api/schedule';
 import {
+  buildSampleIcs,
   checkPermissions,
+  exportSchedulesToIcs,
   exportToSystemCalendar,
   importFromSystemCalendar,
   isSupported,
-  openAppSettings
+  openAppSettings,
+  parseIcsText,
+  pickIcsFile,
+  requestCalendarPermissions
 } from '@/services/calendar';
-import { today } from '@/utils/format';
+import { requireLogin } from '@/utils/auth';
+import { addDays, today } from '@/utils/format';
 
-const supported = ref(false);
+const supported = ref(isSupported());
 const granted = ref(false);
+// Android App 默认展示手机系统日历，H5 默认展示 .ics 日历导入
+const mode = ref(isSupported() ? 'system' : 'ics');
+
+const rangePresets = [
+  { label: '今天', days: 0 },
+  { label: '近7天', days: 7 },
+  { label: '近30天', days: 30 }
+];
+const activeRangeDays = ref(7);
 const startDate = ref(today());
-const endDate = ref(today());
-const events = ref([]);
+const endDate = ref(addDays(today(), 7));
+
+const systemEvents = ref([]);
+const selectedSystem = ref([]);
+const loadingSystem = ref(false);
+
+const icsText = ref('');
+const icsEvents = ref([]);
+const selectedIcs = ref([]);
+
 const exporting = ref(false);
+const importing = ref(false);
+
+const selectedSystemCount = computed(() => selectedSystem.value.length);
+const allSystemSelected = computed(
+  () =>
+    systemEvents.value.length > 0 &&
+    selectedSystem.value.length === systemEvents.value.length
+);
+
+const selectedIcsCount = computed(() => selectedIcs.value.length);
+const allIcsSelected = computed(
+  () =>
+    icsEvents.value.length > 0 &&
+    selectedIcs.value.length === icsEvents.value.length
+);
+
+function applyRangePreset(days) {
+  activeRangeDays.value = days;
+  startDate.value = today();
+  endDate.value = addDays(today(), days);
+  if (supported.value && granted.value) loadSystemEvents();
+}
+
+function onStartDateChange(e) {
+  activeRangeDays.value = -1;
+  startDate.value = e.detail.value;
+  if (endDate.value < startDate.value) endDate.value = startDate.value;
+  if (supported.value && granted.value) loadSystemEvents();
+}
+
+function onEndDateChange(e) {
+  activeRangeDays.value = -1;
+  endDate.value = e.detail.value;
+  if (supported.value && granted.value) loadSystemEvents();
+}
+
+function formatEventRange(ev) {
+  const s = String(ev.startTime || '').slice(5, 16).replace('T', ' ');
+  const e = String(ev.endTime || '').slice(11, 16);
+  return e ? `${s} - ${e}` : s;
+}
+
+function isSelected(kind, uid) {
+  const arr = kind === 'system' ? selectedSystem.value : selectedIcs.value;
+  return arr.includes(uid);
+}
+
+function toggleEvent(kind, uid) {
+  const target = kind === 'system' ? selectedSystem : selectedIcs;
+  if (target.value.includes(uid)) {
+    target.value = target.value.filter((x) => x !== uid);
+  } else {
+    target.value = target.value.concat([uid]);
+  }
+}
+
+function toggleSelectAll(kind) {
+  if (kind === 'system') {
+    selectedSystem.value = allSystemSelected.value
+      ? []
+      : systemEvents.value.map((x) => x.uid);
+  } else {
+    selectedIcs.value = allIcsSelected.value
+      ? []
+      : icsEvents.value.map((x) => x.uid);
+  }
+}
 
 function refreshPermission() {
+  if (!requireLogin()) return;
   const state = checkPermissions();
   supported.value = state.supported;
   granted.value = state.granted;
-  if (isSupported() && state.granted) loadSystemEvents();
+  if (state.supported && state.granted) {
+    loadSystemEvents();
+  }
+}
+
+async function requestPermissionAndLoad() {
+  const state = await requestCalendarPermissions();
+  supported.value = state.supported;
+  granted.value = state.granted;
+  if (state.read) {
+    uni.showToast({ title: '日历权限已授权', icon: 'success' });
+    loadSystemEvents();
+  } else {
+    uni.showToast({
+      title: '权限未授予，请点「系统设置」开启日历权限',
+      icon: 'none'
+    });
+  }
 }
 
 function openSettings() {
@@ -122,9 +416,141 @@ function openSettings() {
   uni.showToast({ title: '请在设置中开启日历权限', icon: 'none' });
 }
 
-async function exportSchedules() {
+async function loadSystemEvents() {
+  if (!supported.value) return;
   if (!granted.value) {
-    uni.showToast({ title: '请先授予日历权限', icon: 'none' });
+    const state = await requestCalendarPermissions();
+    granted.value = state.granted;
+    if (!state.read) return;
+  }
+  loadingSystem.value = true;
+  try {
+    const list = await importFromSystemCalendar(startDate.value, endDate.value);
+    systemEvents.value = list;
+    selectedSystem.value = list.map((x) => x.uid);
+  } catch (e) {
+    uni.showToast({ title: e.message || '读取系统日历失败', icon: 'none' });
+  } finally {
+    loadingSystem.value = false;
+  }
+}
+
+async function chooseIcsFile() {
+  try {
+    const content = await pickIcsFile();
+    if (!content) return;
+    icsText.value = content;
+    parseIcsInput();
+  } catch (e) {
+    uni.showToast({ title: e.message || '读取文件失败', icon: 'none' });
+  }
+}
+
+function fillSampleIcs() {
+  icsText.value = buildSampleIcs(addDays(today(), 1));
+  parseIcsInput();
+}
+
+function clearIcs() {
+  icsText.value = '';
+  icsEvents.value = [];
+  selectedIcs.value = [];
+}
+
+function parseIcsInput() {
+  const list = parseIcsText(icsText.value);
+  if (list.length === 0) {
+    uni.showToast({
+      title: '未解析到有效日历事件（VEVENT），请检查 .ics 格式',
+      icon: 'none'
+    });
+    return;
+  }
+  icsEvents.value = list;
+  selectedIcs.value = list.map((x) => x.uid);
+  uni.showToast({ title: `解析成功，共 ${list.length} 条行程`, icon: 'success' });
+}
+
+function toImportPayload(ev) {
+  return {
+    title: ev.title,
+    location: ev.location || '',
+    startTime: ev.startTime,
+    endTime: ev.endTime,
+    remark: ev.description || '',
+    source: 4
+  };
+}
+
+async function importSingleEvent(ev, kind) {
+  if (importing.value) return;
+  importing.value = true;
+  try {
+    const res = await scheduleApi.batchImport([toImportPayload(ev)]);
+    if (res && res.duplicated > 0) {
+      uni.showToast({ title: '该行程已存在，已自动跳过', icon: 'none' });
+    } else {
+      uni.showToast({ title: '已导入为我的行程', icon: 'success' });
+    }
+    if (kind === 'system') {
+      systemEvents.value = systemEvents.value.filter((x) => x.uid !== ev.uid);
+      selectedSystem.value = selectedSystem.value.filter((x) => x !== ev.uid);
+    } else {
+      icsEvents.value = icsEvents.value.filter((x) => x.uid !== ev.uid);
+      selectedIcs.value = selectedIcs.value.filter((x) => x !== ev.uid);
+    }
+  } catch (e) {
+    uni.showToast({ title: e.message || '导入失败', icon: 'none' });
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function importSelected(kind) {
+  const sourceList = kind === 'system' ? systemEvents.value : icsEvents.value;
+  const selectedIds = kind === 'system' ? selectedSystem.value : selectedIcs.value;
+  const picked = sourceList.filter((x) => selectedIds.includes(x.uid));
+  if (picked.length === 0) {
+    uni.showToast({ title: '请先勾选要导入的日历行程', icon: 'none' });
+    return;
+  }
+  if (importing.value) return;
+  importing.value = true;
+  try {
+    const res = await scheduleApi.batchImport(picked.map(toImportPayload));
+    const imported = (res && res.imported) || 0;
+    const dup = (res && res.duplicated) || 0;
+    const msg =
+      dup > 0
+        ? `成功导入 ${imported} 条，自动跳过重复 ${dup} 条`
+        : `成功导入 ${imported} 条日历行程`;
+    uni.showToast({ title: msg, icon: 'none', duration: 2600 });
+
+    const firstDate = String(picked[0].startTime || '').slice(0, 10);
+    if (firstDate) {
+      uni.setStorageSync('schedule_focus_date', firstDate);
+    }
+    if (kind === 'system') {
+      systemEvents.value = systemEvents.value.filter(
+        (x) => !selectedIds.includes(x.uid)
+      );
+      selectedSystem.value = [];
+    } else {
+      icsEvents.value = icsEvents.value.filter(
+        (x) => !selectedIds.includes(x.uid)
+      );
+      selectedIcs.value = [];
+    }
+  } catch (e) {
+    uni.showToast({ title: e.message || '批量导入失败', icon: 'none' });
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function exportSchedules() {
+  if (!supported.value) {
+    uni.showToast({ title: '请切换至「导入 .ics 日历」导出 .ics 文件', icon: 'none' });
     return;
   }
   exporting.value = true;
@@ -134,12 +560,12 @@ async function exportSchedules() {
       endDate: endDate.value
     });
     if (!list || list.length === 0) {
-      uni.showToast({ title: '该范围没有行程', icon: 'none' });
+      uni.showToast({ title: '该日期范围没有行程可导出', icon: 'none' });
       return;
     }
     const result = await exportToSystemCalendar(list);
     uni.showToast({
-      title: `已写入 ${result.written} 条，跳过 ${result.skipped} 条`,
+      title: `已写入手机日历 ${result.written} 条，跳过 ${result.skipped} 条`,
       icon: 'none'
     });
   } catch (e) {
@@ -149,96 +575,159 @@ async function exportSchedules() {
   }
 }
 
-async function loadSystemEvents() {
-  if (!granted.value) return;
+async function exportIcsFile() {
+  exporting.value = true;
   try {
-    events.value = await importFromSystemCalendar(
-      startDate.value,
-      endDate.value
-    );
-  } catch (e) {
-    uni.showToast({ title: e.message || '读取失败', icon: 'none' });
-  }
-}
-
-async function createFromEvent(event) {
-  await scheduleApi.create({
-    title: event.title,
-    location: event.location,
-    startTime: event.startTime,
-    endTime: event.endTime,
-    remark: event.description,
-    source: 4
-  });
-}
-
-async function importEvent(event) {
-  try {
-    await createFromEvent(event);
-    uni.showToast({ title: '已导入为行程', icon: 'success' });
-    events.value = events.value.filter(
-      (item) => item.systemId !== event.systemId
-    );
-  } catch (e) {
-    uni.showToast({ title: e.message || '导入失败', icon: 'none' });
-  }
-}
-
-async function importAllEvents() {
-  const res = await uni.showModal({
-    title: '全部导入',
-    content: `将导入 ${events.value.length} 条系统日历事件，确定继续？`
-  });
-  if (!res.confirm) return;
-  let count = 0;
-  for (const event of events.value) {
-    try {
-      await createFromEvent(event);
-      count += 1;
-    } catch (e) {
-      // 单条失败继续
+    const list = await scheduleApi.list({
+      startDate: startDate.value,
+      endDate: endDate.value
+    });
+    if (!list || list.length === 0) {
+      uni.showToast({ title: '该日期范围没有行程可导出', icon: 'none' });
+      return;
     }
+    const { count } = exportSchedulesToIcs(list);
+    uni.showToast({
+      title: isSupported()
+        ? `已生成 ${count} 条行程的 .ics 并复制到剪贴板`
+        : `已导出 ${count} 条行程为 shiguangji-schedules.ics`,
+      icon: 'none'
+    });
+  } catch (e) {
+    uni.showToast({ title: e.message || '导出失败', icon: 'none' });
+  } finally {
+    exporting.value = false;
   }
-  uni.showToast({ title: `已导入 ${count} 条`, icon: 'none' });
-  events.value = [];
 }
 
 onShow(refreshPermission);
 </script>
 
 <style scoped>
-.offline-tip {
+.hero-card {
+  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  color: #ffffff;
+  margin-bottom: 20rpx;
+  box-shadow: 0 12rpx 28rpx rgba(24, 24, 27, 0.22);
+}
+.hero-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.hero-sub {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.45;
+}
+.hero-badge {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1rpx solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.tip-box {
   background: #fffbeb;
   border: 1rpx solid #fde68a;
   color: #b45309;
   font-size: 24rpx;
   padding: 16rpx 22rpx;
   border-radius: 14rpx;
+  line-height: 1.5;
+}
+.quick-ranges {
+  display: flex;
+  gap: 10rpx;
+}
+.range-chip {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #f4f4f5;
+  color: #52525b;
+  font-size: 22rpx;
+  border: 1rpx solid #e4e4e7;
+}
+.range-chip.active {
+  background: #18181b;
+  color: #fbbf24;
+  border-color: #18181b;
+  font-weight: 600;
+}
+.select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16rpx;
+  padding-bottom: 10rpx;
+  border-bottom: 1rpx solid #efeff2;
+}
+.ics-actions {
+  display: flex;
+  gap: 14rpx;
 }
 .event-row {
   display: flex;
   align-items: center;
+  gap: 16rpx;
   padding: 20rpx 0;
   border-bottom: 1rpx solid #efeff2;
 }
 .event-row:last-child {
   border-bottom: none;
 }
+.check-box {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 12rpx;
+  border: 2rpx solid #d4d4d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+.check-box.checked {
+  background: #18181b;
+  border-color: #18181b;
+}
 .event-main {
   flex: 1;
+  min-width: 0;
+}
+.gap-xs {
+  gap: 10rpx;
+}
+.mt-xs {
+  margin-top: 6rpx;
 }
 .event-title {
-  font-size: 29rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: #18181b;
 }
+.cal-source {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #71717a;
+}
 .import-btn {
-  padding: 10rpx 26rpx;
+  padding: 10rpx 24rpx;
   border-radius: 999rpx;
   background: #fffbeb;
   border: 1rpx solid #fde68a;
   color: #b45309;
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 600;
+  flex-shrink: 0;
 }
 </style>

@@ -11,6 +11,7 @@ import com.smartschedule.dto.ScheduleQuery;
 import com.smartschedule.entity.Schedule;
 import com.smartschedule.entity.Todo;
 import com.smartschedule.mapper.ScheduleMapper;
+import com.smartschedule.util.IcsCalendarParser;
 import com.smartschedule.vo.ConflictSolutionVO;
 import com.smartschedule.vo.PlanItemVO;
 import java.math.BigDecimal;
@@ -68,6 +69,69 @@ public class ScheduleService {
     schedule.setStatus(Constants.SCHEDULE_PENDING);
     scheduleMapper.insert(schedule);
     return schedule;
+  }
+
+  /** 批量导入日历行程（自动去重并统计导入/重复/跳过数量） */
+  @Transactional(rollbackFor = Exception.class)
+  public Map<String, Object> batchImport(Long userId, List<ScheduleCreateRequest> items) {
+    if (items == null || items.isEmpty()) {
+      throw new BusinessException("待导入行程列表不能为空");
+    }
+    int imported = 0;
+    int duplicated = 0;
+    int skipped = 0;
+    List<Schedule> saved = new ArrayList<>();
+    for (ScheduleCreateRequest item : items) {
+      if (item == null
+          || !StringUtils.hasText(item.getTitle())
+          || item.getStartTime() == null
+          || item.getEndTime() == null
+          || !item.getEndTime().isAfter(item.getStartTime())) {
+        skipped++;
+        continue;
+      }
+      Schedule existing =
+          findDuplicate(
+              userId,
+              item.getTitle(),
+              item.getStartTime(),
+              item.getEndTime(),
+              item.getLocation());
+      if (existing != null) {
+        duplicated++;
+        continue;
+      }
+      if (item.getSource() == null) {
+        item.setSource(4);
+      }
+      Schedule schedule = new Schedule();
+      schedule.setUserId(userId);
+      applyFields(schedule, item);
+      schedule.setStatus(Constants.SCHEDULE_PENDING);
+      scheduleMapper.insert(schedule);
+      saved.add(schedule);
+      imported++;
+    }
+    Map<String, Object> summary = new LinkedHashMap<>();
+    summary.put("total", items.size());
+    summary.put("imported", imported);
+    summary.put("duplicated", duplicated);
+    summary.put("skipped", skipped);
+    summary.put("items", saved);
+    return summary;
+  }
+
+  /** 解析标准 iCalendar (.ics) 文本并批量导入为本人行程 */
+  @Transactional(rollbackFor = Exception.class)
+  public Map<String, Object> importIcs(Long userId, String icsContent) {
+    List<ScheduleCreateRequest> parsed = IcsCalendarParser.parse(icsContent);
+    if (parsed.isEmpty()) {
+      throw new BusinessException("未在 .ics 文件中解析到有效日历事件（VEVENT）");
+    }
+    if (parsed.size() > 200) {
+      parsed = parsed.subList(0, 200);
+    }
+    return batchImport(userId, parsed);
   }
 
   public List<Schedule> list(Long userId, ScheduleQuery query) {

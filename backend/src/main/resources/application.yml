@@ -58,7 +58,19 @@ smart-schedule:
       app-id: ${UNIPUSH_APP_ID:}
       app-key: ${UNIPUSH_APP_KEY:}
       master-secret: ${UNIPUSH_MASTER_SECRET:}
-      base-url: https://restapi.getui.com
+      base-url: ${UNIPUSH_BASE_URL:https://restapi.getui.com}
+      package-name: ${UNIPUSH_PACKAGE_NAME:com.smartschedule.app}
+      badge-class: ${UNIPUSH_BADGE_CLASS:io.dcloud.PandoraEntry}
+      channel-id: ${UNIPUSH_CHANNEL_ID:smartschedule_important}
+      channel-name: ${UNIPUSH_CHANNEL_NAME:行程提醒与好友分享}
+      ttl-millis: ${UNIPUSH_TTL_MILLIS:86400000}
+      hw-category: ${UNIPUSH_HW_CATEGORY:WORK}
+      ho-importance: ${UNIPUSH_HO_IMPORTANCE:NORMAL}
+      xm-channel-id: ${UNIPUSH_XM_CHANNEL_ID:smartschedule_important}
+      oppo-channel-id: ${UNIPUSH_OPPO_CHANNEL_ID:smartschedule_important}
+      oppo-category: ${UNIPUSH_OPPO_CATEGORY:IM}
+      vivo-classification: ${UNIPUSH_VIVO_CLASSIFICATION:1}
+      vivo-category: ${UNIPUSH_VIVO_CATEGORY:IM}
   ai:
     deepseek:
       base-url: https://api.deepseek.com

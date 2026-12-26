@@ -2,6 +2,10 @@ import { http } from '@/utils/request';
 
 export const scheduleApi = {
   create: (data) => http.post('/schedule', data),
+  /** 批量导入日历行程（手机系统日历 / .ics 解析结果，服务端自动去重） */
+  batchImport: (items) => http.post('/schedule/import', { items }),
+  /** 直接提交 .ics 文本解析并批量导入 */
+  importIcs: (content) => http.post('/schedule/import-ics', { content }),
   list: (query) => http.get('/schedule', query),
   get: (id) => http.get(`/schedule/${id}`),
   update: (id, data) => http.put(`/schedule/${id}`, data),

@@ -106,7 +106,7 @@
     {
       "path": "pages/calendar/index",
       "style": {
-        "navigationBarTitleText": "系统日历同步"
+        "navigationBarTitleText": "日历行程导入与同步"
       }
     }
   ],

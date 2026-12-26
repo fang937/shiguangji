@@ -4,7 +4,7 @@
  * - App 打包态统一从同一服务器源派生 HTTP 与 WebSocket 地址，避免两端地址不一致；
  *   也支持在 App 内通过设置保存自定义后端地址（ss_server_origin）以便演示换网
  */
-const DEFAULT_APP_ORIGIN = 'http://192.168.1.149:8080';
+const DEFAULT_APP_ORIGIN = 'https://8.140.239.81';
 const SERVER_ORIGIN_KEY = 'ss_server_origin';
 
 function stripTrailingSlash(url) {

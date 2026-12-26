@@ -1,75 +1,88 @@
 {
-  "name": "拾光集·智能行程协同",
-  "appid": "",
-  "description": "通知抓取 + AI排程 + 推送中心 + 通讯录加好友 + 好友两级授权",
-  "versionName": "1.1.0",
-  "versionCode": "110",
-  "transformPx": false,
-  "app-plus": {
-    "usingComponents": true,
-    "nvueStyleCompiler": "uni-app",
-    "compilerVersion": 3,
-    "splashscreen": {
-      "alwaysShowBeforeRender": true,
-      "waiting": true,
-      "autoclose": true,
-      "delay": 0
-    },
-    "modules": {
-      "Push": {},
-      "Contacts": {}
-    },
-    "distribute": {
-      "android": {
-        "permissions": [
-          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
-          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
-          "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
-          "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
-          "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\"/>",
-          "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
-          "<uses-permission android:name=\"android.permission.READ_CONTACTS\"/>",
-          "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>",
-          "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/>",
-          "<uses-permission android:name=\"android.permission.READ_CALENDAR\"/>",
-          "<uses-permission android:name=\"android.permission.WRITE_CALENDAR\"/>",
-          "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>"
-        ],
-        "schemes": ["smartschedule"],
-        "minSdkVersion": 26,
-        "targetSdkVersion": 34,
-        "abiFilters": ["armeabi-v7a", "arm64-v8a"]
-      },
-      "ios": {
-        "privacyDescription": {
-          "NSLocationWhenInUseUsageDescription": "用于计算到行程地点的通勤时间并提前提醒出发",
-          "NSCalendarsUsageDescription": "用于与系统日历双向同步行程",
-          "NSContactsUsageDescription": "用于读取手机通讯录匹配已注册好友，便于快速添加好友",
-          "NSMicrophoneUsageDescription": "用于语音录入待办"
+    "name" : "拾光集·智能行程协同",
+    "appid" : "__UNI__9138787",
+    "description" : "通知抓取 + AI排程 + 推送中心 + 通讯录加好友 + 好友两级授权",
+    "versionName" : "1.1.0",
+    "versionCode" : "110",
+    "transformPx" : false,
+    "app-plus" : {
+        "usingComponents" : true,
+        "nvueStyleCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "ssl" : {
+            "untrustedca" : "accept"
+        },
+        "modules" : {
+            "Push" : {},
+            "Contacts" : {}
+        },
+        "distribute" : {
+            "android" : {
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
+                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
+                    "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\"/>",
+                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
+                    "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/>",
+                    "<uses-permission android:name=\"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\"/>",
+                    "<uses-permission android:name=\"com.huawei.android.launcher.permission.CHANGE_BADGE\"/>",
+                    "<uses-permission android:name=\"com.hihonor.android.launcher.permission.CHANGE_BADGE\"/>",
+                    "<uses-permission android:name=\"com.oppo.launcher.permission.READ_SETTINGS\"/>",
+                    "<uses-permission android:name=\"com.oppo.launcher.permission.WRITE_SETTINGS\"/>",
+                    "<uses-permission android:name=\"com.vivo.notification.permission.BADGE_ICON\"/>",
+                    "<uses-permission android:name=\"com.meizu.flyme.push.permission.RECEIVE\"/>",
+                    "<uses-permission android:name=\"android.permission.READ_CONTACTS\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/>",
+                    "<uses-permission android:name=\"android.permission.READ_CALENDAR\"/>",
+                    "<uses-permission android:name=\"android.permission.WRITE_CALENDAR\"/>",
+                    "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>"
+                ],
+                "schemes" : [ "smartschedule" ],
+                "minSdkVersion" : 26,
+                "targetSdkVersion" : 34,
+                "abiFilters" : [ "armeabi-v7a", "arm64-v8a" ]
+            },
+            "ios" : {
+                "privacyDescription" : {
+                    "NSLocationWhenInUseUsageDescription" : "用于计算到行程地点的通勤时间并提前提醒出发",
+                    "NSCalendarsUsageDescription" : "用于与系统日历双向同步行程",
+                    "NSContactsUsageDescription" : "用于读取手机通讯录匹配已注册好友，便于快速添加好友",
+                    "NSMicrophoneUsageDescription" : "用于语音录入待办"
+                },
+                "dSYMs" : false
+            },
+            "icons" : {
+                "android" : {
+                    "hdpi" : "src/static/icons/72x72.png",
+                    "xhdpi" : "src/static/icons/96x96.png",
+                    "xxhdpi" : "src/static/icons/144x144.png",
+                    "xxxhdpi" : "src/static/icons/192x192.png"
+                }
+            },
+            "sdkConfigs" : {}
         }
-      },
-      "sdkConfigs": {
-        "push": {
-          "unipush": {
-            "version": "2",
-            "offline": false
-          }
+    },
+    "quickapp" : {},
+    "mp-weixin" : {
+        "appid" : "",
+        "setting" : {
+            "urlCheck" : false
         }
-      }
-    }
-  },
-  "quickapp": {},
-  "mp-weixin": {
-    "appid": "",
-    "setting": {
-      "urlCheck": false
-    }
-  },
-  "h5": {
-    "title": "拾光集 · AI 智能行程协同",
-    "router": {
-      "mode": "hash"
-    }
-  },
-  "vueVersion": "3"
+    },
+    "h5" : {
+        "title" : "拾光集 · AI 智能行程协同",
+        "router" : {
+            "mode" : "hash"
+        }
+    },
+    "vueVersion" : "3"
 }

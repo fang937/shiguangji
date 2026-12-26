@@ -56,6 +56,13 @@
       <text class="section-name">快捷入口</text>
     </view>
     <view class="card quick-card">
+      <view class="cell" @click="goCalendar">
+        <view class="cell-main">
+          <view class="cell-title">导入日历行程（手机日历 / .ics）</view>
+          <view class="cell-desc">一键读取手机系统日历或导入 .ics 文件批量落库</view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
       <view class="cell" @click="goPaste">
         <view class="cell-main">
           <view class="cell-title">粘贴好友行程链接</view>
@@ -158,6 +165,9 @@ function goShare(id) {
 }
 function goPlan() {
   uni.navigateTo({ url: `/pages/schedule/plan?date=${date.value}` });
+}
+function goCalendar() {
+  uni.navigateTo({ url: '/pages/calendar/index' });
 }
 function goPaste() {
   uni.navigateTo({ url: '/pages/share/paste' });

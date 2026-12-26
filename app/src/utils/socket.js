@@ -20,6 +20,7 @@ export function connectNotify() {
   connecting = true;
   socketTask = uni.connectSocket({
     url: `${getWsUrl()}?token=${encodeURIComponent(token)}`,
+    sslVerify: false,
     complete: () => {}
   });
 

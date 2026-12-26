@@ -2086,6 +2086,91 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PlanRequest'
+  /api/schedule/import:
+    post:
+      tags:
+        - 行程
+      summary: 批量导入日历行程
+      description: 批量导入手机系统日历或 .ics 解析后的行程列表，自动按标题+时间+地点去重并返回导入统计
+      operationId: 批量导入日历行程
+      requestBody:
+        required: true
+        description: 待导入行程列表（最多 200 条）
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleBatchImportRequest'
+      responses:
+        '200':
+          description: 导入结果统计
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                          imported:
+                            type: integer
+                          duplicated:
+                            type: integer
+                          skipped:
+                            type: integer
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Schedule'
+              example:
+                code: 200
+                message: success
+                data:
+                  total: 3
+                  imported: 2
+                  duplicated: 1
+                  skipped: 0
+                  items: []
+                timestamp: 1796457967801
+  /api/schedule/import-ics:
+    post:
+      tags:
+        - 行程
+      summary: 导入标准 .ics 日历文本
+      description: 解析 RFC 5545 标准 iCalendar (.ics) 文本中的 VEVENT 事件并自动去重批量入库
+      operationId: 导入标准ICS日历文本
+      requestBody:
+        required: true
+        description: 标准 .ics 日历文本内容
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleIcsImportRequest'
+      responses:
+        '200':
+          description: 解析并导入结果统计
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResultBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+              example:
+                code: 200
+                message: success
+                data:
+                  total: 3
+                  imported: 3
+                  duplicated: 0
+                  skipped: 0
+                  items: []
+                timestamp: 1796457967801
   /api/schedule/confirm:
     post:
       tags:
@@ -6728,6 +6813,22 @@ components:
           type: string
           description: UniPush 客户端设备标识 CID
           example: cid-demo-001
+        brand:
+          type: string
+          description: 手机品牌（HUAWEI / HONOR / Xiaomi / OPPO / vivo / Meizu 等）
+          example: Xiaomi
+        manufacturer:
+          type: string
+          description: 手机制造商
+          example: Xiaomi
+        model:
+          type: string
+          description: 手机型号
+          example: Xiaomi 14
+        osVersion:
+          type: string
+          description: Android 系统版本
+          example: Android 14 (API 34)
     PushTestRequest:
       type: object
       properties:
@@ -6737,3 +6838,22 @@ components:
         content:
           type: string
           example: 实时消息通道正常，日程提醒与好友分享将第一时间送达
+    ScheduleBatchImportRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: 待导入行程数组（最多 200 条）
+          items:
+            $ref: '#/components/schemas/ScheduleCreateRequest'
+    ScheduleIcsImportRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          description: RFC 5545 标准 iCalendar (.ics) 文本内容
+          example: "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:项目评审\r\nDTSTART:20261227T100000\r\nDTEND:20261227T110000\r\nEND:VEVENT\r\nEND:VCALENDAR"

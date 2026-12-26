@@ -37,6 +37,7 @@ export function request(options) {
       method,
       data,
       timeout: 15000,
+      sslVerify: false,
       header: {
         'Content-Type': 'application/json',
         ...(token ? { satoken: token } : {}),

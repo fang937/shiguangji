@@ -72,10 +72,10 @@ public class PushController {
     return Result.ok();
   }
 
-  /** 绑定客户端推送标识（UniPush CID） */
+  /** 绑定客户端推送标识（UniPush CID）与设备厂商信息 */
   @PostMapping("/cid")
   public Result<Void> bindCid(@Valid @RequestBody PushCidRequest request) {
-    pushMessageService.bindPushCid(StpUtil.getLoginIdAsLong(), request.getPushCid());
+    pushMessageService.bindPushCid(StpUtil.getLoginIdAsLong(), request);
     return Result.ok();
   }
 

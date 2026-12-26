@@ -4,7 +4,9 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.smartschedule.common.Result;
 import com.smartschedule.dto.PlanRequest;
 import com.smartschedule.dto.ReplanApplyRequest;
+import com.smartschedule.dto.ScheduleBatchImportRequest;
 import com.smartschedule.dto.ScheduleCreateRequest;
+import com.smartschedule.dto.ScheduleIcsImportRequest;
 import com.smartschedule.dto.ScheduleQuery;
 import com.smartschedule.entity.Schedule;
 import com.smartschedule.service.ScheduleService;
@@ -38,6 +40,20 @@ public class ScheduleController {
   @PostMapping
   public Result<Schedule> create(@Valid @RequestBody ScheduleCreateRequest request) {
     return Result.ok(scheduleService.create(StpUtil.getLoginIdAsLong(), request));
+  }
+
+  /** 批量导入日历行程（手机系统日历 / ICS 解析后的结构化列表，自动去重） */
+  @PostMapping("/import")
+  public Result<Map<String, Object>> batchImport(
+      @Valid @RequestBody ScheduleBatchImportRequest request) {
+    return Result.ok(scheduleService.batchImport(StpUtil.getLoginIdAsLong(), request.getItems()));
+  }
+
+  /** 直接解析并导入标准 iCalendar (.ics) 文本 */
+  @PostMapping("/import-ics")
+  public Result<Map<String, Object>> importIcs(
+      @Valid @RequestBody ScheduleIcsImportRequest request) {
+    return Result.ok(scheduleService.importIcs(StpUtil.getLoginIdAsLong(), request.getContent()));
   }
 
   @GetMapping
