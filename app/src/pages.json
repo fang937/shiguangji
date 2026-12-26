@@ -83,7 +83,13 @@
     {
       "path": "pages/schedule/campus",
       "style": {
-        "navigationBarTitleText": "学习通 · 课表导入"
+        "navigationBarTitleText": "PDF 识课 · 学习通导入"
+      }
+    },
+    {
+      "path": "pages/schedule/timetable",
+      "style": {
+        "navigationBarTitleText": "超级课程表"
       }
     },
     {

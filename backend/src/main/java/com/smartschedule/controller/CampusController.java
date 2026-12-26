@@ -7,19 +7,25 @@ import com.smartschedule.dto.CampusCommitRequest;
 import com.smartschedule.dto.CampusParseRequest;
 import com.smartschedule.dto.ScheduleCreateRequest;
 import com.smartschedule.dto.TodoCreateRequest;
+import com.smartschedule.service.PpOcrClient;
 import com.smartschedule.service.ScheduleService;
 import com.smartschedule.service.TodoService;
 import com.smartschedule.util.CampusScheduleParser;
+import com.smartschedule.util.TimetableDocumentParser;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.validation.Valid;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 自研校园 / 学习通日程导入接口（纯自研解析引擎，不调用 Muse 或任何第三方课表服务）：
@@ -32,10 +38,39 @@ public class CampusController {
 
   private final ScheduleService scheduleService;
   private final TodoService todoService;
+  private final PpOcrClient ppOcrClient;
 
-  public CampusController(ScheduleService scheduleService, TodoService todoService) {
+  public CampusController(
+      ScheduleService scheduleService, TodoService todoService, PpOcrClient ppOcrClient) {
     this.scheduleService = scheduleService;
     this.todoService = todoService;
+    this.ppOcrClient = ppOcrClient;
+  }
+
+  /** 上传 PDF 或课表图片，通过 Baidu AI Studio PP-OCR (PP-StructureV3) 解析为结构化周课表与日程 */
+  @PostMapping("/ocr-parse")
+  public Result<Map<String, Object>> ocrParse(
+      @RequestParam("file") MultipartFile file,
+      @RequestParam(required = false) String semesterStartDate,
+      @RequestParam(defaultValue = "2") Integer weeksAhead)
+      throws IOException {
+    if (file == null || file.isEmpty()) {
+      throw new BusinessException("请先选择 PDF 课表文档或课表图片");
+    }
+    LocalDate semDate = null;
+    if (StringUtils.hasText(semesterStartDate)) {
+      try {
+        semDate = LocalDate.parse(semesterStartDate.trim());
+      } catch (Exception ignored) {
+        semDate = null;
+      }
+    }
+    PpOcrClient.OcrDocumentResult ocr =
+        ppOcrClient.parseDocument(file.getBytes(), file.getOriginalFilename());
+    Map<String, Object> parsed =
+        TimetableDocumentParser.parse(ocr, LocalDate.now(), semDate, weeksAhead);
+    parsed.put("fileName", file.getOriginalFilename());
+    return Result.ok(parsed);
   }
 
   /** 解析学习通作业/考试/教务课表文本，返回预览列表（不直接落库） */

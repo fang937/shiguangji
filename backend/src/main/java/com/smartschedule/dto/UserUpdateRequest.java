@@ -1,5 +1,6 @@
 package com.smartschedule.dto;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import lombok.Data;
 
@@ -17,6 +18,9 @@ public class UserUpdateRequest {
 
   /** true 表示关闭免打扰（清空免打扰时段） */
   private Boolean clearQuiet;
+
+  /** 当前学期第一周周一日期 */
+  private LocalDate semesterStartDate;
 
   private String pushCid;
 }

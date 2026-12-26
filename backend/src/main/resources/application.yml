@@ -90,3 +90,9 @@ smart-schedule:
     scan-interval-millis: 60000
   release:
     storage-dir: ${RELEASE_STORAGE_DIR:./data/releases}
+  ppocr:
+    api-url: ${PPOCR_API_URL:https://paddleocr.aistudio-app.com/api/v2/ocr/jobs}
+    api-key: ${PPOCR_API_KEY:}
+    model: ${PPOCR_MODEL:PP-StructureV3}
+    poll-interval-millis: 1500
+    max-wait-millis: 90000

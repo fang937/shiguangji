@@ -53,6 +53,9 @@ public class UserService {
     if (request.getPushCid() != null) {
       user.setPushCid(request.getPushCid());
     }
+    if (request.getSemesterStartDate() != null) {
+      user.setSemesterStartDate(request.getSemesterStartDate());
+    }
     userMapper.updateById(user);
     return user;
   }

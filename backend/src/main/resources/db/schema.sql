@@ -18,9 +18,10 @@ CREATE TABLE `user`
     `role`            TINYINT      NOT NULL DEFAULT 0 COMMENT '0普通用户 1管理员',
     `status`          TINYINT      NOT NULL DEFAULT 1 COMMENT '1正常 0禁用',
     `push_cid`        VARCHAR(128) DEFAULT NULL COMMENT 'UniPush客户端标识',
-    `quiet_start`     TIME         DEFAULT NULL COMMENT '免打扰开始',
-    `quiet_end`       TIME         DEFAULT NULL COMMENT '免打扰结束',
-    `last_login_time` DATETIME     DEFAULT NULL,
+    `quiet_start`         TIME         DEFAULT NULL COMMENT '免打扰开始',
+    `quiet_end`           TIME         DEFAULT NULL COMMENT '免打扰结束',
+    `semester_start_date` DATE         DEFAULT NULL COMMENT '当前学期第一周周一日期',
+    `last_login_time`     DATETIME     DEFAULT NULL,
     `create_time`     DATETIME     DEFAULT NULL,
     `update_time`     DATETIME     DEFAULT NULL,
     `deleted`         TINYINT      NOT NULL DEFAULT 0,
@@ -209,3 +210,26 @@ CREATE TABLE IF NOT EXISTS `app_release`
     `deleted`                    TINYINT      NOT NULL DEFAULT 0,
     KEY `idx_platform_status_code` (`platform`, `status`, `version_code`)
 ) ENGINE = InnoDB COMMENT ='APP 版本发布与自动更新表';
+
+-- 超级课程表周课程表
+CREATE TABLE IF NOT EXISTS `course_item`
+(
+    `id`           BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `user_id`      BIGINT       NOT NULL COMMENT '所属用户ID',
+    `course_name`  VARCHAR(120) NOT NULL COMMENT '课程名称',
+    `teacher`      VARCHAR(64)  DEFAULT NULL COMMENT '授课教师',
+    `location`     VARCHAR(120) DEFAULT NULL COMMENT '教室地点',
+    `day_of_week`  TINYINT      NOT NULL COMMENT '星期1-7',
+    `start_period` TINYINT      NOT NULL COMMENT '开始节次1-12',
+    `end_period`   TINYINT      NOT NULL COMMENT '结束节次1-12',
+    `start_week`   TINYINT      NOT NULL DEFAULT 1 COMMENT '起始周',
+    `end_week`     TINYINT      NOT NULL DEFAULT 16 COMMENT '结束周',
+    `week_parity`  TINYINT      NOT NULL DEFAULT 0 COMMENT '0每周 1单周 2双周',
+    `color`        VARCHAR(16)  DEFAULT NULL COMMENT '课表卡片配色',
+    `source`       VARCHAR(24)  NOT NULL DEFAULT 'manual' COMMENT '来源 manual/ppocr/text',
+    `remark`       VARCHAR(255) DEFAULT NULL COMMENT '备注',
+    `create_time`  DATETIME     DEFAULT NULL,
+    `update_time`  DATETIME     DEFAULT NULL,
+    `deleted`      TINYINT      NOT NULL DEFAULT 0,
+    KEY `idx_user_day` (`user_id`, `day_of_week`, `start_period`)
+) ENGINE = InnoDB COMMENT ='超级课程表周课程表';

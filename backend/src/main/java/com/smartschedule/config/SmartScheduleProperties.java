@@ -15,6 +15,7 @@ public class SmartScheduleProperties {
   private Reminder reminder = new Reminder();
   private Push push = new Push();
   private Release release = new Release();
+  private PpOcr ppocr = new PpOcr();
 
   @Data
   public static class Sms {
@@ -93,5 +94,16 @@ public class SmartScheduleProperties {
   @Data
   public static class Release {
     private String storageDir = "./data/releases";
+  }
+
+  /** Baidu AI Studio PP-OCR (PP-StructureV3) 文档课表识别配置 */
+  @Data
+  public static class PpOcr {
+    private String apiUrl = "https://paddleocr.aistudio-app.com/api/v2/ocr/jobs";
+    private String apiKey;
+    private String model = "PP-StructureV3";
+    private long pollIntervalMillis = 1500L;
+    private long maxWaitMillis = 90000L;
+    private int maxFileSizeMb = 20;
   }
 }

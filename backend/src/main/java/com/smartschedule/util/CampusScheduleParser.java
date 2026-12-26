@@ -31,13 +31,13 @@ public final class CampusScheduleParser {
   private static final Pattern FULL_DATE_TIME =
       Pattern.compile("(20\\d{2})[-/.年](\\d{1,2})[-/.月](\\d{1,2})日?\\s*(\\d{1,2})[:：](\\d{2})(?:\\s*[-~至到]\\s*(\\d{1,2})[:：](\\d{2}))?");
   private static final Pattern MD_DATE_TIME =
-      Pattern.compile("(?<!\\d)(\\d{1,2})[月/-](\\d{1,2})日?\\s*(\\d{1,2})[:：](\\d{2})(?:\\s*[-~至到]\\s*(\\d{1,2})[:：](\\d{2}))?");
+      Pattern.compile("(?<!\\d)(\\d{1,2})[月/](\\d{1,2})日?\\s*(\\d{1,2})[:：](\\d{2})(?:\\s*[-~至到]\\s*(\\d{1,2})[:：](\\d{2}))?");
   private static final Pattern RELATIVE_DAYS =
       Pattern.compile("剩余\\s*(\\d{1,2})\\s*天(?:\\s*(\\d{1,2})\\s*小时)?");
   private static final Pattern WEEKDAY_PATTERN =
-      Pattern.compile("(?:星期|周)([一二三四五六日天1-7])");
+      Pattern.compile("(?:(?:星期|周)([一二三四五六日天1-7])|\\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\\b)", Pattern.CASE_INSENSITIVE);
   private static final Pattern PERIOD_PATTERN =
-      Pattern.compile("第?\\s*(\\d{1,2})\\s*[-~至到]\\s*(\\d{1,2})\\s*节");
+      Pattern.compile("第?\\s*(\\d{1,2})\\s*[-~至到]\\s*(\\d{1,2})\\s*节?");
   private static final Pattern TIME_RANGE_PATTERN =
       Pattern.compile("(\\d{1,2})[:：](\\d{2})\\s*[-~至到]\\s*(\\d{1,2})[:：](\\d{2})");
   private static final Pattern WEEK_RANGE_PATTERN =
@@ -66,6 +66,54 @@ public final class CampusScheduleParser {
   }
 
   private CampusScheduleParser() {}
+
+  public static LocalTime getPeriodStart(int period) {
+    LocalTime[] slot = PERIOD_SLOTS.get(Math.max(1, Math.min(12, period)));
+    return slot != null ? slot[0] : LocalTime.of(8, 0);
+  }
+
+  public static LocalTime getPeriodEnd(int period) {
+    LocalTime[] slot = PERIOD_SLOTS.get(Math.max(1, Math.min(12, period)));
+    return slot != null ? slot[1] : LocalTime.of(9, 40);
+  }
+
+  public static List<Map<String, Object>> getPeriodSlotMetadata() {
+    List<Map<String, Object>> list = new ArrayList<>();
+    for (Map.Entry<Integer, LocalTime[]> e : PERIOD_SLOTS.entrySet()) {
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put("period", e.getKey());
+      m.put("start", e.getValue()[0].toString());
+      m.put("end", e.getValue()[1].toString());
+      list.add(m);
+    }
+    return list;
+  }
+
+  public static int nearestPeriodForStart(LocalTime time) {
+    int best = 1;
+    long bestDiff = Long.MAX_VALUE;
+    for (Map.Entry<Integer, LocalTime[]> e : PERIOD_SLOTS.entrySet()) {
+      long diff = Math.abs(java.time.Duration.between(e.getValue()[0], time).toMinutes());
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = e.getKey();
+      }
+    }
+    return best;
+  }
+
+  public static int nearestPeriodForEnd(LocalTime time) {
+    int best = 2;
+    long bestDiff = Long.MAX_VALUE;
+    for (Map.Entry<Integer, LocalTime[]> e : PERIOD_SLOTS.entrySet()) {
+      long diff = Math.abs(java.time.Duration.between(e.getValue()[1], time).toMinutes());
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = e.getKey();
+      }
+    }
+    return best;
+  }
 
   public static List<Map<String, Object>> parse(
       String rawText, LocalDate today, LocalDate semesterStartDate, int weeksAhead) {
@@ -115,16 +163,23 @@ public final class CampusScheduleParser {
       if (line.length() < 4 || line.startsWith("#") || line.startsWith("//")) {
         continue;
       }
-      // 优先检查是否带明确日期（学习通作业 DDL / 考试通知）
-      Map<String, Object> dated = tryParseDatedLine(line, baseToday);
-      if (dated != null) {
-        result.add(dated);
-        continue;
+      // 若本行明确包含星期标记（如“周一 第1-2节 ...”或“Mon 1-2 ...”），优先按周期课程表解析，避免被日期正则误抢
+      if (!WEEKDAY_PATTERN.matcher(line).find() || FULL_DATE_TIME.matcher(line).find()) {
+        Map<String, Object> dated = tryParseDatedLine(line, baseToday);
+        if (dated != null) {
+          result.add(dated);
+          continue;
+        }
       }
       // 再检查是否为周期课表行（周一 第1-2节 ...）
       List<Map<String, Object>> weekly = tryParseWeeklyCourseLine(line, baseToday, semStart, weeks);
       if (!weekly.isEmpty()) {
         result.addAll(weekly);
+        continue;
+      }
+      Map<String, Object> fallbackDated = tryParseDatedLine(line, baseToday);
+      if (fallbackDated != null) {
+        result.add(fallbackDated);
       }
     }
     return result;
@@ -220,7 +275,8 @@ public final class CampusScheduleParser {
     if (!mDay.find()) {
       return List.of();
     }
-    DayOfWeek dow = parseDayOfWeek(mDay.group(1));
+    String dayToken = mDay.group(1) != null ? mDay.group(1) : mDay.group(2);
+    DayOfWeek dow = parseDayOfWeek(dayToken);
     if (dow == null) {
       return List.of();
     }
@@ -391,6 +447,10 @@ public final class CampusScheduleParser {
     if (mB.find()) {
       return mB.group(1).trim();
     }
+    Matcher mEn = Pattern.compile("\\b((?:Room|Lab)\\s+[A-Za-z0-9\\-]+|[A-Za-z]\\d{3})\\b", Pattern.CASE_INSENSITIVE).matcher(line);
+    if (mEn.find()) {
+      return mEn.group(1).trim();
+    }
     return "";
   }
 
@@ -404,6 +464,8 @@ public final class CampusScheduleParser {
     s = WEEKDAY_PATTERN.matcher(s).replaceAll(" ");
     s = LOCATION_PATTERN.matcher(s).replaceAll(" ");
     s = s.replaceAll("\\[[^\\]]*周[^\\]]*\\]", " ");
+    s = s.replaceAll("\\[\\s*\\d{1,2}\\s*[-~至到]\\s*\\d{1,2}\\s*\\]", " ");
+    s = s.replaceAll("\\[\\s*\\]", " ");
     s = s.replaceAll("【[^】]*周[^】]*】", " ");
     s = s.replaceAll("(?:截止时间|截止|未交|已完成|学习通|超星|提醒)[:：]?", " ");
     if (StringUtils.hasText(location)) {
@@ -421,14 +483,15 @@ public final class CampusScheduleParser {
   }
 
   private static DayOfWeek parseDayOfWeek(String token) {
-    return switch (token) {
-      case "一", "1" -> DayOfWeek.MONDAY;
-      case "二", "2" -> DayOfWeek.TUESDAY;
-      case "三", "3" -> DayOfWeek.WEDNESDAY;
-      case "四", "4" -> DayOfWeek.THURSDAY;
-      case "五", "5" -> DayOfWeek.FRIDAY;
-      case "六", "6" -> DayOfWeek.SATURDAY;
-      case "日", "天", "7" -> DayOfWeek.SUNDAY;
+    if (token == null) return null;
+    return switch (token.toLowerCase(Locale.ROOT)) {
+      case "一", "1", "mon" -> DayOfWeek.MONDAY;
+      case "二", "2", "tue" -> DayOfWeek.TUESDAY;
+      case "三", "3", "wed" -> DayOfWeek.WEDNESDAY;
+      case "四", "4", "thu" -> DayOfWeek.THURSDAY;
+      case "五", "5", "fri" -> DayOfWeek.FRIDAY;
+      case "六", "6", "sat" -> DayOfWeek.SATURDAY;
+      case "日", "天", "7", "sun" -> DayOfWeek.SUNDAY;
       default -> null;
     };
   }

@@ -5917,6 +5917,184 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResultBase'
+  /api/campus/ocr-parse:
+    post:
+      tags:
+        - 行程
+      summary: 上传 PDF 课表文档或拍照截图进行 PP-OCR 结构化识别
+      description: 调用 Baidu AI Studio PP-OCR (PP-StructureV3) 解析 HTML 表格（含 rowspan/colspan），输出超级课程表周课程列表、冲突报告与附加作业/考试日程
+      operationId: PPOCR识别PDF或图片课表
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                semesterStartDate:
+                  type: string
+                  format: date
+                weeksAhead:
+                  type: integer
+                  default: 2
+      responses:
+        '200':
+          description: 返回识别出的 courses、items 与 conflicts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable:
+    get:
+      tags:
+        - 行程
+      summary: 获取超级课程表周视图
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 周课表数据（含周日期、节次时间、课程、本周日程与冲突）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/courses:
+    post:
+      tags:
+        - 行程
+      summary: 新增课程表课程
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseItemRequest'
+      responses:
+        '200':
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/courses/{id}:
+    put:
+      tags:
+        - 行程
+      summary: 修改课程表课程
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseItemRequest'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+    delete:
+      tags:
+        - 行程
+      summary: 删除课程表课程
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/courses/batch:
+    post:
+      tags:
+        - 行程
+      summary: 批量导入课程至超级课程表（可选同步行程及自动编排待办）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseBatchSaveRequest'
+      responses:
+        '200':
+          description: 返回保存与编排统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/semester:
+    put:
+      tags:
+        - 行程
+      summary: 设置当前学期开学日期（第一周周一）
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/sync-schedules:
+    post:
+      tags:
+        - 行程
+      summary: 将超级课程表同步展开为未来 N 周的硬约束行程
+      parameters:
+        - name: weeksAhead
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 4
+      responses:
+        '200':
+          description: 同步统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
+  /api/timetable/auto-arrange:
+    post:
+      tags:
+        - 行程
+      summary: 依据课程表空闲时段一键 AI 自动编排待办
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutoArrangeRequest'
+      responses:
+        '200':
+          description: 自动编排建议或已写入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultBase'
 components:
   securitySchemes:
     SaToken:
@@ -7207,3 +7385,81 @@ components:
                 type: integer
               remindOffsetMinutes:
                 type: integer
+    CourseItemRequest:
+      type: object
+      required:
+        - courseName
+        - dayOfWeek
+        - startPeriod
+        - endPeriod
+      properties:
+        courseName:
+          type: string
+        teacher:
+          type: string
+        location:
+          type: string
+        dayOfWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+        startPeriod:
+          type: integer
+          minimum: 1
+          maximum: 12
+        endPeriod:
+          type: integer
+          minimum: 1
+          maximum: 12
+        startWeek:
+          type: integer
+          default: 1
+        endWeek:
+          type: integer
+          default: 16
+        weekParity:
+          type: integer
+          description: 0每周 1单周 2双周
+          default: 0
+        color:
+          type: string
+        source:
+          type: string
+        remark:
+          type: string
+    CourseBatchSaveRequest:
+      type: object
+      required:
+        - courses
+      properties:
+        courses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseItemRequest'
+        semesterStartDate:
+          type: string
+          format: date
+        replaceExisting:
+          type: boolean
+          default: false
+        syncToSchedule:
+          type: boolean
+          default: true
+        weeksAhead:
+          type: integer
+          default: 4
+        autoArrangeTodos:
+          type: boolean
+          default: false
+    AutoArrangeRequest:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        days:
+          type: integer
+          default: 7
+        autoCommit:
+          type: boolean
+          default: false

@@ -3,17 +3,82 @@
     <view class="hero-card">
       <view class="row-between">
         <view>
-          <view class="hero-title">学习通 · 教务课表智能导入</view>
+          <view class="hero-title">超级课程表 · PDF/拍照识课</view>
           <view class="hero-sub">
-            自研校园日程解析引擎：支持超星学习通作业 DDL、考试通知、教务周课表、WakeUp JSON 与 .ics 课表
+            支持上传教务 PDF 课表或拍照截图（PP-OCR 表格结构识别），也支持超星学习通作业 DDL 与周课表文本解析，一键生成彩色周课表并自动编排待办
           </view>
         </view>
-        <text class="hero-badge">自研引擎</text>
+        <text class="hero-badge">PP-OCR</text>
+      </view>
+    </view>
+
+    <!-- PP-OCR PDF / 图片课表识别卡片 -->
+    <view class="card ocr-card">
+      <view class="row-between">
+        <view class="title">上传 PDF 课表 / 拍照识课</view>
+        <text class="link-mini" @click="goTimetable">查看周课表 ›</text>
+      </view>
+      <view class="muted mt-s">
+        自动识别合并单元格、节次时间、单双周、教室与教师；识别后可一键写入超级课程表并将待办自动编排进空闲时段
+      </view>
+
+      <view class="ocr-btn-row mt">
+        <view class="ocr-btn primary" @click="handlePickPdf">
+          {{ ocrLoading ? 'PP-OCR 识别中...' : '上传 PDF / 文档课表' }}
+        </view>
+        <view class="ocr-btn gold" @click="handlePickImage">
+          拍照 / 相册识课
+        </view>
+      </view>
+
+      <view v-if="ocrLoading" class="ocr-loading mt-s">
+        正在调用 PP-StructureV3 解析课表表格结构，通常需要 5~45 秒，请稍候...
+      </view>
+      <view v-if="ocrFileName && !ocrLoading" class="ocr-file mt-s">
+        已识别文件：{{ ocrFileName }}（{{ ocrCourses.length }} 门课程<text v-if="ocrExtraCount > 0">，{{ ocrExtraCount }} 条作业/考试</text>）
+      </view>
+
+      <view v-if="ocrConflicts.length > 0" class="ocr-conflict mt-s">
+        冲突提醒：{{ ocrConflicts[0] }}
+      </view>
+
+      <view v-if="ocrCourses.length > 0" class="ocr-result mt">
+        <view class="row-between">
+          <view class="sub strong">识别出的周课表（{{ ocrCourses.length }} 门）</view>
+          <text class="btn-text" @click="ocrCourses = []">清空</text>
+        </view>
+
+        <view
+          v-for="(c, idx) in ocrCourses"
+          :key="'oc_' + idx"
+          class="ocr-course-row"
+        >
+          <view class="oc-dot" :style="{ backgroundColor: c.color || '#2D3748' }"></view>
+          <view class="flex-1">
+            <view class="row gap-xs">
+              <text class="oc-name">{{ c.courseName }}</text>
+              <text v-if="c.conflict" class="tag warn">冲突</text>
+            </view>
+            <view class="sub mt-xs">
+              {{ dayLabel(c.dayOfWeek) }} 第{{ c.startPeriod }}-{{ c.endPeriod }}节
+              · {{ c.startWeek }}-{{ c.endWeek }}周{{ parityText(c.weekParity) }}
+              <text v-if="c.location"> · {{ c.location }}</text>
+              <text v-if="c.teacher"> · {{ c.teacher }}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="btn-primary mt" @click="commitOcrCourses(false)">
+          {{ ocrSaving ? '导入中...' : '导入至超级课程表（同步未来4周行程）' }}
+        </view>
+        <view class="btn-gold mt-s" @click="commitOcrCourses(true)">
+          {{ ocrSaving ? '编排中...' : '导入课表 + 一键 AI 自动编排待办' }}
+        </view>
       </view>
     </view>
 
     <view class="card">
-      <view class="title">快捷填充或上传课表</view>
+      <view class="title">学习通文本 / 文件快捷导入</view>
       <view class="muted mt-s">
         直接从超星学习通「我的课程 / 待办作业 / 考试」或教务系统复制文本粘贴到下方，即可自动结构化识别
       </view>
@@ -130,6 +195,12 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { campusApi } from '@/api/campus';
+import { timetableApi } from '@/api/timetable';
+import {
+  pickTimetableDocument,
+  pickTimetableImage,
+  uploadForOcr
+} from '@/services/filePicker';
 import { addDays, today } from '@/utils/format';
 
 const weekOptions = [
@@ -137,6 +208,14 @@ const weekOptions = [
   { label: '未来2周', value: 2 },
   { label: '未来4周', value: 4 }
 ];
+
+const dayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const ocrLoading = ref(false);
+const ocrSaving = ref(false);
+const ocrFileName = ref('');
+const ocrCourses = ref([]);
+const ocrConflicts = ref([]);
+const ocrExtraCount = ref(0);
 
 const rawText = ref('');
 const weeksAhead = ref(2);
@@ -305,6 +384,126 @@ async function commitImport() {
   }
 }
 
+function dayLabel(d) {
+  return dayNames[d] || `周${d}`;
+}
+
+function parityText(p) {
+  if (p === 1) return '(单)';
+  if (p === 2) return '(双)';
+  return '';
+}
+
+async function runOcr(picked) {
+  if (!picked) return;
+  ocrLoading.value = true;
+  ocrFileName.value = picked.name || '课表文档';
+  try {
+    const res = await uploadForOcr(picked, { weeksAhead: weeksAhead.value });
+    ocrCourses.value = (res && res.courses) || [];
+    ocrConflicts.value = (res && res.conflicts) || [];
+    const extraItems = (res && res.items) || [];
+    ocrExtraCount.value = extraItems.length;
+    if (extraItems.length > 0) {
+      const mapped = extraItems.map((it, idx) => ({
+        ...it,
+        _uid: `ocr_${idx}_${it.startTime}_${it.title}`
+      }));
+      items.value = mapped;
+      selectedIds.value = mapped.map((x) => x._uid);
+    }
+    if (ocrCourses.value.length === 0 && extraItems.length === 0) {
+      uni.showToast({ title: '未在文档中识别到有效课程，请尝试更清晰的截图或 PDF', icon: 'none', duration: 2800 });
+    } else {
+      uni.showToast({
+        title: `识别到 ${ocrCourses.value.length} 门课程`,
+        icon: 'success'
+      });
+    }
+  } finally {
+    ocrLoading.value = false;
+  }
+}
+
+async function handlePickPdf() {
+  if (ocrLoading.value) return;
+  try {
+    const picked = await pickTimetableDocument();
+    await runOcr(picked);
+  } catch (e) {
+    uni.showToast({ title: (e && e.message) || '文件选择失败', icon: 'none' });
+  }
+}
+
+async function handlePickImage() {
+  if (ocrLoading.value) return;
+  try {
+    const picked = await pickTimetableImage();
+    await runOcr(picked);
+  } catch (e) {
+    uni.showToast({ title: (e && e.message) || '图片选择失败', icon: 'none' });
+  }
+}
+
+async function commitOcrCourses(autoArrangeTodos) {
+  if (ocrCourses.value.length === 0 || ocrSaving.value) return;
+  ocrSaving.value = true;
+  try {
+    const payload = {
+      courses: ocrCourses.value.map((c) => ({
+        courseName: c.courseName,
+        teacher: c.teacher || '',
+        location: c.location || '',
+        dayOfWeek: c.dayOfWeek,
+        startPeriod: c.startPeriod,
+        endPeriod: c.endPeriod,
+        startWeek: c.startWeek || 1,
+        endWeek: c.endWeek || 16,
+        weekParity: c.weekParity || 0,
+        color: c.color || '',
+        source: 'ppocr'
+      })),
+      syncToSchedule: true,
+      weeksAhead: 4,
+      autoArrangeTodos: !!autoArrangeTodos
+    };
+    const res = await timetableApi.batchSaveCourses(payload);
+    // 如同时识别到学习通作业/考试，也一并导入
+    if (items.value.length > 0 && selectedIds.value.length > 0) {
+      const extraChosen = items.value
+        .filter((x) => selectedIds.value.includes(x._uid))
+        .map((x) => ({
+          title: x.title,
+          kind: x.kind,
+          importAs: x.importAs || 'both',
+          location: x.location || '',
+          startTime: x.startTime,
+          endTime: x.endTime,
+          remark: x.remark || '',
+          hardConstraint: x.hardConstraint || 0,
+          remindOffsetMinutes: x.remindOffsetMinutes || 15
+        }));
+      await campusApi.commit(extraChosen);
+    }
+    const cs = (res && res.courseSaved) || 0;
+    const si = (res && res.scheduleImported) || 0;
+    const aa = (res && res.autoArrangedCount) || 0;
+    const tip = autoArrangeTodos
+      ? `导入 ${cs} 门课、同步 ${si} 节行程，自动编排 ${aa} 条待办`
+      : `导入 ${cs} 门课，已同步未来 ${si} 节日程`;
+    uni.showToast({ title: tip, icon: 'none', duration: 2600 });
+    setTimeout(() => {
+      uni.navigateTo({ url: '/pages/schedule/timetable' });
+    }, 600);
+  } finally {
+    ocrSaving.value = false;
+  }
+}
+
+function goTimetable() {
+  uni.navigateTo({ url: '/pages/schedule/timetable' });
+}
+
 function goCapture() {
   uni.navigateTo({ url: '/pages/capture/index' });
 }
@@ -454,5 +653,85 @@ function goCapture() {
   color: #fbbf24;
   font-size: 23rpx;
   font-weight: 600;
+}
+.link-mini {
+  font-size: 23rpx;
+  color: #b45309;
+  font-weight: 600;
+}
+.ocr-btn-row {
+  display: flex;
+  gap: 14rpx;
+}
+.ocr-btn {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 12rpx;
+  border-radius: 14rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+.ocr-btn.primary {
+  background: #18181b;
+  color: #fbbf24;
+}
+.ocr-btn.gold {
+  background: #fffbeb;
+  border: 1rpx solid #fcd34d;
+  color: #92400e;
+}
+.ocr-loading {
+  font-size: 23rpx;
+  color: #b45309;
+  background: #fffbeb;
+  padding: 12rpx 16rpx;
+  border-radius: 12rpx;
+}
+.ocr-file {
+  font-size: 23rpx;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 10rpx 16rpx;
+  border-radius: 12rpx;
+}
+.ocr-conflict {
+  font-size: 22rpx;
+  color: #b91c1c;
+  background: #fef2f2;
+  padding: 10rpx 16rpx;
+  border-radius: 12rpx;
+}
+.ocr-course-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f1f1f4;
+}
+.oc-dot {
+  width: 14rpx;
+  height: 52rpx;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+}
+.oc-name {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #18181b;
+}
+.btn-gold {
+  width: 100%;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: #111113;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.strong {
+  font-weight: 600;
+  color: #18181b;
 }
 </style>

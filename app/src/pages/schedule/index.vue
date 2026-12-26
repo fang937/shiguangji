@@ -19,6 +19,14 @@
       <view class="btn-primary flex-1" @click="goPlan">AI 智能排程</view>
     </view>
 
+    <view class="super-banner" @click="goTimetable">
+      <view class="sb-left">
+        <view class="sb-title">超级课程表 · 周视图 &amp; PDF 识课</view>
+        <view class="sb-sub">PP-OCR 识别 PDF/截图课表，自动填入待办至空闲时段</view>
+      </view>
+      <text class="sb-btn">进入课表 ›</text>
+    </view>
+
     <view v-if="list.length === 0" class="card">
       <view class="empty">当天暂无行程，点击上方新建或使用 AI 智能排程</view>
     </view>
@@ -58,8 +66,8 @@
     <view class="card quick-card">
       <view class="cell" @click="goCampus">
         <view class="cell-main">
-          <view class="cell-title">学习通 · 教务课表智能导入</view>
-          <view class="cell-desc">读取学习通作业 DDL、考试安排与周课表（自研解析）</view>
+          <view class="cell-title">PDF / 截图识课 &amp; 学习通导入</view>
+          <view class="cell-desc">PP-OCR 识别教务 PDF 课表、作业 DDL 与周课表</view>
         </view>
         <text class="chevron">›</text>
       </view>
@@ -173,6 +181,9 @@ function goShare(id) {
 function goPlan() {
   uni.navigateTo({ url: `/pages/schedule/plan?date=${date.value}` });
 }
+function goTimetable() {
+  uni.navigateTo({ url: '/pages/schedule/timetable' });
+}
 function goCampus() {
   uni.navigateTo({ url: '/pages/schedule/campus' });
 }
@@ -254,7 +265,42 @@ onShow(() => {
 .action-row {
   display: flex;
   gap: 16rpx;
-  margin-bottom: 22rpx;
+  margin-bottom: 18rpx;
+}
+.super-banner {
+  background: linear-gradient(135deg, #141417 0%, #24242a 100%);
+  border-radius: 20rpx;
+  padding: 22rpx 26rpx;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  box-shadow: 0 10rpx 24rpx rgba(24, 24, 27, 0.18);
+}
+.sb-left {
+  flex: 1;
+  min-width: 0;
+}
+.sb-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.sb-sub {
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.72);
+}
+.sb-btn {
+  flex-shrink: 0;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1rpx solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  font-size: 22rpx;
+  font-weight: 600;
 }
 .schedule-card {
   padding: 24rpx 26rpx;

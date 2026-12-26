@@ -3,6 +3,7 @@ package com.smartschedule.entity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.smartschedule.common.BaseEntity;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import lombok.Data;
@@ -36,6 +37,9 @@ public class User extends BaseEntity {
 
   /** 免打扰结束 */
   private LocalTime quietEnd;
+
+  /** 当前学期第一周周一日期（用于超级课程表周次换算） */
+  private LocalDate semesterStartDate;
 
   private LocalDateTime lastLoginTime;
 
