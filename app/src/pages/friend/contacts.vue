@@ -293,7 +293,7 @@ async function acceptFromContact(item) {
 }
 
 function inviteContact(item) {
-  const text = `我正在使用「拾光集·智能行程协同」管理日程和同步忙闲，下载后搜索我的用户 ID：${me.value.id || ''} 即可加我为好友！`;
+  const text = `我正在使用「拾光集」管理日程和同步忙闲，下载后搜索我的用户 ID：${me.value.id || ''} 即可加我为好友！`;
   uni.setClipboardData({
     data: text,
     success: () =>
@@ -307,20 +307,20 @@ function inviteContact(item) {
 
 <style scoped>
 .hero-card {
-  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
+  background: #ffffff;
+  border: 1rpx solid #ebedf0;
   border-radius: 26rpx;
-  padding: 32rpx 28rpx;
-  color: #ffffff;
-  margin-bottom: 22rpx;
-  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
+  padding: 30rpx 26rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .hero-badge {
   display: inline-flex;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.16);
-  border: 1rpx solid rgba(251, 191, 36, 0.35);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 22rpx;
   font-weight: 600;
 }
@@ -328,45 +328,46 @@ function inviteContact(item) {
   margin-top: 16rpx;
   font-size: 36rpx;
   font-weight: 700;
+  color: #111827;
 }
 .hero-desc {
   margin-top: 10rpx;
   font-size: 24rpx;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.76);
+  color: #5c6470;
 }
 .hero-cap {
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: rgba(251, 191, 36, 0.86);
+  color: #049c42;
+  font-weight: 500;
 }
 .hero-actions {
-  margin-top: 26rpx;
+  margin-top: 24rpx;
 }
 .hero-btn-main {
   height: 86rpx;
   border-radius: 18rpx;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: #06c755;
   color: #ffffff;
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 20rpx rgba(217, 119, 6, 0.32);
 }
 .hero-sub-row {
   display: flex;
   gap: 14rpx;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
 }
 .hero-btn-sub {
   flex: 1;
   height: 74rpx;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1rpx solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: #f5f6f8;
+  border: 1rpx solid #e5e7eb;
+  color: #374151;
   font-size: 25rpx;
   font-weight: 500;
   display: flex;
@@ -390,23 +391,23 @@ function inviteContact(item) {
 .stat-num {
   font-size: 40rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .stat-num.accent {
-  color: #b45309;
+  color: #06c755;
 }
 .stat-num.muted-num {
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .stat-label {
   font-size: 22rpx;
-  color: #71717a;
+  color: #6b7280;
   margin-top: 4rpx;
 }
 .stat-sep {
   width: 1rpx;
   height: 44rpx;
-  background: #e4e4e7;
+  background: #e5e7eb;
 }
 .mb-s {
   margin-bottom: 10rpx;
@@ -414,31 +415,31 @@ function inviteContact(item) {
 .contact-row {
   display: flex;
   align-items: center;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .contact-row:last-child {
   border-bottom: none;
 }
 .avatar {
-  width: 80rpx;
-  height: 80rpx;
+  width: 78rpx;
+  height: 78rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
   font-weight: 700;
-  margin-right: 20rpx;
+  margin-right: 18rpx;
   flex-shrink: 0;
 }
 .avatar.reg {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #e8f9ef;
+  color: #049c42;
 }
 .avatar.unreg {
-  background: #f4f4f6;
-  color: #71717a;
+  background: #f2f4f7;
+  color: #6b7280;
 }
 .contact-main {
   flex: 1;
@@ -447,15 +448,15 @@ function inviteContact(item) {
 .contact-name {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .contact-sub {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #71717a;
+  color: #6b7280;
 }
 .act-btn {
-  padding: 12rpx 26rpx;
+  padding: 11rpx 24rpx;
   border-radius: 999rpx;
   font-size: 24rpx;
   font-weight: 600;
@@ -465,16 +466,16 @@ function inviteContact(item) {
   flex-shrink: 0;
 }
 .act-btn.primary {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #06c755;
+  color: #ffffff;
 }
 .act-btn.ok {
   background: #10b981;
   color: #ffffff;
 }
 .act-btn.ghost {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1rpx solid #fde68a;
+  background: #e8f9ef;
+  color: #049c42;
+  border: 1rpx solid #c3f0d5;
 }
 </style>

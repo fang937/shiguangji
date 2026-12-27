@@ -132,16 +132,16 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "拾光集",
-    "navigationBarBackgroundColor": "#f7f7f8",
-    "backgroundColor": "#f7f7f8",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f5f6f8",
     "rpxCalcMaxDeviceWidth": 450,
     "rpxCalcBaseDeviceWidth": 375
   },
   "tabBar": {
-    "color": "#a1a1aa",
-    "selectedColor": "#18181b",
+    "color": "#9aa1ab",
+    "selectedColor": "#06c755",
     "backgroundColor": "#ffffff",
-    "borderStyle": "white",
+    "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/index/index",

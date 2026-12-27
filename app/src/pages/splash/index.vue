@@ -1,21 +1,15 @@
 <template>
   <view class="splash" @click="skipNow">
-    <view class="orb orb-a"></view>
-    <view class="orb orb-b"></view>
-
     <view class="skip-btn" @click.stop="skipNow">跳过</view>
 
     <view class="center-stage">
       <view class="emblem-wrap">
-        <view class="emblem-ring"></view>
-        <view class="emblem">
-          <text class="emblem-char">拾</text>
-          <view class="sheen"></view>
-        </view>
+        <view class="emblem-halo"></view>
+        <image class="emblem-img" src="/static/brand-mark.png" mode="aspectFit" />
       </view>
 
-      <view class="title">拾 光 集</view>
-      <view class="subtitle">AI 智能行程协同 · 学习通与多端日程同步</view>
+      <view class="title">拾光集</view>
+      <view class="subtitle">AI 智能行程协同 · 轻盈有序的每一天</view>
 
       <view class="progress-track">
         <view class="progress-bar"></view>
@@ -70,7 +64,6 @@ async function prepareSession() {
           return;
         }
       } catch (e) {
-        // 如果仍有 token（说明非 401，而是离线/网络慢），仍允许直接进首页
         if (isLogin()) {
           targetRoute = '/pages/index/index';
           targetIsTab = true;
@@ -80,7 +73,6 @@ async function prepareSession() {
       }
     }
 
-    // Token 不存在或已过期，但用户开启了记住密码 + 自动登录，静默续签登录态
     if (prefs.rememberPassword && prefs.phone && prefs.password) {
       statusText.value = '正在使用已记住密码自动登录...';
       try {
@@ -135,7 +127,7 @@ async function skipNow() {
 
 onLoad(() => {
   const minAnim = new Promise((r) => {
-    timer = setTimeout(r, 1450);
+    timer = setTimeout(r, 1350);
   });
   Promise.all([prepareSession(), minAnim]).then(() => {
     goNext();
@@ -154,7 +146,7 @@ onUnload(() => {
 .splash {
   position: relative;
   min-height: 100vh;
-  background: linear-gradient(155deg, #0d0d10 0%, #18181c 55%, #232329 100%);
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -162,45 +154,17 @@ onUnload(() => {
   overflow: hidden;
   padding: 40rpx;
 }
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.orb-a {
-  width: 480rpx;
-  height: 480rpx;
-  top: -120rpx;
-  right: -110rpx;
-  background: radial-gradient(
-    circle,
-    rgba(251, 191, 36, 0.24) 0%,
-    rgba(251, 191, 36, 0) 70%
-  );
-  animation: orbPulse 2.4s ease-in-out infinite alternate;
-}
-.orb-b {
-  width: 420rpx;
-  height: 420rpx;
-  bottom: -100rpx;
-  left: -100rpx;
-  background: radial-gradient(
-    circle,
-    rgba(217, 119, 6, 0.18) 0%,
-    rgba(217, 119, 6, 0) 70%
-  );
-  animation: orbPulse 2.8s ease-in-out infinite alternate-reverse;
-}
 .skip-btn {
   position: absolute;
-  top: 76rpx;
-  right: 36rpx;
+  top: 72rpx;
+  right: 34rpx;
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1rpx solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.78);
+  background: #f5f6f8;
+  border: 1rpx solid #e5e7eb;
+  color: #5c6470;
   font-size: 24rpx;
+  font-weight: 500;
   z-index: 5;
 }
 .center-stage {
@@ -213,131 +177,99 @@ onUnload(() => {
 }
 .emblem-wrap {
   position: relative;
+  width: 184rpx;
+  height: 184rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32rpx;
+  animation: popIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.emblem-halo {
+  position: absolute;
+  inset: -12rpx;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(6, 199, 85, 0.14) 0%,
+    rgba(6, 199, 85, 0) 70%
+  );
+  animation: haloPulse 1.9s ease-out infinite;
+}
+.emblem-img {
+  position: relative;
+  z-index: 1;
   width: 164rpx;
   height: 164rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 36rpx;
-  animation: popIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.emblem-ring {
-  position: absolute;
-  inset: -14rpx;
-  border-radius: 44rpx;
-  border: 2rpx solid rgba(251, 191, 36, 0.32);
-  animation: ringExpand 1.6s ease-out infinite;
-}
-.emblem {
-  position: relative;
-  overflow: hidden;
-  width: 148rpx;
-  height: 148rpx;
-  border-radius: 38rpx;
-  background: linear-gradient(140deg, #27272c 0%, #141417 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.65);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 20rpx 56rpx rgba(0, 0, 0, 0.55);
-}
-.emblem-char {
-  font-size: 72rpx;
-  font-weight: 700;
-  color: #fbbf24;
-  letter-spacing: 2rpx;
-}
-.sheen {
-  position: absolute;
-  top: -30%;
-  left: -80%;
-  width: 60%;
-  height: 160%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(251, 191, 36, 0.35) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: rotate(22deg);
-  animation: sheenSweep 1.3s ease-in-out 0.25s forwards;
 }
 .title {
-  font-size: 54rpx;
+  font-size: 52rpx;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 8rpx;
+  color: #111827;
+  letter-spacing: 6rpx;
   opacity: 0;
-  animation: fadeUp 0.6s ease-out 0.22s forwards;
+  animation: fadeUp 0.55s ease-out 0.16s forwards;
 }
 .subtitle {
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   font-size: 25rpx;
-  color: rgba(255, 255, 255, 0.68);
-  letter-spacing: 1rpx;
+  color: #6b7280;
+  letter-spacing: 0.6rpx;
   opacity: 0;
-  animation: fadeUp 0.6s ease-out 0.38s forwards;
+  animation: fadeUp 0.55s ease-out 0.28s forwards;
 }
 .progress-track {
   margin-top: 56rpx;
-  width: 260rpx;
-  height: 6rpx;
+  width: 220rpx;
+  height: 5rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.12);
+  background: #edf0f3;
   overflow: hidden;
 }
 .progress-bar {
   height: 100%;
   width: 0%;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, #d97706 0%, #fbbf24 100%);
-  animation: fillProgress 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  background: #06c755;
+  animation: fillProgress 1.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 .status-text {
   margin-top: 18rpx;
-  font-size: 22rpx;
-  color: rgba(251, 191, 36, 0.78);
+  font-size: 23rpx;
+  color: #049c42;
 }
 .footer {
   position: absolute;
-  bottom: 58rpx;
+  bottom: 62rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.38);
+  color: #9aa1ab;
   letter-spacing: 2rpx;
 }
 
 @keyframes popIn {
   0% {
     opacity: 0;
-    transform: scale(0.72) translateY(20rpx);
+    transform: scale(0.84) translateY(14rpx);
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
 }
-@keyframes ringExpand {
+@keyframes haloPulse {
   0% {
-    opacity: 0.7;
-    transform: scale(0.96);
+    opacity: 0.9;
+    transform: scale(0.92);
   }
   100% {
     opacity: 0;
-    transform: scale(1.22);
-  }
-}
-@keyframes sheenSweep {
-  0% {
-    left: -80%;
-  }
-  100% {
-    left: 140%;
+    transform: scale(1.24);
   }
 }
 @keyframes fadeUp {
   0% {
     opacity: 0;
-    transform: translateY(18rpx);
+    transform: translateY(14rpx);
   }
   100% {
     opacity: 1;
@@ -346,20 +278,10 @@ onUnload(() => {
 }
 @keyframes fillProgress {
   0% {
-    width: 8%;
+    width: 10%;
   }
   100% {
     width: 100%;
-  }
-}
-@keyframes orbPulse {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.75;
-  }
-  100% {
-    transform: scale(1.08);
-    opacity: 1;
   }
 }
 </style>

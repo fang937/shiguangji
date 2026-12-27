@@ -65,7 +65,7 @@
         </view>
         <switch
           :checked="useTime"
-          color="#d97706"
+          color="#06c755"
           @change="onToggleTime"
         />
       </view>
@@ -453,7 +453,7 @@ onLoad((options) => {
 .label-inline {
   font-size: 28rpx;
   font-weight: 500;
-  color: #18181b;
+  color: #191f28;
   margin-bottom: 4rpx;
 }
 .textarea {
@@ -465,16 +465,18 @@ onLoad((options) => {
   gap: 14rpx;
 }
 .chip {
-  padding: 14rpx 30rpx;
+  padding: 13rpx 28rpx;
   border-radius: 999rpx;
-  background: #f4f4f6;
-  color: #52525b;
+  background: #f2f4f7;
+  color: #5c6470;
   font-size: 25rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
+  font-weight: 600;
 }
 .calendar-trigger {
   margin-top: 16rpx;
@@ -483,13 +485,13 @@ onLoad((options) => {
   justify-content: space-between;
   height: 86rpx;
   padding: 0 24rpx;
-  background: #f4f4f6;
-  border: 2rpx solid #e4e4e7;
+  background: #f5f6f8;
+  border: 1.5rpx solid #e8ebef;
   border-radius: 16rpx;
 }
 .calendar-trigger-text {
   font-size: 28rpx;
-  color: #18181b;
+  color: #191f28;
 }
 .cal-mask {
   position: fixed;
@@ -497,7 +499,7 @@ onLoad((options) => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(24, 24, 27, 0.5);
+  background: rgba(17, 24, 39, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -509,7 +511,7 @@ onLoad((options) => {
   border-radius: 26rpx;
   padding: 30rpx;
   box-sizing: border-box;
-  box-shadow: 0 24rpx 60rpx rgba(24, 24, 27, 0.24);
+  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.18);
 }
 .cal-head {
   display: flex;
@@ -520,13 +522,13 @@ onLoad((options) => {
 .cal-title {
   font-size: 32rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .cal-nav {
   width: 80rpx;
   text-align: center;
   font-size: 40rpx;
-  color: #b45309;
+  color: #06c755;
 }
 .cal-week {
   display: flex;
@@ -536,7 +538,7 @@ onLoad((options) => {
   width: 14.28%;
   text-align: center;
   font-size: 24rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
   padding: 8rpx 0;
 }
 .cal-grid {
@@ -550,7 +552,7 @@ onLoad((options) => {
   align-items: center;
   justify-content: center;
   font-size: 26rpx;
-  color: #18181b;
+  color: #191f28;
   border-radius: 14rpx;
   box-sizing: border-box;
 }
@@ -558,8 +560,8 @@ onLoad((options) => {
   color: transparent;
 }
 .cal-cell.active {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #06c755;
+  color: #ffffff;
   font-weight: 600;
 }
 .cal-tip {

@@ -2,7 +2,7 @@
   <view class="page schedule-page">
     <view class="date-head">
       <view class="date-main">
-        <view class="date-title">{{ dateLabel }}</view>
+        <view class="date-title tabular">{{ dateLabel }}</view>
         <view class="date-sub">{{
           date === today() ? '今天 · ' + weekdayText : weekdayText
         }}</view>
@@ -20,11 +20,14 @@
     </view>
 
     <view class="super-banner" @click="goTimetable">
-      <view class="sb-left">
-        <view class="sb-title">超级课程表 · 周视图 &amp; PDF 识课</view>
-        <view class="sb-sub">PP-OCR 识别 PDF/截图课表，自动填入待办至空闲时段</view>
+      <view class="sb-icon-wrap">
+        <view class="li-icon li-grid"></view>
       </view>
-      <text class="sb-btn">进入课表 ›</text>
+      <view class="sb-left">
+        <view class="sb-title">超级课程表 · 周视图</view>
+        <view class="sb-sub">PDF/截图识课，自动编排待办至空闲时段</view>
+      </view>
+      <text class="sb-btn">进入 ›</text>
     </view>
 
     <view v-if="list.length === 0" class="card">
@@ -33,7 +36,7 @@
 
     <view v-for="item in list" :key="item.id" class="card schedule-card">
       <view class="schedule-row" @click="goEdit(item.id)">
-        <view class="time-col">
+        <view class="time-col tabular">
           <text class="time">{{ formatClock(item.startTime) }}</text>
           <text class="time-end">{{ formatClock(item.endTime) }}</text>
         </view>
@@ -65,20 +68,23 @@
     </view>
     <view class="card quick-card">
       <view class="cell" @click="goCampus">
+        <view class="entry-icon ei-green"><view class="li-icon li-sm li-scan"></view></view>
         <view class="cell-main">
           <view class="cell-title">PDF / 截图识课 &amp; 学习通导入</view>
-          <view class="cell-desc">PP-OCR 识别教务 PDF 课表、作业 DDL 与周课表</view>
+          <view class="cell-desc">识别教务 PDF 课表、作业 DDL 与周课表</view>
         </view>
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="goCalendar">
+        <view class="entry-icon ei-blue"><view class="li-icon li-sm li-calendar"></view></view>
         <view class="cell-main">
           <view class="cell-title">导入日历行程（手机日历 / .ics）</view>
-          <view class="cell-desc">一键读取手机系统日历或导入 .ics 文件批量落库</view>
+          <view class="cell-desc">读取系统日历或 .ics 文件批量落库</view>
         </view>
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="goPaste">
+        <view class="entry-icon ei-gray"><view class="li-icon li-sm li-link"></view></view>
         <view class="cell-main">
           <view class="cell-title">粘贴好友行程链接</view>
           <view class="cell-desc">单向复制为本人行程，不做状态同步</view>
@@ -86,6 +92,7 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="goGrant">
+        <view class="entry-icon ei-green"><view class="li-icon li-sm li-users"></view></view>
         <view class="cell-main">
           <view class="cell-title">查看好友忙闲</view>
           <view class="cell-desc">查看授权范围内的空闲与忙碌时段</view>
@@ -220,63 +227,71 @@ onShow(() => {
 
 <style scoped>
 .schedule-page {
-  padding-top: 20rpx;
+  padding-top: 16rpx;
 }
 .date-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6rpx 4rpx 24rpx;
+  padding: 6rpx 4rpx 22rpx;
 }
 .date-title {
   font-size: 44rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .date-sub {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 24rpx;
-  color: #71717a;
+  color: #6b7280;
 }
 .date-nav {
   display: flex;
-  gap: 12rpx;
+  gap: 10rpx;
 }
 .nav-btn {
-  width: 68rpx;
-  height: 68rpx;
-  border-radius: 20rpx;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 50%;
   background: #ffffff;
-  border: 1rpx solid #e4e4e7;
-  color: #3f3f46;
+  border: 1rpx solid #e5e7eb;
+  color: #374151;
   font-size: 30rpx;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4rpx 12rpx rgba(24, 24, 27, 0.04);
 }
 .nav-btn.center {
-  background: #18181b;
-  border-color: #18181b;
-  color: #fbbf24;
-  font-size: 26rpx;
+  background: #06c755;
+  border-color: #06c755;
+  color: #ffffff;
+  font-size: 25rpx;
 }
 .action-row {
   display: flex;
-  gap: 16rpx;
+  gap: 14rpx;
   margin-bottom: 18rpx;
 }
 .super-banner {
-  background: linear-gradient(135deg, #141417 0%, #24242a 100%);
-  border-radius: 20rpx;
-  padding: 22rpx 26rpx;
-  margin-bottom: 20rpx;
+  background: #ffffff;
+  border: 1rpx solid #c3f0d5;
+  border-radius: 22rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 18rpx;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16rpx;
-  box-shadow: 0 10rpx 24rpx rgba(24, 24, 27, 0.18);
+}
+.sb-icon-wrap {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: #e8f9ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .sb-left {
   flex: 1;
@@ -284,26 +299,25 @@ onShow(() => {
 }
 .sb-title {
   font-size: 28rpx;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 600;
+  color: #111827;
 }
 .sb-sub {
-  margin-top: 6rpx;
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #6b7280;
 }
 .sb-btn {
   flex-shrink: 0;
-  padding: 10rpx 20rpx;
+  padding: 8rpx 20rpx;
   border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.16);
-  border: 1rpx solid rgba(251, 191, 36, 0.45);
-  color: #fbbf24;
-  font-size: 22rpx;
+  background: #e8f9ef;
+  color: #049c42;
+  font-size: 23rpx;
   font-weight: 600;
 }
 .schedule-card {
-  padding: 24rpx 26rpx;
+  padding: 22rpx 26rpx;
 }
 .schedule-row {
   display: flex;
@@ -317,18 +331,18 @@ onShow(() => {
 .time {
   font-size: 28rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .timeline-bar {
   width: 6rpx;
-  height: 64rpx;
+  height: 60rpx;
   border-radius: 999rpx;
-  background: linear-gradient(180deg, #d97706 0%, #f59e0b 100%);
+  background: #06c755;
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }
@@ -336,10 +350,10 @@ onShow(() => {
   background: #10b981;
 }
 .timeline-bar.warn {
-  background: #d97706;
+  background: #f59e0b;
 }
 .timeline-bar.muted {
-  background: #d4d4d8;
+  background: #d1d5db;
 }
 .schedule-main {
   flex: 1;
@@ -348,7 +362,7 @@ onShow(() => {
 .schedule-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .schedule-meta {
   display: flex;
@@ -359,33 +373,52 @@ onShow(() => {
 }
 .meta-text {
   font-size: 23rpx;
-  color: #71717a;
+  color: #6b7280;
 }
 .remark {
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   font-size: 24rpx;
-  color: #52525b;
-  background: #f4f4f6;
+  color: #5c6470;
+  background: #f5f6f8;
   border-radius: 14rpx;
-  padding: 14rpx 18rpx;
+  padding: 12rpx 18rpx;
 }
 .schedule-actions {
   display: flex;
   justify-content: flex-end;
   gap: 28rpx;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #efeff2;
+  border-top: 1rpx solid #eff1f4;
 }
 .action {
   font-size: 24rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #049c42;
 }
 .action.danger {
-  color: #dc2626;
+  color: #ef4444;
 }
 .quick-card {
-  padding: 4rpx 26rpx;
+  padding: 6rpx 24rpx;
+}
+.entry-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.ei-green {
+  background: #e8f9ef;
+}
+.ei-blue {
+  background: #eff6ff;
+}
+.ei-gray {
+  background: #f2f4f7;
 }
 </style>

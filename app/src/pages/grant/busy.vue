@@ -104,9 +104,9 @@ onLoad((options) => {
   min-width: 210rpx;
 }
 .hint {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #b45309;
+  background: #e8f9ef;
+  border-color: #c3f0d5;
+  color: #049c42;
   font-size: 26rpx;
 }
 .slot-card {
@@ -120,11 +120,11 @@ onLoad((options) => {
 .time {
   font-size: 30rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .slot-main {
   flex: 1;
@@ -133,11 +133,11 @@ onLoad((options) => {
 .slot-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .busy-block {
-  background: #f4f4f6;
-  color: #71717a;
+  background: #f5f6f8;
+  color: #6b7280;
   border-radius: 14rpx;
   padding: 18rpx;
   font-size: 26rpx;
@@ -146,6 +146,6 @@ onLoad((options) => {
 .remark {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #52525b;
+  color: #5c6470;
 }
 </style>

@@ -56,7 +56,7 @@
         </view>
         <switch
           :checked="allowRemark === 1"
-          color="#d97706"
+          color="#06c755"
           @change="(e) => (allowRemark = e.detail.value ? 1 : 0)"
         />
       </view>
@@ -190,24 +190,24 @@ onShow(load);
 
 <style scoped>
 .schedule-option {
-  border: 2rpx solid #e4e4e7;
+  border: 1.5rpx solid #e5e7eb;
   border-radius: 18rpx;
   padding: 22rpx;
   margin-bottom: 14rpx;
-  background: #f7f7f8;
+  background: #f8f9fb;
 }
 .schedule-option.active {
-  border-color: #18181b;
-  background: #fffbeb;
+  border-color: #06c755;
+  background: #e8f9ef;
 }
 .opt-title {
   font-size: 29rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .opt-time {
   font-size: 24rpx;
-  color: #b45309;
+  color: #049c42;
   font-weight: 600;
 }
 .chip-row {
@@ -216,35 +216,37 @@ onShow(load);
   flex-wrap: wrap;
 }
 .chip {
-  padding: 14rpx 28rpx;
+  padding: 13rpx 26rpx;
   border-radius: 999rpx;
-  background: #f4f4f6;
-  color: #52525b;
+  background: #f2f4f7;
+  color: #5c6470;
   font-size: 25rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
+  font-weight: 600;
 }
 .label-inline {
   font-size: 28rpx;
   font-weight: 500;
-  color: #18181b;
+  color: #191f28;
   margin-bottom: 4rpx;
 }
 .link-card {
-  border-color: #fde68a;
+  border-color: #c3f0d5;
 }
 .link-box {
   margin-top: 18rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
   border-radius: 16rpx;
   padding: 20rpx 22rpx;
   font-size: 25rpx;
   font-weight: 600;
-  color: #92400e;
+  color: #046c30;
   word-break: break-all;
 }
 </style>

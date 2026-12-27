@@ -21,7 +21,7 @@
     </view>
     <view class="card group">
       <view class="cell" @click="go('/pages/message/index')">
-        <view class="cell-icon ic-indigo">推</view>
+        <view class="cell-icon ic-green"><view class="li-icon li-sm li-bell-green"></view></view>
         <view class="cell-main">
           <view class="cell-title">消息与推送中心</view>
           <view class="cell-desc">
@@ -40,23 +40,23 @@
     </view>
     <view class="card group">
       <view class="cell quiet-cell">
-        <view class="cell-icon ic-amber">静</view>
+        <view class="cell-icon ic-amber"><view class="li-icon li-sm li-moon"></view></view>
         <view class="cell-main">
           <view class="cell-title">免打扰时段</view>
-          <view class="cell-desc">该时段内的提醒将顺延到结束后推送</view>
+          <view class="cell-desc">时段内提醒顺延推送</view>
         </view>
         <view class="quiet-times">
-          <view class="time-pill" @click="openQuietPicker('start')">
+          <view class="time-pill tabular" @click="openQuietPicker('start')">
             {{ quietStart || '开始' }}
           </view>
           <text class="quiet-dash">—</text>
-          <view class="time-pill" @click="openQuietPicker('end')">
+          <view class="time-pill tabular" @click="openQuietPicker('end')">
             {{ quietEnd || '结束' }}
           </view>
         </view>
       </view>
       <view class="cell quiet-switch-cell">
-        <view class="cell-icon ic-slate">开</view>
+        <view class="cell-icon ic-gray"><view class="li-icon li-sm li-toggle"></view></view>
         <view class="cell-main">
           <view class="cell-title">免打扰设置</view>
           <view class="cell-desc">{{
@@ -67,7 +67,7 @@
         </view>
         <switch
           :checked="quietEnabled"
-          color="#d97706"
+          color="#06c755"
           @change="onQuietSwitch"
         />
       </view>
@@ -78,15 +78,15 @@
     </view>
     <view class="card group">
       <view class="cell">
-        <view class="cell-icon ic-sky">抓</view>
+        <view class="cell-icon ic-sky"><view class="li-icon li-sm li-radar"></view></view>
         <view class="cell-main">
           <view class="cell-title">通知抓取监听</view>
           <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
         </view>
-        <switch :checked="listening" color="#d97706" @change="toggleListen" />
+        <switch :checked="listening" color="#06c755" @change="toggleListen" />
       </view>
       <view class="cell" @click="go('/pages/capture/index')">
-        <view class="cell-icon ic-emerald">记</view>
+        <view class="cell-icon ic-green"><view class="li-icon li-sm li-doc"></view></view>
         <view class="cell-main">
           <view class="cell-title">抓取授权与记录</view>
           <view class="cell-desc">应用级开关、留痕查看与一键清空</view>
@@ -94,7 +94,7 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/calendar/index')">
-        <view class="cell-icon ic-indigo">历</view>
+        <view class="cell-icon ic-blue"><view class="li-icon li-sm li-calendar"></view></view>
         <view class="cell-main">
           <view class="cell-title">日历行程导入与同步</view>
           <view class="cell-desc">导入手机日历 / .ics 日历文件并双向同步</view>
@@ -108,7 +108,7 @@
     </view>
     <view class="card group">
       <view class="cell" @click="go('/pages/friend/contacts')">
-        <view class="cell-icon ic-indigo">通</view>
+        <view class="cell-icon ic-green"><view class="li-icon li-sm li-contacts"></view></view>
         <view class="cell-main">
           <view class="cell-title">手机通讯录加好友</view>
           <view class="cell-desc">读取联系人快速匹配已注册好友</view>
@@ -116,7 +116,7 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/grant/index')">
-        <view class="cell-icon ic-emerald">权</view>
+        <view class="cell-icon ic-sky"><view class="li-icon li-sm li-shield-blue"></view></view>
         <view class="cell-main">
           <view class="cell-title">授权管理</view>
           <view class="cell-desc">两级授权、临时共享与撤回</view>
@@ -124,7 +124,7 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/share/create')">
-        <view class="cell-icon ic-sky">享</view>
+        <view class="cell-icon ic-sky"><view class="li-icon li-sm li-share"></view></view>
         <view class="cell-main">
           <view class="cell-title">分享我的行程</view>
           <view class="cell-desc">生成单向复制链接并直推好友</view>
@@ -132,10 +132,10 @@
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="go('/pages/todo/parse')">
-        <view class="cell-icon ic-amber">AI</view>
+        <view class="cell-icon ic-green"><view class="li-icon li-sm li-spark"></view></view>
         <view class="cell-main">
           <view class="cell-title">AI 解析待办</view>
-          <view class="cell-desc">粘贴文本或语音快速建待办</view>
+          <view class="cell-desc">粘贴文本快速建待办与行程</view>
         </view>
         <text class="chevron">›</text>
       </view>
@@ -146,17 +146,17 @@
     </view>
     <view class="card group">
       <view class="cell" @click="openPasswordModal">
-        <view class="cell-icon ic-indigo">密</view>
+        <view class="cell-icon ic-gray"><view class="li-icon li-sm li-lock"></view></view>
         <view class="cell-main">
           <view class="cell-title">{{
             user.hasPassword ? '修改登录密码' : '设置登录密码'
           }}</view>
-          <view class="cell-desc">设置密码后可配合「记住密码」快速登录</view>
+          <view class="cell-desc">配合「记住密码」快速登录</view>
         </view>
         <text class="chevron">›</text>
       </view>
       <view class="cell" @click="checkUpdate">
-        <view class="cell-icon ic-slate">更</view>
+        <view class="cell-icon ic-green"><view class="li-icon li-sm li-refresh"></view></view>
         <view class="cell-main">
           <view class="cell-title">检查版本更新</view>
           <view class="cell-desc">当前版本 v{{ appVersion }} · 支持自动更新</view>
@@ -237,7 +237,7 @@ const quietEnd = ref('07:00');
 const quietEnabled = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
-const appVersion = ref('1.1.0');
+const appVersion = ref('1.3.0');
 const hasNewVersion = ref(false);
 const pwdModalVisible = ref(false);
 const pwdForm = ref({ oldPassword: '', newPassword: '' });
@@ -301,7 +301,6 @@ function openQuietPicker(field) {
   pickerVisible.value = true;
 }
 
-/** 保存免打扰时段（免打扰开启时修改时间即时保存） */
 async function persistQuiet() {
   if (!quietStart.value || !quietEnd.value) return;
   const updated = await userApi.update({
@@ -326,7 +325,6 @@ async function onQuietTimeConfirm(val) {
   }
 }
 
-/** 免打扰设置开关：开=开启免打扰并保存时段；关=关闭免打扰并清空时段 */
 async function onQuietSwitch(e) {
   const on = !!e.detail.value;
   if (on) {
@@ -407,25 +405,25 @@ onShow(load);
 
 <style scoped>
 .mine-page {
-  padding-top: 20rpx;
+  padding-top: 16rpx;
 }
 .profile-card {
   display: flex;
   align-items: center;
-  padding: 32rpx 28rpx;
+  padding: 30rpx 26rpx;
   border-radius: 26rpx;
-  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
-  color: #ffffff;
-  margin-bottom: 12rpx;
-  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
+  background: #ffffff;
+  border: 1rpx solid #ebedf0;
+  margin-bottom: 8rpx;
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .avatar {
   width: 108rpx;
   height: 108rpx;
   border-radius: 50%;
-  background: rgba(251, 191, 36, 0.14);
-  border: 3rpx solid rgba(251, 191, 36, 0.55);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 2rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 42rpx;
   font-weight: 700;
   display: flex;
@@ -444,23 +442,24 @@ onShow(load);
 .name {
   font-size: 36rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #111827;
 }
 .role-badge {
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.18);
-  border: 1rpx solid rgba(251, 191, 36, 0.35);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 20rpx;
+  font-weight: 600;
 }
 .profile-meta {
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: #6b7280;
 }
 .group {
-  padding: 4rpx 26rpx;
+  padding: 4rpx 24rpx;
 }
 .cell-icon {
   width: 64rpx;
@@ -469,36 +468,29 @@ onShow(load);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26rpx;
-  font-weight: 700;
-  margin-right: 20rpx;
+  margin-right: 18rpx;
   flex-shrink: 0;
 }
-.ic-indigo {
-  background: #18181b;
-  color: #fbbf24;
+.ic-green {
+  background: #e8f9ef;
 }
 .ic-amber {
-  background: #fef3c7;
-  color: #b45309;
-}
-.ic-emerald {
-  background: #ecfdf5;
-  color: #059669;
+  background: #fff8e6;
 }
 .ic-sky {
-  background: #f0fdfa;
-  color: #0f766e;
+  background: #f0f9ff;
 }
-.ic-slate {
-  background: #f4f4f5;
-  color: #52525b;
+.ic-blue {
+  background: #eff6ff;
+}
+.ic-gray {
+  background: #f2f4f7;
 }
 .quiet-cell {
   align-items: center;
 }
 .quiet-cell .cell-main {
-  padding-right: 16rpx;
+  padding-right: 14rpx;
 }
 .quiet-switch-cell {
   align-items: center;
@@ -506,45 +498,45 @@ onShow(load);
 .quiet-times {
   display: flex;
   align-items: center;
-  gap: 10rpx;
+  gap: 8rpx;
   flex-shrink: 0;
 }
 .time-pill {
-  min-width: 108rpx;
-  height: 66rpx;
-  padding: 0 18rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
+  min-width: 100rpx;
+  height: 62rpx;
+  padding: 0 16rpx;
+  background: #f5f6f8;
+  border: 1rpx solid #e5e7eb;
   border-radius: 14rpx;
   font-size: 25rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #191f28;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .quiet-dash {
-  color: #a1a1aa;
-  font-size: 24rpx;
+  color: #9aa1ab;
+  font-size: 22rpx;
 }
 .logout {
-  margin: 36rpx 0 60rpx;
-  height: 92rpx;
+  margin: 34rpx 0 60rpx;
+  height: 90rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   background: #ffffff;
-  border: 1rpx solid #fee2e2;
-  border-radius: 22rpx;
-  color: #dc2626;
-  font-size: 30rpx;
+  border: 1rpx solid #fecaca;
+  border-radius: 20rpx;
+  color: #ef4444;
+  font-size: 29rpx;
   font-weight: 600;
 }
 .pwd-mask {
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(17, 17, 20, 0.55);
+  background: rgba(17, 24, 39, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -556,11 +548,11 @@ onShow(load);
   background: #ffffff;
   border-radius: 26rpx;
   padding: 34rpx 32rpx;
-  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.25);
+  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.16);
 }
 .pwd-title {
   font-size: 32rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 </style>

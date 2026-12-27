@@ -1,13 +1,9 @@
 <template>
   <view class="login">
     <view class="hero">
-      <view class="hero-orb orb-1"></view>
-      <view class="hero-orb orb-2"></view>
-      <view class="brand">
-        <view class="brand-logo">拾</view>
-        <view class="brand-name">拾光集</view>
-        <view class="brand-desc">AI 智能行程协同 · 学习通课表 · 实时推送</view>
-      </view>
+      <image class="brand-mark" src="/static/brand-mark.png" mode="aspectFit" />
+      <view class="brand-name">拾光集</view>
+      <view class="brand-desc">AI 智能行程协同 · 课表识取 · 实时推送</view>
     </view>
 
     <view class="panel">
@@ -65,13 +61,13 @@
         </view>
 
         <view class="field">
-          <text class="label">顺便设置登录密码（选填，6-32位）</text>
+          <text class="label">设置登录密码（选填，6-32位）</text>
           <input
             v-model="initPassword"
             class="input"
             :password="true"
             maxlength="32"
-            placeholder="留空则跳过，设置后下次可直接密码登录"
+            placeholder="留空跳过，设置后支持密码登录"
           />
         </view>
       </view>
@@ -100,19 +96,13 @@
           <view class="check-dot" :class="{ checked: autoLogin }">
             {{ autoLogin ? '✓' : '' }}
           </view>
-          <text class="pref-text">下次自动登录（免二次登录）</text>
+          <text class="pref-text">下次自动登录</text>
         </view>
       </view>
 
       <view class="btn-primary submit-btn" @click="login">
         {{ loading ? '登录中...' : '立即进入拾光集' }}
       </view>
-    </view>
-
-    <view class="feature-pills">
-      <text class="f-pill">AI 自动排程</text>
-      <text class="f-pill">学习通·课表导入</text>
-      <text class="f-pill">实时消息推送</text>
     </view>
 
     <view class="footer">登录即表示同意《用户协议》与《隐私政策》</view>
@@ -231,111 +221,79 @@ async function login() {
 <style scoped>
 .login {
   min-height: 100vh;
-  background: #f7f7f8;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
+  padding: 0 36rpx;
 }
 .hero {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(145deg, #111113 0%, #1c1c20 55%, #27272c 100%);
-  padding: 112rpx 44rpx 112rpx;
-  border-radius: 0 0 44rpx 44rpx;
-}
-.hero-orb {
-  position: absolute;
-  border-radius: 50%;
-}
-.orb-1 {
-  width: 320rpx;
-  height: 320rpx;
-  right: -70rpx;
-  top: -60rpx;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0) 70%);
-}
-.orb-2 {
-  width: 220rpx;
-  height: 220rpx;
-  left: -50rpx;
-  bottom: -10rpx;
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0) 70%);
-}
-.brand {
-  position: relative;
-  z-index: 1;
-}
-.brand-logo {
-  width: 100rpx;
-  height: 100rpx;
-  border-radius: 28rpx;
-  background: linear-gradient(135deg, #27272a 0%, #18181b 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.55);
-  color: #fbbf24;
-  font-size: 46rpx;
-  font-weight: 700;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 24rpx;
-  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.35);
+  text-align: center;
+  padding: 112rpx 0 56rpx;
+}
+.brand-mark {
+  width: 128rpx;
+  height: 128rpx;
+  margin-bottom: 20rpx;
 }
 .brand-name {
-  font-size: 48rpx;
+  font-size: 46rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #111827;
   letter-spacing: 3rpx;
 }
 .brand-desc {
   margin-top: 10rpx;
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 25rpx;
+  color: #6b7280;
 }
 .panel {
-  position: relative;
-  z-index: 2;
-  margin: -64rpx 32rpx 0;
-  background: #ffffff;
-  border: 1rpx solid #e6e6ea;
-  border-radius: 28rpx;
-  padding: 32rpx 34rpx 36rpx;
-  box-shadow: 0 18rpx 44rpx rgba(24, 24, 27, 0.08);
+  width: 100%;
 }
 .login-tabs {
   display: flex;
-  background: #f4f4f6;
-  border-radius: 16rpx;
-  padding: 6rpx;
-  margin-bottom: 30rpx;
+  border-bottom: 1.5rpx solid #eff1f4;
+  margin-bottom: 34rpx;
 }
 .tab-item {
+  position: relative;
   flex: 1;
-  height: 70rpx;
-  border-radius: 12rpx;
+  height: 76rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26rpx;
+  font-size: 27rpx;
   font-weight: 500;
-  color: #71717a;
+  color: #9aa1ab;
 }
 .tab-item.active {
-  background: #18181b;
-  color: #fbbf24;
+  color: #111827;
   font-weight: 600;
-  box-shadow: 0 4rpx 12rpx rgba(24, 24, 27, 0.16);
+}
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2rpx;
+  left: 22%;
+  right: 22%;
+  height: 5rpx;
+  border-radius: 999rpx;
+  background: #06c755;
 }
 .code-row {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 .code-btn {
-  width: 210rpx;
+  width: 204rpx;
   height: 86rpx;
   border-radius: 16rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
-  color: #b45309;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 26rpx;
   font-weight: 600;
   display: flex;
@@ -348,9 +306,9 @@ async function login() {
 }
 .dev-tip {
   font-size: 24rpx;
-  color: #059669;
-  background: #ecfdf5;
-  border: 1rpx solid #a7f3d0;
+  color: #049c42;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
   border-radius: 14rpx;
   padding: 14rpx 20rpx;
   margin-bottom: 22rpx;
@@ -363,9 +321,7 @@ async function login() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14rpx;
-  margin: 6rpx 0 26rpx;
+  margin: 6rpx 0 28rpx;
 }
 .pref-check {
   display: flex;
@@ -375,47 +331,32 @@ async function login() {
 .check-dot {
   width: 34rpx;
   height: 34rpx;
-  border-radius: 10rpx;
-  border: 2rpx solid #d4d4d8;
+  border-radius: 50%;
+  border: 2rpx solid #d1d5db;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20rpx;
   font-weight: 700;
-  color: #fbbf24;
+  color: #ffffff;
 }
 .check-dot.checked {
-  background: #18181b;
-  border-color: #18181b;
+  background: #06c755;
+  border-color: #06c755;
 }
 .pref-text {
-  font-size: 24rpx;
-  color: #52525b;
+  font-size: 25rpx;
+  color: #5c6470;
 }
 .submit-btn {
-  margin-top: 4rpx;
   height: 92rpx;
-}
-.feature-pills {
-  display: flex;
-  justify-content: center;
-  gap: 16rpx;
-  margin-top: 32rpx;
-  padding: 0 32rpx;
-}
-.f-pill {
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  background: #ffffff;
-  border: 1rpx solid #e4e4e7;
-  font-size: 22rpx;
-  color: #52525b;
+  font-size: 31rpx;
 }
 .footer {
   margin: auto 0 48rpx;
-  padding-top: 30rpx;
+  padding-top: 32rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #a1a1aa;
+  color: #9aa1ab;
 }
 </style>

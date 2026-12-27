@@ -6,7 +6,7 @@
           <view class="title">通知抓取总开关</view>
           <view class="muted mt-s">关闭后不再读取任何应用通知</view>
         </view>
-        <switch :checked="running" color="#d97706" @change="toggleRunning" />
+        <switch :checked="running" color="#06c755" @change="toggleRunning" />
       </view>
       <view class="btn-outline mt" @click="simulate">模拟一条通知（演示）</view>
     </view>
@@ -24,7 +24,7 @@
         </view>
         <switch
           :checked="app.enabled"
-          color="#d97706"
+          color="#06c755"
           @change="(e) => toggleApp(app, e.detail.value)"
         />
       </view>
@@ -163,7 +163,7 @@ onUnload(() => {
 
 <style scoped>
 .link {
-  color: #dc2626;
+  color: #ef4444;
   font-size: 25rpx;
   font-weight: 500;
 }
@@ -171,8 +171,8 @@ onUnload(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .app-row:last-of-type {
   border-bottom: none;
@@ -180,11 +180,11 @@ onUnload(() => {
 .app-name {
   font-size: 29rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .log-row {
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .log-row:last-child {
   border-bottom: none;
@@ -192,11 +192,11 @@ onUnload(() => {
 .log-app {
   font-size: 26rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #049c42;
 }
 .log-content {
   font-size: 26rpx;
-  color: #3f3f46;
+  color: #374151;
   margin-top: 8rpx;
 }
 .tip-card {

@@ -7,8 +7,8 @@
 import { updateApi } from '@/api/update';
 import { getServerOrigin } from '@/config';
 
-const FALLBACK_VERSION_NAME = '1.1.0';
-const FALLBACK_VERSION_CODE = 110;
+const FALLBACK_VERSION_NAME = '1.3.0';
+const FALLBACK_VERSION_CODE = 130;
 const DISMISSED_CODE_KEY = 'ss_dismissed_update_code';
 
 let checking = false;
@@ -172,7 +172,7 @@ function promptUpdate(latest, current, isH5 = false) {
     content,
     showCancel: isH5 || !latest.forceUpdate,
     confirmText: isH5 ? '下载更新包' : '立即更新',
-    confirmColor: '#d97706',
+    confirmColor: '#06c755',
     cancelText: '暂不更新',
     success: (res) => {
       if (res.confirm) {

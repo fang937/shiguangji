@@ -605,39 +605,39 @@ onShow(refreshPermission);
 
 <style scoped>
 .hero-card {
-  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
+  background: #ffffff;
+  border: 1rpx solid #ebedf0;
   border-radius: 24rpx;
-  padding: 28rpx;
-  color: #ffffff;
+  padding: 26rpx 28rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 12rpx 28rpx rgba(24, 24, 27, 0.22);
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .hero-title {
   font-size: 32rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #111827;
 }
 .hero-sub {
   margin-top: 8rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: #6b7280;
   line-height: 1.45;
 }
 .hero-badge {
   flex-shrink: 0;
   margin-left: 16rpx;
-  padding: 8rpx 18rpx;
+  padding: 7rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.16);
-  border: 1rpx solid rgba(251, 191, 36, 0.45);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 22rpx;
   font-weight: 600;
 }
 .tip-box {
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
-  color: #b45309;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #046c30;
   font-size: 24rpx;
   padding: 16rpx 22rpx;
   border-radius: 14rpx;
@@ -650,15 +650,15 @@ onShow(refreshPermission);
 .range-chip {
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
-  background: #f4f4f5;
-  color: #52525b;
+  background: #f2f4f7;
+  color: #5c6470;
   font-size: 22rpx;
-  border: 1rpx solid #e4e4e7;
+  border: 1rpx solid #e5e7eb;
 }
 .range-chip.active {
-  background: #18181b;
-  color: #fbbf24;
-  border-color: #18181b;
+  background: #06c755;
+  color: #ffffff;
+  border-color: #06c755;
   font-weight: 600;
 }
 .select-bar {
@@ -667,7 +667,7 @@ onShow(refreshPermission);
   justify-content: space-between;
   margin-top: 16rpx;
   padding-bottom: 10rpx;
-  border-bottom: 1rpx solid #efeff2;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .ics-actions {
   display: flex;
@@ -678,7 +678,7 @@ onShow(refreshPermission);
   align-items: center;
   gap: 16rpx;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .event-row:last-child {
   border-bottom: none;
@@ -686,19 +686,19 @@ onShow(refreshPermission);
 .check-box {
   width: 40rpx;
   height: 40rpx;
-  border-radius: 12rpx;
-  border: 2rpx solid #d4d4d8;
+  border-radius: 50%;
+  border: 2rpx solid #d1d5db;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 24rpx;
   font-weight: 700;
-  color: #fbbf24;
+  color: #ffffff;
   flex-shrink: 0;
 }
 .check-box.checked {
-  background: #18181b;
-  border-color: #18181b;
+  background: #06c755;
+  border-color: #06c755;
 }
 .event-main {
   flex: 1;
@@ -713,19 +713,19 @@ onShow(refreshPermission);
 .event-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .cal-source {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #71717a;
+  color: #6b7280;
 }
 .import-btn {
   padding: 10rpx 24rpx;
   border-radius: 999rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
-  color: #b45309;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 23rpx;
   font-weight: 600;
   flex-shrink: 0;

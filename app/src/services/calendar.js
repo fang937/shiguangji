@@ -167,7 +167,7 @@ export async function exportToSystemCalendar(schedules) {
       values.put(Events.TITLE, schedule.title || '智能行程');
       values.put(
         Events.DESCRIPTION,
-        schedule.remark || '由拾光集 · AI 智能行程协同同步'
+        schedule.remark || '由拾光集同步'
       );
       values.put(Events.EVENT_LOCATION, schedule.location || '');
       values.put(Events.DTSTART, start);

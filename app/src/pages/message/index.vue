@@ -3,15 +3,15 @@
     <view class="status-banner">
       <view class="row gap-s">
         <view class="status-dot" :class="{ online: wsOnline }"></view>
-        <view>
+        <view class="flex-1">
           <view class="status-title">
             {{ wsOnline ? '实时推送通道已连接' : '站内推送收件箱已就绪' }}
           </view>
           <view class="status-sub">
             {{
               unreadTotal > 0
-                ? `当前有 ${unreadTotal} 条未读推送，离线也不会丢失`
-                : '提醒、好友申请与行程分享均会实时推送并留存'
+                ? `当前有 ${unreadTotal} 条未读消息，离线也不会丢失`
+                : '提醒、好友申请与行程分享均实时推送并留存'
             }}
           </view>
         </view>
@@ -70,7 +70,7 @@
 
     <view v-if="list.length === 0 && !loading" class="card">
       <view class="empty">
-        暂无推送消息，你可以点击上方「测试推送」体验实时送达
+        暂无推送消息，点击「测试推送」体验
       </view>
     </view>
 
@@ -81,12 +81,12 @@
       :class="{ unread: item.isRead === 0 }"
     >
       <view class="msg-head">
-        <view class="msg-icon" :class="iconClass(item.type)">
-          {{ iconChar(item.type) }}
+        <view class="msg-icon" :class="iconBg(item.type)">
+          <view class="li-icon li-sm" :class="iconSvg(item.type)"></view>
         </view>
         <view class="msg-main">
           <view class="row-between">
-            <view class="row gap-xs">
+            <view class="row gap-xs flex-1">
               <view v-if="item.isRead === 0" class="unread-dot"></view>
               <text class="msg-title">{{ item.title }}</text>
             </view>
@@ -135,7 +135,7 @@
             class="mini-action ghost"
             @click="markOneRead(item)"
           >
-            标为已读
+            已读
           </view>
           <view class="mini-action danger" @click="removeItem(item)">删除</view>
         </view>
@@ -200,20 +200,20 @@ function tabBadge(value) {
   return 0;
 }
 
-function iconChar(type) {
-  if (type === 'share_link') return '享';
-  if (type === 'reminder' || type === 'schedule_replan') return '醒';
-  if (type && type.startsWith('friend_')) return '友';
-  if (type && type.startsWith('grant_')) return '权';
-  return '通';
+function iconSvg(type) {
+  if (type === 'share_link') return 'li-share';
+  if (type === 'reminder' || type === 'schedule_replan') return 'li-clock';
+  if (type && type.startsWith('friend_')) return 'li-users';
+  if (type && type.startsWith('grant_')) return 'li-shield-blue';
+  return 'li-bell-green';
 }
 
-function iconClass(type) {
-  if (type === 'share_link') return 'ic-indigo';
+function iconBg(type) {
+  if (type === 'share_link') return 'ic-sky';
   if (type === 'reminder' || type === 'schedule_replan') return 'ic-amber';
-  if (type && type.startsWith('friend_')) return 'ic-emerald';
+  if (type && type.startsWith('friend_')) return 'ic-green';
   if (type && type.startsWith('grant_')) return 'ic-sky';
-  return 'ic-slate';
+  return 'ic-green';
 }
 
 function typeLabel(type) {
@@ -356,42 +356,43 @@ onUnload(() => {
 
 <style scoped>
 .status-banner {
-  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
+  background: #ffffff;
+  border: 1rpx solid #ebedf0;
   border-radius: 24rpx;
-  padding: 28rpx;
-  color: #ffffff;
-  margin-bottom: 20rpx;
-  box-shadow: 0 12rpx 28rpx rgba(24, 24, 27, 0.22);
+  padding: 26rpx 26rpx 22rpx;
+  margin-bottom: 18rpx;
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .status-dot {
-  width: 18rpx;
-  height: 18rpx;
+  width: 16rpx;
+  height: 16rpx;
   border-radius: 50%;
-  background: #fbbf24;
+  background: #f59e0b;
   flex-shrink: 0;
 }
 .status-dot.online {
-  background: #34d399;
-  box-shadow: 0 0 0 8rpx rgba(52, 211, 153, 0.28);
+  background: #06c755;
+  box-shadow: 0 0 0 8rpx rgba(6, 199, 85, 0.16);
 }
 .status-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #ffffff;
+  color: #111827;
 }
 .status-sub {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: #6b7280;
 }
 .status-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 14rpx;
-  margin-top: 22rpx;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 18rpx;
 }
 .pill-btn {
-  padding: 12rpx 24rpx;
+  padding: 11rpx 24rpx;
   border-radius: 999rpx;
   font-size: 24rpx;
   font-weight: 600;
@@ -400,21 +401,21 @@ onUnload(() => {
   justify-content: center;
 }
 .pill-btn.primary {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: #06c755;
   color: #ffffff;
 }
 .pill-btn.outline {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1rpx solid rgba(255, 255, 255, 0.28);
+  background: #f5f6f8;
+  color: #374151;
+  border: 1rpx solid #e5e7eb;
 }
 .tab-dot {
   margin-left: 6rpx;
-  padding: 0 10rpx;
+  padding: 0 9rpx;
   min-width: 28rpx;
   height: 28rpx;
   border-radius: 999rpx;
-  background: #dc2626;
+  background: #ef4444;
   color: #ffffff;
   font-size: 18rpx;
   display: inline-flex;
@@ -425,50 +426,37 @@ onUnload(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 6rpx 14rpx;
+  padding: 18rpx 6rpx 12rpx;
 }
 .msg-card {
-  padding: 24rpx 26rpx;
+  padding: 22rpx 24rpx;
 }
 .msg-card.unread {
-  border-color: #fde68a;
-  background: #fffefb;
+  border-color: #c3f0d5;
+  background: #f7fdf9;
 }
 .msg-head {
   display: flex;
   align-items: flex-start;
-  gap: 20rpx;
+  gap: 18rpx;
 }
 .msg-icon {
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 20rpx;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
-  font-weight: 700;
   flex-shrink: 0;
 }
-.ic-indigo {
-  background: #18181b;
-  color: #fbbf24;
+.ic-green {
+  background: #e8f9ef;
 }
 .ic-amber {
-  background: #fef3c7;
-  color: #b45309;
-}
-.ic-emerald {
-  background: #ecfdf5;
-  color: #059669;
+  background: #fff8e6;
 }
 .ic-sky {
-  background: #f0fdfa;
-  color: #0f766e;
-}
-.ic-slate {
-  background: #f4f4f5;
-  color: #52525b;
+  background: #f0f9ff;
 }
 .msg-main {
   flex: 1;
@@ -478,35 +466,36 @@ onUnload(() => {
   gap: 10rpx;
 }
 .unread-dot {
-  width: 14rpx;
-  height: 14rpx;
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
-  background: #d97706;
+  background: #06c755;
   flex-shrink: 0;
 }
 .msg-title {
-  font-size: 30rpx;
+  font-size: 29rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .msg-time {
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
   flex-shrink: 0;
+  margin-left: 10rpx;
 }
 .msg-content {
-  margin-top: 10rpx;
-  font-size: 26rpx;
-  color: #52525b;
-  line-height: 1.55;
+  margin-top: 8rpx;
+  font-size: 25rpx;
+  color: #5c6470;
+  line-height: 1.5;
 }
 .msg-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 18rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #efeff2;
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #eff1f4;
   flex-wrap: wrap;
   gap: 12rpx;
 }
@@ -515,7 +504,7 @@ onUnload(() => {
   gap: 10rpx;
 }
 .mini-action {
-  padding: 10rpx 22rpx;
+  padding: 9rpx 20rpx;
   border-radius: 999rpx;
   font-size: 23rpx;
   font-weight: 600;
@@ -524,21 +513,21 @@ onUnload(() => {
   justify-content: center;
 }
 .mini-action.primary {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #06c755;
+  color: #ffffff;
 }
 .mini-action.ghost {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1rpx solid #fde68a;
+  background: #e8f9ef;
+  color: #049c42;
+  border: 1rpx solid #c3f0d5;
 }
 .mini-action.danger {
   background: #fef2f2;
-  color: #dc2626;
+  color: #ef4444;
 }
 .load-more {
   text-align: center;
-  color: #71717a;
+  color: #6b7280;
   font-size: 26rpx;
   padding: 20rpx 0 40rpx;
 }

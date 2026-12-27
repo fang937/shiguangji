@@ -1,6 +1,6 @@
 <template>
   <view class="page home">
-    <view class="hero-panel">
+    <view class="top-surface">
       <view class="topbar">
         <view class="topbar-main">
           <view class="greeting">
@@ -10,7 +10,7 @@
         </view>
         <view class="top-actions">
           <view class="bell-btn" @click="go('/pages/message/index')">
-            <text class="bell-text">消息</text>
+            <view class="li-icon li-sm li-bell"></view>
             <text v-if="unreadTotal > 0" class="bell-badge">
               {{ unreadTotal > 99 ? '99+' : unreadTotal }}
             </text>
@@ -23,17 +23,17 @@
 
       <view class="metrics">
         <view class="metric" @click="go('/pages/todo/list')">
-          <view class="metric-value">{{ stats.todoCount }}</view>
+          <view class="metric-value tabular">{{ stats.todoCount }}</view>
           <view class="metric-label">待办事项</view>
         </view>
         <view class="metric-divider"></view>
         <view class="metric" @click="go('/pages/schedule/index')">
-          <view class="metric-value">{{ stats.scheduleCount }}</view>
+          <view class="metric-value tabular">{{ stats.scheduleCount }}</view>
           <view class="metric-label">今日行程</view>
         </view>
         <view class="metric-divider"></view>
         <view class="metric" @click="go('/pages/schedule/index')">
-          <view class="metric-value">{{ stats.busyMinute }}</view>
+          <view class="metric-value tabular">{{ stats.busyMinute }}</view>
           <view class="metric-label">忙碌分钟</view>
         </view>
       </view>
@@ -46,29 +46,34 @@
     >
       <view class="share-alert-dot"></view>
       <text class="share-alert-text">
-        你有 {{ unreadShareCount }} 条好友发来的行程分享，点击立即查看导入
+        收到 {{ unreadShareCount }} 条好友行程分享，点击查看导入
       </text>
       <text class="share-alert-go">查看 ›</text>
     </view>
 
-    <view class="section-head">
-      <text class="section-name">快捷操作</text>
-    </view>
     <view class="quick-grid">
       <view class="quick-item" @click="go('/pages/todo/parse')">
-        <view class="quick-icon q-blue">AI</view>
-        <text class="quick-label">解析通知</text>
+        <view class="quick-icon qi-green">
+          <view class="li-icon li-spark"></view>
+        </view>
+        <text class="quick-label">AI 解析</text>
       </view>
       <view class="quick-item" @click="go('/pages/schedule/plan')">
-        <view class="quick-icon q-indigo">排</view>
+        <view class="quick-icon qi-sky">
+          <view class="li-icon li-plan"></view>
+        </view>
         <text class="quick-label">智能排程</text>
       </view>
       <view class="quick-item" @click="go('/pages/friend/contacts')">
-        <view class="quick-icon q-emerald">通</view>
+        <view class="quick-icon qi-green">
+          <view class="li-icon li-contacts"></view>
+        </view>
         <text class="quick-label">通讯录好友</text>
       </view>
       <view class="quick-item" @click="go('/pages/todo/edit')">
-        <view class="quick-icon q-amber">+</view>
+        <view class="quick-icon qi-gray">
+          <view class="li-icon li-plus"></view>
+        </view>
         <text class="quick-label">新建待办</text>
       </view>
     </view>
@@ -77,7 +82,7 @@
       <text class="section-name">今日行程</text>
       <text class="btn-text" @click="go('/pages/schedule/index')">全部</text>
     </view>
-    <view class="card">
+    <view class="card list-card">
       <view v-if="schedules.length === 0" class="empty">
         今天还没有行程，试试 AI 智能排程
       </view>
@@ -87,7 +92,7 @@
         class="cell schedule-item"
         @click="go('/pages/schedule/index')"
       >
-        <view class="time-col">
+        <view class="time-col tabular">
           <text class="time">{{ formatClock(item.startTime) }}</text>
           <text class="time-end">{{ formatClock(item.endTime) }}</text>
         </view>
@@ -105,7 +110,7 @@
       <text class="section-name">待办速览</text>
       <text class="btn-text" @click="go('/pages/todo/list')">全部</text>
     </view>
-    <view class="card">
+    <view class="card list-card">
       <view v-if="todos.length === 0" class="empty">暂无待办</view>
       <view
         v-for="todo in todos"
@@ -251,31 +256,31 @@ onUnload(() => {
 
 <style scoped>
 .home {
-  padding-top: 20rpx;
+  padding-top: 16rpx;
 }
-.hero-panel {
-  background: linear-gradient(145deg, #141417 0%, #232329 100%);
-  border-radius: 28rpx;
-  padding: 30rpx 28rpx 26rpx;
-  color: #ffffff;
+.top-surface {
+  background: #ffffff;
+  border: 1rpx solid #ebedf0;
+  border-radius: 26rpx;
+  padding: 28rpx 26rpx 24rpx;
   margin-bottom: 18rpx;
-  box-shadow: 0 14rpx 34rpx rgba(24, 24, 27, 0.22);
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28rpx;
+  margin-bottom: 24rpx;
 }
 .greeting {
   font-size: 38rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #111827;
 }
 .date {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.65);
+  color: #9aa1ab;
 }
 .top-actions {
   display: flex;
@@ -284,43 +289,40 @@ onUnload(() => {
 }
 .bell-btn {
   position: relative;
-  height: 68rpx;
-  padding: 0 22rpx;
-  border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.14);
-  border: 1rpx solid rgba(251, 191, 36, 0.36);
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: #f5f6f8;
+  border: 1rpx solid #ebedf0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
-  white-space: nowrap;
   flex-shrink: 0;
 }
-.bell-text {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #fbbf24;
-}
 .bell-badge {
-  min-width: 32rpx;
-  height: 32rpx;
-  padding: 0 8rpx;
+  position: absolute;
+  top: -4rpx;
+  right: -4rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 7rpx;
   border-radius: 999rpx;
   background: #ef4444;
   color: #ffffff;
-  font-size: 19rpx;
+  font-size: 18rpx;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  border: 2rpx solid #ffffff;
 }
 .avatar {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  border: 2rpx solid rgba(251, 191, 36, 0.55);
-  color: #fbbf24;
+  background: #e8f9ef;
+  border: 1.5rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 28rpx;
   font-weight: 700;
   display: flex;
@@ -330,10 +332,9 @@ onUnload(() => {
 .metrics {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1rpx solid rgba(255, 255, 255, 0.12);
-  border-radius: 20rpx;
-  padding: 22rpx 0;
+  background: #f8f9fb;
+  border-radius: 18rpx;
+  padding: 20rpx 0;
 }
 .metric {
   flex: 1;
@@ -342,53 +343,55 @@ onUnload(() => {
 .metric-value {
   font-size: 40rpx;
   font-weight: 700;
-  color: #fbbf24;
+  color: #111827;
+  line-height: 1.15;
 }
 .metric-label {
-  margin-top: 4rpx;
+  margin-top: 6rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: #6b7280;
 }
 .metric-divider {
   width: 1rpx;
   height: 44rpx;
-  background: rgba(255, 255, 255, 0.14);
+  background: #e5e7eb;
 }
 .share-alert {
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
+  gap: 12rpx;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
   border-radius: 18rpx;
-  padding: 20rpx 24rpx;
-  margin-bottom: 12rpx;
+  padding: 18rpx 22rpx;
+  margin-bottom: 18rpx;
 }
 .share-alert-dot {
-  width: 14rpx;
-  height: 14rpx;
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
-  background: #d97706;
+  background: #06c755;
   flex-shrink: 0;
 }
 .share-alert-text {
   flex: 1;
-  font-size: 25rpx;
-  color: #92400e;
+  font-size: 24rpx;
+  color: #046c30;
   font-weight: 500;
 }
 .share-alert-go {
   font-size: 24rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #049c42;
 }
 .quick-grid {
   display: flex;
   background: #ffffff;
-  border: 1rpx solid #e6e6ea;
+  border: 1rpx solid #ebedf0;
   border-radius: 24rpx;
-  padding: 26rpx 12rpx 22rpx;
-  box-shadow: 0 6rpx 24rpx rgba(24, 24, 27, 0.045);
+  padding: 24rpx 8rpx 20rpx;
+  margin-bottom: 6rpx;
+  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
 }
 .quick-item {
   flex: 1;
@@ -397,37 +400,31 @@ onUnload(() => {
   align-items: center;
 }
 .quick-icon {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 22rpx;
-  font-size: 30rpx;
-  font-weight: 700;
+  width: 82rpx;
+  height: 82rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 12rpx;
 }
-.quick-icon.q-blue {
-  background: #18181b;
-  color: #fbbf24;
+.qi-green {
+  background: #e8f9ef;
 }
-.quick-icon.q-indigo {
-  background: #fef3c7;
-  color: #b45309;
+.qi-sky {
+  background: #f0f9ff;
 }
-.quick-icon.q-emerald {
-  background: #ecfdf5;
-  color: #059669;
-}
-.quick-icon.q-amber {
-  background: #f4f4f5;
-  color: #27272a;
+.qi-gray {
+  background: #f2f4f7;
 }
 .quick-label {
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 500;
-  color: #3f3f46;
+  color: #374151;
   white-space: nowrap;
+}
+.list-card {
+  padding: 6rpx 26rpx;
 }
 .time-col {
   width: 96rpx;
@@ -437,18 +434,18 @@ onUnload(() => {
 .time {
   font-size: 28rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #111827;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .timeline-bar {
   width: 6rpx;
-  height: 54rpx;
+  height: 52rpx;
   border-radius: 999rpx;
-  background: linear-gradient(180deg, #d97706 0%, #f59e0b 100%);
+  background: #06c755;
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }
@@ -461,7 +458,7 @@ onUnload(() => {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #f59e0b;
+  background: #06c755;
   margin-right: 18rpx;
   flex-shrink: 0;
 }
@@ -469,6 +466,6 @@ onUnload(() => {
   background: #ef4444;
 }
 .dot.low {
-  background: #10b981;
+  background: #9aa1ab;
 }
 </style>

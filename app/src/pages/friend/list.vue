@@ -6,7 +6,7 @@
         <text class="cancel-link" @click="cancelPick">取消</text>
       </view>
       <view class="pick-sub">
-        点击下方好友右侧的「发送」，行程链接将实时推送到对方的消息中心与好友页
+        点击好友右侧「发送」，行程链接将实时推送至对方消息中心
       </view>
     </view>
 
@@ -28,16 +28,18 @@
           <view class="btn-primary add-btn" @click="addFriend">申请</view>
         </view>
         <view class="muted mt-s">
-          支持用户 ID 或手机号添加，对方同意后即可互相授权查看忙闲与分享行程
+          支持用户 ID 或手机号添加，同意后即可互相授权查看忙闲
         </view>
       </view>
 
       <view class="contacts-entry" @click="goContacts">
-        <view class="contacts-entry-icon">通</view>
+        <view class="contacts-entry-icon">
+          <view class="li-icon li-contacts"></view>
+        </view>
         <view class="contacts-entry-main">
           <view class="contacts-entry-title">从手机通讯录发现好友</view>
           <view class="contacts-entry-desc">
-            读取手机联系人一键匹配已注册好友，快速发起添加
+            读取联系人匹配已注册好友
           </view>
         </view>
         <view class="contacts-entry-go">去添加 ›</view>
@@ -113,7 +115,7 @@
           <view class="sub">{{ item.phone }}</view>
         </view>
         <text class="tag" :class="item.status === 2 ? 'danger' : 'warn'">
-          {{ item.status === 2 ? '已被拒绝' : '等待对方处理' }}
+          {{ item.status === 2 ? '已被拒绝' : '等待处理' }}
         </text>
       </view>
     </view>
@@ -124,10 +126,10 @@
         <text class="tag info">{{ friends.length }}</text>
       </view>
       <view v-if="friends.length === 0" class="empty">
-        还没有好友，试试从手机通讯录添加或输入好友 ID / 手机号
+        还没有好友，试试从通讯录添加或输入 ID / 手机号
       </view>
-      <view v-for="item in friends" :key="item.friendId" class="friend-item">
-        <view class="avatar">{{ (item.nickname || 'U').slice(0, 1) }}</view>
+      <view v-for="(item, idx) in friends" :key="item.friendId" class="friend-item">
+        <view class="avatar" :class="avatarTone(idx)">{{ (item.nickname || 'U').slice(0, 1) }}</view>
         <view class="friend-main">
           <view class="name">{{ item.nickname }}</view>
           <view class="sub">{{ item.phone }}</view>
@@ -162,13 +164,17 @@ const sentList = ref([]);
 const receivedShares = ref([]);
 const friendInput = ref('');
 const me = ref(getUser() || {});
-/** 选择好友发送行程链接模式 */
 const pickMode = ref(false);
 const shareCode = ref('');
 
 const unreadShareCount = computed(
   () => receivedShares.value.filter((x) => x.isRead === 0).length
 );
+
+function avatarTone(idx) {
+  const tones = ['tone-green', 'tone-sky', 'tone-teal', 'tone-blue'];
+  return tones[idx % tones.length];
+}
 
 async function load() {
   if (!requireLogin()) return;
@@ -246,7 +252,6 @@ function goBusy(friendIdValue) {
   uni.navigateTo({ url: `/pages/grant/busy?userId=${friendIdValue}` });
 }
 
-/** 删除好友：双方好友关系一并解除 */
 async function removeFriend(item) {
   const res = await uni.showModal({
     title: '删除好友',
@@ -258,7 +263,6 @@ async function removeFriend(item) {
   load();
 }
 
-/** 把行程分享链接发送给选中的好友 */
 async function send(item) {
   await shareApi.send(shareCode.value, item.friendId);
   uni.removeStorageSync('share_pick_link');
@@ -306,41 +310,42 @@ onUnload(() => {
 
 <style scoped>
 .pick-banner {
-  background: linear-gradient(145deg, #141417 0%, #24242a 100%);
-  border: none;
-  color: #ffffff;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
 }
 .pick-title {
-  color: #ffffff;
+  color: #046c30;
 }
 .pick-sub {
-  margin-top: 10rpx;
+  margin-top: 8rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.78);
+  color: #049c42;
 }
 .cancel-link {
-  font-size: 26rpx;
-  color: #fbbf24;
+  font-size: 25rpx;
+  color: #049c42;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(251, 191, 36, 0.16);
+  background: #ffffff;
+  border: 1rpx solid #c3f0d5;
+  font-weight: 600;
 }
 .my-id-pill {
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
-  background: #fffbeb;
-  border: 1rpx solid #fde68a;
-  color: #b45309;
+  background: #e8f9ef;
+  border: 1rpx solid #c3f0d5;
+  color: #049c42;
   font-size: 22rpx;
   font-weight: 600;
 }
 .add-row {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 .add-btn {
-  width: 152rpx;
+  width: 144rpx;
   height: 86rpx;
   padding: 0;
   font-size: 28rpx;
@@ -349,26 +354,22 @@ onUnload(() => {
 .contacts-entry {
   display: flex;
   align-items: center;
-  gap: 20rpx;
-  background: linear-gradient(135deg, #fffdf7 0%, #fffbeb 100%);
-  border: 1rpx solid #fde68a;
+  gap: 18rpx;
+  background: #ffffff;
+  border: 1rpx solid #c3f0d5;
   border-radius: 24rpx;
-  padding: 24rpx 28rpx;
+  padding: 22rpx 24rpx;
   margin-bottom: 20rpx;
 }
 .contacts-entry-icon {
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 22rpx;
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
-  font-size: 32rpx;
-  font-weight: 700;
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 50%;
+  background: #e8f9ef;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 8rpx 18rpx rgba(24, 24, 27, 0.2);
 }
 .contacts-entry-main {
   flex: 1;
@@ -377,29 +378,29 @@ onUnload(() => {
 .contacts-entry-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .contacts-entry-desc {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #52525b;
+  color: #6b7280;
 }
 .contacts-entry-go {
   font-size: 25rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #049c42;
   flex-shrink: 0;
 }
 .share-inbox-card {
-  border-color: #fde68a;
-  background: #fffefb;
+  border-color: #c3f0d5;
+  background: #f8fdf9;
 }
 .share-msg-row {
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  gap: 16rpx;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #e8f5ee;
 }
 .share-msg-row:last-child {
   border-bottom: none;
@@ -412,24 +413,24 @@ onUnload(() => {
 .share-msg-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .share-msg-desc {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 24rpx;
-  color: #52525b;
+  color: #5c6470;
   line-height: 1.45;
 }
 .share-msg-time {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .unread-dot {
-  width: 14rpx;
-  height: 14rpx;
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
-  background: #d97706;
+  background: #06c755;
   flex-shrink: 0;
 }
 .gap-xs {
@@ -439,19 +440,19 @@ onUnload(() => {
 .friend-item {
   display: flex;
   align-items: center;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #efeff2;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .pending-item:last-child,
 .friend-item:last-child {
   border-bottom: none;
 }
 .avatar {
-  width: 80rpx;
-  height: 80rpx;
+  width: 78rpx;
+  height: 78rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #e8f9ef;
+  color: #049c42;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -460,8 +461,20 @@ onUnload(() => {
   margin-right: 18rpx;
   flex-shrink: 0;
 }
+.avatar.tone-sky {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+.avatar.tone-teal {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+.avatar.tone-blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
 .avatar.soft {
-  background: #fef3c7;
+  background: #fff8e6;
   color: #b45309;
 }
 .friend-main {
@@ -471,13 +484,13 @@ onUnload(() => {
 .name {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
 }
 .mini {
-  padding: 10rpx 22rpx;
+  padding: 9rpx 20rpx;
   border-radius: 999rpx;
-  background: #f4f4f6;
-  color: #52525b;
+  background: #f2f4f7;
+  color: #5c6470;
   font-size: 24rpx;
   font-weight: 500;
   display: inline-flex;
@@ -486,16 +499,17 @@ onUnload(() => {
   flex-shrink: 0;
 }
 .mini.ok {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #06c755;
+  color: #ffffff;
+  font-weight: 600;
 }
 .mini.ghost {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1rpx solid #fde68a;
+  background: #e8f9ef;
+  color: #049c42;
+  border: 1rpx solid #c3f0d5;
 }
 .mini.danger {
   background: #fef2f2;
-  color: #dc2626;
+  color: #ef4444;
 }
 </style>

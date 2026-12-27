@@ -3,9 +3,9 @@
     <view class="list-head">
       <view>
         <view class="page-title">待办清单</view>
-        <view class="muted">按优先级与分类管理，支持一键 AI 排程</view>
+        <view class="muted">按优先级与分类管理，支持 AI 排程</view>
       </view>
-      <view class="add-pill" @click="goEdit()">+ 新建待办</view>
+      <view class="add-pill" @click="goEdit()">+ 新建</view>
     </view>
 
     <view class="segmented">
@@ -51,12 +51,12 @@
       v-for="item in list"
       :key="item.id"
       class="card todo-card"
-      :class="`prio-${priorityClass(item.priority)}`"
     >
       <view class="todo-row">
         <view
           v-if="item.status === 0 || item.status === 2"
           class="checkbox"
+          :class="priorityClass(item.priority)"
           @click.stop="complete(item)"
         ></view>
         <view v-else class="checkbox checked">✓</view>
@@ -70,6 +70,7 @@
               item.tag || '未分类'
             }}</text>
             <text class="priority" :class="priorityClass(item.priority)">
+              <text class="prio-dot" :class="priorityClass(item.priority)"></text>
               {{ priorityText(item.priority) }}优先
             </text>
             <text v-if="item.status === 2" class="tag warn">已延期</text>
@@ -94,7 +95,7 @@
         class="todo-actions"
       >
         <text class="action" @click="postpone(item)">延期 30 分钟</text>
-        <text class="action danger" @click="abandon(item)">放弃</text>
+        <text class="action muted-act" @click="abandon(item)">放弃</text>
         <text class="action danger" @click="remove(item)">删除</text>
       </view>
       <view v-else class="todo-actions">
@@ -263,59 +264,54 @@ onShow(() => load());
 
 <style scoped>
 .todo-page {
-  padding-top: 20rpx;
+  padding-top: 16rpx;
 }
 .list-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6rpx 4rpx 22rpx;
+  padding: 6rpx 4rpx 20rpx;
 }
 .page-title {
   font-size: 40rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
 }
 .add-pill {
-  padding: 14rpx 26rpx;
+  padding: 13rpx 28rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
-  font-size: 25rpx;
+  background: #06c755;
+  color: #ffffff;
+  font-size: 26rpx;
   font-weight: 600;
-  box-shadow: 0 6rpx 16rpx rgba(24, 24, 27, 0.2);
+}
+.add-pill:active {
+  background: #05b34c;
 }
 .chip-scroll {
   white-space: nowrap;
-  margin: 18rpx 0 12rpx;
+  margin: 16rpx 0 12rpx;
 }
 .chip-row {
   display: inline-flex;
   gap: 12rpx;
 }
 .chip {
-  padding: 10rpx 26rpx;
+  padding: 9rpx 24rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #e4e4e7;
+  border: 1rpx solid #e5e7eb;
   font-size: 24rpx;
-  color: #52525b;
+  color: #5c6470;
 }
 .chip.active {
-  background: #18181b;
-  border-color: #18181b;
-  color: #fbbf24;
+  background: #e8f9ef;
+  border-color: #c3f0d5;
+  color: #049c42;
   font-weight: 600;
 }
 .todo-card {
   padding: 24rpx 26rpx;
-  border-left: 8rpx solid #d97706;
-}
-.todo-card.prio-high {
-  border-left-color: #dc2626;
-}
-.todo-card.prio-low {
-  border-left-color: #10b981;
 }
 .todo-row {
   display: flex;
@@ -325,15 +321,22 @@ onShow(() => load());
   width: 42rpx;
   height: 42rpx;
   border-radius: 50%;
-  border: 3rpx solid #d4d4d8;
-  margin: 4rpx 20rpx 0 0;
+  border: 3rpx solid #d1d5db;
+  margin: 4rpx 18rpx 0 0;
   flex-shrink: 0;
 }
+.checkbox.high {
+  border-color: #f87171;
+}
+.checkbox.mid {
+  border-color: #6ee7b7;
+}
 .checkbox.checked {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  border-color: transparent;
-  color: #fbbf24;
+  background: #06c755;
+  border-color: #06c755;
+  color: #ffffff;
   font-size: 24rpx;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -345,11 +348,11 @@ onShow(() => load());
 .todo-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #191f28;
   line-height: 1.4;
 }
 .todo-title.done {
-  color: #a1a1aa;
+  color: #9aa1ab;
   text-decoration: line-through;
 }
 .todo-meta {
@@ -363,22 +366,37 @@ onShow(() => load());
   margin-top: 6rpx;
 }
 .priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
   font-size: 22rpx;
   font-weight: 500;
-  color: #71717a;
+  color: #6b7280;
+}
+.prio-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #06c755;
+}
+.prio-dot.high {
+  background: #ef4444;
+}
+.prio-dot.low {
+  background: #9aa1ab;
 }
 .priority.high {
   color: #dc2626;
 }
 .priority.low {
-  color: #059669;
+  color: #6b7280;
 }
 .priority.mid {
-  color: #b45309;
+  color: #049c42;
 }
 .meta-text {
   font-size: 23rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
 }
 .todo-actions {
   display: flex;
@@ -387,19 +405,22 @@ onShow(() => load());
   gap: 28rpx;
   margin-top: 16rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #efeff2;
+  border-top: 1rpx solid #eff1f4;
 }
 .action {
   font-size: 24rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #049c42;
+}
+.action.muted-act {
+  color: #6b7280;
 }
 .action.danger {
-  color: #dc2626;
+  color: #ef4444;
 }
 .load-more {
   text-align: center;
-  color: #71717a;
+  color: #6b7280;
   font-size: 26rpx;
   padding: 20rpx 0 40rpx;
 }

@@ -110,7 +110,7 @@ function confirm() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.48);
+  background: rgba(17, 24, 39, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,29 +123,29 @@ function confirm() {
   background: #ffffff;
   border-radius: 28rpx;
   overflow: hidden;
-  box-shadow: 0 24rpx 64rpx rgba(15, 23, 42, 0.22);
+  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.18);
 }
 .tp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 26rpx 32rpx;
-  border-bottom: 1rpx solid #efeff2;
+  border-bottom: 1rpx solid #eff1f4;
 }
 .tp-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #18181b;
+  color: #111827;
 }
 .tp-cancel {
   font-size: 28rpx;
-  color: #71717a;
+  color: #6b7280;
   padding: 6rpx 8rpx;
 }
 .tp-confirm {
   font-size: 28rpx;
   font-weight: 700;
-  color: #b45309;
+  color: #06c755;
   padding: 6rpx 8rpx;
 }
 .tp-preview {
@@ -155,8 +155,9 @@ function confirm() {
 .tp-clock {
   font-size: 52rpx;
   font-weight: 700;
-  color: #18181b;
+  color: #111827;
   letter-spacing: 4rpx;
+  font-variant-numeric: tabular-nums;
 }
 .tp-presets {
   display: flex;
@@ -168,13 +169,13 @@ function confirm() {
 .tp-preset {
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  background: #f4f4f6;
-  color: #52525b;
+  background: #f2f4f7;
+  color: #5c6470;
   font-size: 24rpx;
 }
 .tp-preset.active {
-  background: #fef3c7;
-  color: #b45309;
+  background: #e8f9ef;
+  color: #049c42;
   font-weight: 600;
 }
 .tp-columns {
@@ -184,14 +185,14 @@ function confirm() {
 }
 .tp-col {
   flex: 1;
-  background: #f7f7f8;
+  background: #f5f6f8;
   border-radius: 18rpx;
   padding: 14rpx 10rpx;
 }
 .tp-col-label {
   text-align: center;
   font-size: 22rpx;
-  color: #9a9aa3;
+  color: #9aa1ab;
   margin-bottom: 10rpx;
 }
 .tp-scroll {
@@ -203,13 +204,13 @@ function confirm() {
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  color: #3f3f46;
+  color: #374151;
   border-radius: 12rpx;
   margin-bottom: 6rpx;
 }
 .tp-option.active {
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  background: #06c755;
+  color: #ffffff;
   font-weight: 600;
 }
 </style>
