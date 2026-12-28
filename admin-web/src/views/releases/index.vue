@@ -94,21 +94,51 @@
         </el-form-item>
 
         <el-row :gutter="20" align="middle">
-          <el-col :xs="24" :sm="14">
+          <el-col :xs="24" :sm="15">
             <el-form-item label="更新策略">
-              <el-switch
-                v-model="forceSwitch"
-                active-text="强制更新"
-                inactive-text="可选更新"
-                style="margin-right: 24px"
-              />
-              <el-switch
-                v-model="form.notifyOnline"
-                active-text="立即推送在线 APP 检查更新"
-              />
+              <div class="strategy-toggles">
+                <div
+                  class="strategy-toggle"
+                  data-test="force-toggle"
+                  :class="{ active: forceSwitch }"
+                  @click="forceSwitch = !forceSwitch"
+                >
+                  <el-switch
+                    v-model="forceSwitch"
+                    aria-label="强制更新"
+                    @click.stop
+                  />
+                  <div class="strategy-meta">
+                    <span class="strategy-label">{{
+                      forceSwitch ? '强制更新' : '可选更新'
+                    }}</span>
+                    <span class="strategy-state">{{
+                      forceSwitch ? '已开启' : '已关闭'
+                    }}</span>
+                  </div>
+                </div>
+                <div
+                  class="strategy-toggle"
+                  data-test="notify-toggle"
+                  :class="{ active: form.notifyOnline }"
+                  @click="form.notifyOnline = !form.notifyOnline"
+                >
+                  <el-switch
+                    v-model="form.notifyOnline"
+                    aria-label="立即推送在线 APP 检查更新"
+                    @click.stop
+                  />
+                  <div class="strategy-meta">
+                    <span class="strategy-label">立即推送在线 APP 检查更新</span>
+                    <span class="strategy-state">{{
+                      form.notifyOnline ? '已开启' : '已关闭'
+                    }}</span>
+                  </div>
+                </div>
+              </div>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="10" class="submit-col">
+          <el-col :xs="24" :sm="9" class="submit-col">
             <el-button @click="resetForm">重置</el-button>
             <el-button
               type="primary"
@@ -417,6 +447,59 @@ onMounted(load);
   padding: 4px 10px;
   border-radius: 0;
   display: inline-block;
+}
+.strategy-toggles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.strategy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.strategy-toggle:hover {
+  box-shadow: 3px 3px 0 #000000;
+}
+.strategy-toggle.active {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.22);
+}
+.strategy-toggle.active :deep(.el-switch .el-switch__core) {
+  background: #000000;
+  border-color: #ffffff;
+}
+.strategy-toggle.active :deep(.el-switch.is-checked .el-switch__core .el-switch__action) {
+  background: #ffffff;
+}
+.strategy-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.strategy-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.strategy-state {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border: 1.5px solid currentColor;
+  line-height: 1.2;
 }
 .submit-col {
   display: flex;

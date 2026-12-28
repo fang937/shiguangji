@@ -397,8 +397,38 @@ body,
   font-family: var(--font-display);
   font-weight: 700;
 }
-.el-switch__core {
-  border: 2px solid #111827;
+.el-switch {
+  --el-switch-on-color: #000000;
+  --el-switch-off-color: #ffffff;
+  --el-switch-border-color: #000000;
+}
+.el-switch .el-switch__core {
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 0;
+  height: 24px;
+  min-width: 46px;
+}
+.el-switch .el-switch__core .el-switch__action {
+  background: #000000;
+  border-radius: 0;
+  left: 2px;
+}
+.el-switch.is-checked .el-switch__core {
+  background: #000000;
+  border-color: #000000;
+}
+.el-switch.is-checked .el-switch__core .el-switch__action {
+  background: #ffffff;
+  left: calc(100% - 18px);
+}
+.el-switch__label {
+  color: #4b5563;
+  font-weight: 600;
+}
+.el-switch__label.is-active {
+  color: #000000;
+  font-weight: 800;
 }
 
 @media (max-width: 1280px) {
