@@ -17,6 +17,7 @@ import com.smartschedule.mapper.TodoMapper;
 import com.smartschedule.mapper.UserMapper;
 import com.smartschedule.vo.StatsVO;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
@@ -31,18 +32,21 @@ public class AdminService {
   private final ScheduleMapper scheduleMapper;
   private final AccessLogMapper accessLogMapper;
   private final SysConfigMapper sysConfigMapper;
+  private final RuntimeConfigService runtimeConfigService;
 
   public AdminService(
       UserMapper userMapper,
       TodoMapper todoMapper,
       ScheduleMapper scheduleMapper,
       AccessLogMapper accessLogMapper,
-      SysConfigMapper sysConfigMapper) {
+      SysConfigMapper sysConfigMapper,
+      RuntimeConfigService runtimeConfigService) {
     this.userMapper = userMapper;
     this.todoMapper = todoMapper;
     this.scheduleMapper = scheduleMapper;
     this.accessLogMapper = accessLogMapper;
     this.sysConfigMapper = sysConfigMapper;
+    this.runtimeConfigService = runtimeConfigService;
   }
 
   public StatsVO stats() {
@@ -100,13 +104,41 @@ public class AdminService {
   }
 
   public List<SysConfig> listConfigs() {
-    return sysConfigMapper.selectList(
-        Wrappers.<SysConfig>lambdaQuery().orderByAsc(SysConfig::getConfigKey));
+    return listConfigs(true);
+  }
+
+  /** 查询运营配置：管理员看到掩码后的全部项，非管理员完全隐藏敏感密钥项 */
+  public List<SysConfig> listConfigs(boolean isAdmin) {
+    List<SysConfig> rows =
+        sysConfigMapper.selectList(
+            Wrappers.<SysConfig>lambdaQuery().orderByAsc(SysConfig::getConfigKey));
+    List<SysConfig> result = new ArrayList<>();
+    for (SysConfig row : rows) {
+      boolean sensitive = RuntimeConfigService.isSensitiveKey(row.getConfigKey());
+      if (sensitive && !isAdmin) {
+        continue;
+      }
+      SysConfig copy = new SysConfig();
+      copy.setId(row.getId());
+      copy.setConfigKey(row.getConfigKey());
+      copy.setConfigValue(
+          sensitive ? RuntimeConfigService.maskSecret(row.getConfigValue()) : row.getConfigValue());
+      copy.setRemark(row.getRemark());
+      copy.setCreateTime(row.getCreateTime());
+      copy.setUpdateTime(row.getUpdateTime());
+      result.add(copy);
+    }
+    return result;
   }
 
   public SysConfig updateConfig(String key, String value) {
     if (!StringUtils.hasText(key)) {
       throw new BusinessException("配置项不能为空");
+    }
+    boolean sensitive = RuntimeConfigService.isSensitiveKey(key);
+    String safeValue = value == null ? "" : value.trim();
+    if (sensitive && !StringUtils.hasText(safeValue)) {
+      throw new BusinessException("密钥不能为空，如需替换请填入新的密钥");
     }
     SysConfig config =
         sysConfigMapper.selectOne(
@@ -114,12 +146,21 @@ public class AdminService {
     if (config == null) {
       config = new SysConfig();
       config.setConfigKey(key);
-      config.setConfigValue(value);
+      config.setConfigValue(safeValue);
       sysConfigMapper.insert(config);
     } else {
-      config.setConfigValue(value);
+      config.setConfigValue(safeValue);
       sysConfigMapper.updateById(config);
     }
-    return config;
+    runtimeConfigService.applyIfManagedConfigKey(key, safeValue);
+
+    SysConfig view = new SysConfig();
+    view.setId(config.getId());
+    view.setConfigKey(config.getConfigKey());
+    view.setConfigValue(sensitive ? RuntimeConfigService.maskSecret(safeValue) : safeValue);
+    view.setRemark(config.getRemark());
+    view.setCreateTime(config.getCreateTime());
+    view.setUpdateTime(config.getUpdateTime());
+    return view;
   }
 }

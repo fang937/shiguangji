@@ -96,6 +96,7 @@ import {
   UploadFilled,
   User
 } from '@element-plus/icons-vue';
+import http from '@/utils/request';
 
 const route = useRoute();
 const router = useRouter();
@@ -116,9 +117,23 @@ function logout() {
   router.replace('/login');
 }
 
+async function refreshUserRole() {
+  if (!localStorage.getItem('satoken')) return;
+  try {
+    const profile = await http.get('/user/me');
+    if (profile && profile.id) {
+      user.value = profile;
+      localStorage.setItem('admin_user', JSON.stringify(profile));
+    }
+  } catch {
+    // ignore transient errors; fallback to cached profile
+  }
+}
+
 onMounted(() => {
   onResize();
   window.addEventListener('resize', onResize);
+  refreshUserRole();
 });
 
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));

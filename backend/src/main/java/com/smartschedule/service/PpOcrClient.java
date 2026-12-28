@@ -94,13 +94,13 @@ public class PpOcrClient {
       SysConfig cfg =
           sysConfigMapper.selectOne(
               Wrappers.<SysConfig>lambdaQuery()
-                  .eq(SysConfig::getConfigKey, "ppocr_api_key")
+                  .in(SysConfig::getConfigKey, java.util.List.of("ppocr.api-key", "ppocr_api_key"))
                   .last("limit 1"));
       if (cfg != null && StringUtils.hasText(cfg.getConfigValue())) {
         return cfg.getConfigValue().trim();
       }
     } catch (Exception e) {
-      log.warn("读取 sys_config ppocr_api_key 失败: {}", e.getMessage());
+      log.warn("读取 sys_config ppocr.api-key 失败: {}", e.getMessage());
     }
     return null;
   }
