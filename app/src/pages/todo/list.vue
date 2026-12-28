@@ -5,39 +5,41 @@
         <view class="page-title">待办清单</view>
         <view class="muted">按优先级与分类管理，支持 AI 排程</view>
       </view>
-      <view class="add-pill" @click="goEdit()">+ 新建</view>
+      <view class="btn-17 xs add-pill" @click="goEdit()">
+        <view class="text-container"><text class="text">+ 新建</text></view>
+      </view>
     </view>
 
-    <view class="segmented">
+    <view class="seg-wrap">
       <view
         v-for="tab in statusTabs"
         :key="tab.value"
-        class="segmented-item"
-        :class="{ active: query.status === tab.value }"
+        class="seg-option"
+        :class="{ checked: query.status === tab.value }"
         @click="changeStatus(tab.value)"
       >
-        {{ tab.label }}
+        <view class="seg-btn"><text class="seg-span">{{ tab.label }}</text></view>
       </view>
     </view>
 
-    <scroll-view scroll-x class="chip-scroll">
-      <view class="chip-row">
-        <view
-          class="chip"
-          :class="{ active: !query.tag }"
-          @click="changeTag('')"
-          >全部标签</view
-        >
-        <view
-          v-for="tag in tags"
-          :key="tag"
-          class="chip"
-          :class="{ active: query.tag === tag }"
-          @click="changeTag(tag)"
-          >{{ tag }}</view
-        >
+    <view class="seg-wrap tag-wrap">
+      <view
+        class="seg-option"
+        :class="{ checked: !query.tag }"
+        @click="changeTag('')"
+      >
+        <view class="seg-btn"><text class="seg-span">全部标签</text></view>
       </view>
-    </scroll-view>
+      <view
+        v-for="tag in tags"
+        :key="tag"
+        class="seg-option"
+        :class="{ checked: query.tag === tag }"
+        @click="changeTag(tag)"
+      >
+        <view class="seg-btn"><text class="seg-span">{{ tag }}</text></view>
+      </view>
+    </view>
 
     <view v-if="offline" class="tip-bar">
       当前离线，展示本机缓存数据，联网后会自动刷新
@@ -55,11 +57,14 @@
       <view class="todo-row">
         <view
           v-if="item.status === 0 || item.status === 2"
-          class="checkbox"
-          :class="priorityClass(item.priority)"
+          class="check-slot"
           @click.stop="complete(item)"
-        ></view>
-        <view v-else class="checkbox checked">✓</view>
+        >
+          <CheckBox :checked="false" size="24px" />
+        </view>
+        <view v-else class="check-slot">
+          <CheckBox :checked="true" size="24px" />
+        </view>
 
         <view class="todo-main" @click="goEdit(item.id)">
           <view class="todo-title" :class="{ done: item.status === 1 }">
@@ -111,6 +116,7 @@
 </template>
 
 <script setup>
+import CheckBox from '@/components/CheckBox.vue';
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { todoApi } from '@/api/todo';
@@ -273,42 +279,64 @@ onShow(() => load());
   padding: 6rpx 4rpx 20rpx;
 }
 .page-title {
+  font-family: var(--font-display);
   font-size: 40rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .add-pill {
-  padding: 13rpx 28rpx;
-  border-radius: 999rpx;
-  background: #06c755;
-  color: #ffffff;
-  font-size: 26rpx;
-  font-weight: 600;
+  flex-shrink: 0;
 }
-.add-pill:active {
-  background: #05b34c;
+.seg-wrap {
+  --font-color-light: #fff;
+  --main-color: #323232;
+  --secondary-color: #505050;
+  display: flex;
+  flex-direction: row;
+  gap: 6rpx;
+  width: 100%;
+  box-sizing: border-box;
+  height: 78rpx;
+  padding: 5rpx;
+  margin: 6rpx 0 30rpx;
+  background-color: #ffffff;
+  border: 2px solid var(--main-color);
+  border-radius: 34px;
+  box-shadow: 4px 4px var(--main-color);
 }
-.chip-scroll {
+.seg-option {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  border-radius: 34px;
+  transition: 0.25s cubic-bezier(0, 0, 0, 1);
+}
+.seg-option:hover {
+  background-color: var(--secondary-color);
+}
+.seg-option:hover .seg-span {
+  color: var(--font-color-light);
+}
+.seg-btn {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50px;
+}
+.seg-span {
+  font-size: 23rpx;
+  color: #323232;
   white-space: nowrap;
-  margin: 16rpx 0 12rpx;
 }
-.chip-row {
-  display: inline-flex;
-  gap: 12rpx;
+.seg-option.checked .seg-btn {
+  background-color: var(--main-color);
+  transition: 0.2s cubic-bezier(0, 0, 0, 1);
 }
-.chip {
-  padding: 9rpx 24rpx;
-  border-radius: 999rpx;
-  background: #ffffff;
-  border: 1rpx solid #e5e7eb;
-  font-size: 24rpx;
-  color: #5c6470;
-}
-.chip.active {
-  background: #e8f9ef;
-  border-color: #c3f0d5;
-  color: #049c42;
-  font-weight: 600;
+.seg-option.checked .seg-span {
+  color: var(--font-color-light);
+  transition: 0.25s cubic-bezier(0, 0, 0, 1);
 }
 .todo-card {
   padding: 24rpx 26rpx;
@@ -317,29 +345,90 @@ onShow(() => load());
   display: flex;
   align-items: flex-start;
 }
-.checkbox {
-  width: 42rpx;
-  height: 42rpx;
-  border-radius: 50%;
-  border: 3rpx solid #d1d5db;
-  margin: 4rpx 18rpx 0 0;
+.check-slot {
   flex-shrink: 0;
+  margin: 2rpx 16rpx 0 0;
 }
-.checkbox.high {
-  border-color: #f87171;
-}
-.checkbox.mid {
-  border-color: #6ee7b7;
-}
-.checkbox.checked {
-  background: #06c755;
-  border-color: #06c755;
-  color: #ffffff;
-  font-size: 24rpx;
-  font-weight: 700;
+.checkbox-wrapper {
+  --checkbox-size: 44rpx;
+  --checkbox-color: #1e3a8a;
+  --checkbox-shadow: rgba(30, 58, 138, 0.3);
+  --checkbox-border: rgba(30, 58, 138, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  padding: 8rpx;
+  margin: 2rpx 10rpx 0 0;
+}
+.checkbox-wrapper .checkmark {
+  position: relative;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  border: 2px solid var(--checkbox-border);
+  border-radius: 8px;
+  transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(30, 58, 138, 0.06);
+  box-shadow: 0 0 12rpx var(--checkbox-shadow);
+  overflow: hidden;
+}
+.checkbox-wrapper .checkmark::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(45deg, var(--checkbox-color), #2563eb);
+  opacity: 0;
+  transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transform: scale(0) rotate(-45deg);
+}
+.checkbox-wrapper.checked .checkmark::before {
+  opacity: 1;
+  transform: scale(1) rotate(0);
+}
+.checkbox-wrapper .checkmark::after {
+  content: '';
+  position: absolute;
+  width: 16rpx;
+  height: 8rpx;
+  margin-top: -4rpx;
+  border-left: 4rpx solid #ffffff;
+  border-bottom: 4rpx solid #ffffff;
+  transform: rotate(-45deg) scale(0);
+  opacity: 0;
+  z-index: 1;
+  transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  filter: drop-shadow(0 0 2rpx rgba(0, 0, 0, 0.35));
+}
+.checkbox-wrapper.checked .checkmark::after {
+  transform: rotate(-45deg) scale(1);
+  opacity: 1;
+}
+.checkbox-wrapper:active .checkmark {
+  border-color: var(--checkbox-color);
+  transform: scale(0.9);
+  box-shadow: 0 0 20rpx var(--checkbox-shadow), 0 0 36rpx var(--checkbox-shadow);
+}
+.checkbox-wrapper.checked .checkmark {
+  animation: checkbox-pulse 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+@keyframes checkbox-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 16rpx var(--checkbox-shadow);
+  }
+  50% {
+    transform: scale(0.9);
+    box-shadow: 0 0 26rpx var(--checkbox-shadow), 0 0 40rpx var(--checkbox-shadow);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 16rpx var(--checkbox-shadow);
+  }
 }
 .todo-main {
   flex: 1;
@@ -376,7 +465,7 @@ onShow(() => load());
 .prio-dot {
   width: 10rpx;
   height: 10rpx;
-  border-radius: 50%;
+  border-radius: 0;
   background: #06c755;
 }
 .prio-dot.high {
@@ -392,11 +481,11 @@ onShow(() => load());
   color: #6b7280;
 }
 .priority.mid {
-  color: #049c42;
+  color: #111827;
 }
 .meta-text {
   font-size: 23rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .todo-actions {
   display: flex;
@@ -405,12 +494,13 @@ onShow(() => load());
   gap: 28rpx;
   margin-top: 16rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eff1f4;
+  border-top: 1px solid rgba(0, 0, 0, 0.15);
 }
 .action {
   font-size: 24rpx;
-  font-weight: 600;
-  color: #049c42;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #111827;
 }
 .action.muted-act {
   color: #6b7280;
@@ -420,7 +510,8 @@ onShow(() => load());
 }
 .load-more {
   text-align: center;
-  color: #6b7280;
+  color: #4b5563;
+  font-family: var(--font-display);
   font-size: 26rpx;
   padding: 20rpx 0 40rpx;
 }

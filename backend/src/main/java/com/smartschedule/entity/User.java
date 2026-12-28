@@ -38,6 +38,15 @@ public class User extends BaseEntity {
   /** 免打扰结束 */
   private LocalTime quietEnd;
 
+  /** 免打扰模式：daily/single_day/multi_day_continuous/multi_day_daily */
+  private String quietMode;
+
+  /** 免打扰开始日期 */
+  private LocalDate quietStartDate;
+
+  /** 免打扰结束日期 */
+  private LocalDate quietEndDate;
+
   /** 当前学期第一周周一日期（用于超级课程表周次换算） */
   private LocalDate semesterStartDate;
 

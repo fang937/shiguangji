@@ -23,11 +23,15 @@
       </view>
 
       <view class="ocr-btn-row mt">
-        <view class="ocr-btn primary" @click="handlePickPdf">
-          {{ ocrLoading ? 'PP-OCR 识别中...' : '上传 PDF / 文档课表' }}
+        <view class="btn-17 sm flex-1" @click="handlePickPdf">
+          <view class="text-container">
+            <text class="text">{{ ocrLoading ? 'PP-OCR 识别中...' : '上传 PDF / 文档课表' }}</text>
+          </view>
         </view>
-        <view class="ocr-btn gold" @click="handlePickImage">
-          拍照 / 相册识课
+        <view class="btn-17 sm flex-1" @click="handlePickImage">
+          <view class="text-container">
+            <text class="text">拍照 / 相册识课</text>
+          </view>
         </view>
       </view>
 
@@ -68,11 +72,15 @@
           </view>
         </view>
 
-        <view class="btn-primary mt" @click="commitOcrCourses(false)">
-          {{ ocrSaving ? '导入中...' : '导入至超级课程表（同步未来4周行程）' }}
+        <view class="btn-17 mt" @click="commitOcrCourses(false)">
+          <view class="text-container">
+            <text class="text">{{ ocrSaving ? '导入中...' : '导入至超级课程表（同步未来4周行程）' }}</text>
+          </view>
         </view>
-        <view class="btn-gold mt-s" @click="commitOcrCourses(true)">
-          {{ ocrSaving ? '编排中...' : '导入课表 + 一键 AI 自动编排待办' }}
+        <view class="btn-17 mt-s" @click="commitOcrCourses(true)">
+          <view class="text-container">
+            <text class="text">{{ ocrSaving ? '编排中...' : '导入课表 + 一键 AI 自动编排待办' }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -120,10 +128,14 @@
       </view>
 
       <view class="row gap mt">
-        <view class="btn-primary flex-1" @click="parseText">
-          {{ parsing ? '智能识别中...' : '智能解析校园日程' }}
+        <view class="btn-17 flex-1" @click="parseText">
+          <view class="text-container">
+            <text class="text">{{ parsing ? '智能识别中...' : '智能解析校园日程' }}</text>
+          </view>
         </view>
-        <view v-if="rawText" class="btn-outline" @click="clearAll">清空</view>
+        <view v-if="rawText" class="btn-17" @click="clearAll">
+          <view class="text-container"><text class="text">清空</text></view>
+        </view>
       </view>
     </view>
 
@@ -144,12 +156,11 @@
         class="item-row"
         @click="toggleOne(item._uid)"
       >
-        <view
-          class="check-box"
-          :class="{ checked: selectedIds.includes(item._uid) }"
-        >
-          {{ selectedIds.includes(item._uid) ? '✓' : '' }}
-        </view>
+        <CheckBox
+          :checked="selectedIds.includes(item._uid)"
+          size="22px"
+          class="campus-check"
+        />
         <view class="item-main">
           <view class="row gap-xs">
             <text class="tag" :class="kindClass(item.kind)">
@@ -169,12 +180,14 @@
         </view>
       </view>
 
-      <view class="btn-primary mt" @click="commitImport">
-        {{
-          committing
-            ? '批量导入中...'
-            : `一键导入已选日程（${selectedIds.length} 条）`
-        }}
+      <view class="btn-17 mt" @click="commitImport">
+        <view class="text-container">
+          <text class="text">{{
+            committing
+              ? '批量导入中...'
+              : `一键导入已选日程（${selectedIds.length} 条）`
+          }}</text>
+        </view>
       </view>
     </view>
 
@@ -186,13 +199,16 @@
             在「抓取授权」中开启「超星学习通 / 雨课堂 / 智慧树」，收到作业或签到通知后自动生成待办
           </view>
         </view>
-        <view class="mini-go" @click="goCapture">去开启</view>
+        <view class="btn-17 xs mini-go" @click="goCapture">
+          <view class="text-container"><text class="text">去开启</text></view>
+        </view>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
+import CheckBox from '@/components/CheckBox.vue';
 import { computed, ref } from 'vue';
 import { campusApi } from '@/api/campus';
 import { timetableApi } from '@/api/timetable';
@@ -512,33 +528,36 @@ function goCapture() {
 <style scoped>
 .hero-card {
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  border-radius: 24rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 26rpx 28rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
+  margin-bottom: 28rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .hero-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #000;
+  letter-spacing: 0.5rpx;
 }
 .hero-sub {
   margin-top: 8rpx;
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
   line-height: 1.5;
 }
 .hero-badge {
   flex-shrink: 0;
   margin-left: 16rpx;
-  padding: 7rpx 18rpx;
+  padding: 6rpx 16rpx;
   border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .preset-row {
   display: flex;
@@ -547,17 +566,18 @@ function goCapture() {
 }
 .preset-chip {
   padding: 10rpx 20rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  border: 1rpx solid #e5e7eb;
-  color: #374151;
-  font-size: 23rpx;
-  font-weight: 500;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 22rpx;
+  font-weight: 700;
 }
 .preset-chip.gold {
-  background: #e8f9ef;
-  border-color: #c3f0d5;
-  color: #049c42;
+  background: #ffffff;
+  border-color: #000;
+  color: #000;
 }
 .setting-row {
   display: flex;
@@ -567,8 +587,8 @@ function goCapture() {
 }
 .setting-label {
   font-size: 25rpx;
-  color: #5c6470;
-  font-weight: 500;
+  color: #374151;
+  font-weight: 600;
 }
 .week-chips {
   display: flex;
@@ -576,34 +596,40 @@ function goCapture() {
 }
 .week-chip {
   padding: 6rpx 18rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  color: #111827;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  border: 1rpx solid #e5e7eb;
+  border: 2px solid #000;
 }
 .week-chip.active {
-  background: #06c755;
+  background: #000;
   color: #ffffff;
-  border-color: #06c755;
-  font-weight: 600;
+  border-color: #000;
+  font-weight: 700;
 }
 .item-row {
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1.5px solid #000;
 }
 .item-row:last-child {
   border-bottom: none;
+}
+.campus-check {
+  margin-top: 6rpx;
+  flex-shrink: 0;
 }
 .check-box {
   margin-top: 4rpx;
   width: 40rpx;
   height: 40rpx;
-  border-radius: 50%;
-  border: 2rpx solid #d1d5db;
+  border-radius: 0;
+  border: 2px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -611,10 +637,11 @@ function goCapture() {
   font-weight: 700;
   color: #ffffff;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 .check-box.checked {
-  background: #06c755;
-  border-color: #06c755;
+  background: #000;
+  border-color: #000;
 }
 .item-main {
   flex: 1;
@@ -629,8 +656,8 @@ function goCapture() {
 }
 .item-title {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .target-row {
   margin-top: 10rpx;
@@ -638,101 +665,70 @@ function goCapture() {
 .target-pill {
   display: inline-block;
   font-size: 21rpx;
-  color: #049c42;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
+  color: #000;
+  background: #ffffff;
+  border: 1.5px solid #000;
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
 }
 .mini-go {
   flex-shrink: 0;
   margin-left: 16rpx;
-  padding: 12rpx 24rpx;
-  border-radius: 999rpx;
-  background: #06c755;
-  color: #ffffff;
-  font-size: 23rpx;
-  font-weight: 600;
 }
 .link-mini {
   font-size: 23rpx;
-  color: #049c42;
-  font-weight: 600;
+  font-family: var(--font-display);
+  color: #111827;
+  font-weight: 700;
 }
 .ocr-btn-row {
   display: flex;
   gap: 14rpx;
 }
-.ocr-btn {
-  flex: 1;
-  text-align: center;
-  padding: 20rpx 12rpx;
-  border-radius: 16rpx;
-  font-size: 25rpx;
-  font-weight: 600;
-}
-.ocr-btn.primary {
-  background: #06c755;
-  color: #ffffff;
-}
-.ocr-btn.gold {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-}
 .ocr-loading {
   font-size: 23rpx;
-  color: #049c42;
-  background: #e8f9ef;
+  color: #111827;
+  background: #ffffff;
+  border: 1.5px solid #000;
   padding: 12rpx 16rpx;
-  border-radius: 12rpx;
+  border-radius: 0;
 }
 .ocr-file {
   font-size: 23rpx;
-  color: #049c42;
-  background: #e8f9ef;
+  color: #111827;
+  background: #ffffff;
+  border: 1.5px solid #000;
   padding: 10rpx 16rpx;
-  border-radius: 12rpx;
+  border-radius: 0;
 }
 .ocr-conflict {
   font-size: 22rpx;
   color: #b91c1c;
-  background: #fef2f2;
+  background: #ffffff;
+  border: 1.5px solid #000;
   padding: 10rpx 16rpx;
-  border-radius: 12rpx;
+  border-radius: 0;
 }
 .ocr-course-row {
   display: flex;
   align-items: center;
   gap: 14rpx;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1.5px solid #000;
 }
 .oc-dot {
   width: 12rpx;
   height: 50rpx;
-  border-radius: 8rpx;
+  border-radius: 0;
   flex-shrink: 0;
 }
 .oc-name {
   font-size: 27rpx;
-  font-weight: 600;
-  color: #191f28;
-}
-.btn-gold {
-  width: 100%;
-  height: 84rpx;
-  line-height: 84rpx;
-  text-align: center;
-  border-radius: 16rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 700;
+  color: #000;
 }
 .strong {
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 </style>

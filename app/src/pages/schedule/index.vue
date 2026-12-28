@@ -1,22 +1,32 @@
 <template>
   <view class="page schedule-page">
     <view class="date-head">
-      <view class="date-main">
-        <view class="date-title tabular">{{ dateLabel }}</view>
-        <view class="date-sub">{{
-          date === today() ? '今天 · ' + weekdayText : weekdayText
-        }}</view>
+      <view class="date-main" @click="openDateFilter">
+        <view class="date-title tabular">{{ headerTitle }}</view>
+        <view class="date-sub">{{ headerSub }}</view>
       </view>
       <view class="date-nav">
-        <view class="nav-btn" @click="shift(-1)">‹</view>
-        <view class="nav-btn center" @click="pickDate">{{ quickLabel }}</view>
-        <view class="nav-btn" @click="shift(1)">›</view>
+        <view v-if="!isDefaultToday" class="nav-btn center" @click="resetToToday">
+          今
+        </view>
+        <view class="nav-btn" @click="openDateFilter">
+          <view class="li-icon li-sm li-calendar-black"></view>
+        </view>
       </view>
     </view>
 
     <view class="action-row">
-      <view class="btn-outline flex-1" @click="goCreate">+ 新建行程</view>
-      <view class="btn-primary flex-1" @click="goPlan">AI 智能排程</view>
+      <view class="btn-17 sm flex-1" @click="goCreate">
+        <view class="text-container"><text class="text">+ 新建行程</text></view>
+      </view>
+      <view class="btn-17 sm flex-1" @click="goVoiceParse">
+        <view class="text-container">
+          <text class="text">语音录入</text>
+        </view>
+      </view>
+      <view class="btn-17 sm flex-1" @click="goPlan">
+        <view class="text-container"><text class="text">AI 排程</text></view>
+      </view>
     </view>
 
     <view class="super-banner" @click="goTimetable">
@@ -31,37 +41,53 @@
     </view>
 
     <view v-if="list.length === 0" class="card">
-      <view class="empty">当天暂无行程，点击上方新建或使用 AI 智能排程</view>
+      <view class="empty">
+        {{
+          filter.mode === 'single_day'
+            ? '当天暂无行程，点击右上角日历可切换日期或时间段'
+            : '所选时段内暂无行程，可调整日历范围或新建行程'
+        }}
+      </view>
     </view>
 
-    <view v-for="item in list" :key="item.id" class="card schedule-card">
-      <view class="schedule-row" @click="goEdit(item.id)">
-        <view class="time-col tabular">
-          <text class="time">{{ formatClock(item.startTime) }}</text>
-          <text class="time-end">{{ formatClock(item.endTime) }}</text>
-        </view>
-        <view class="timeline-bar" :class="displayStatus(item).bar"></view>
-        <view class="schedule-main">
-          <view class="schedule-title">{{ item.title }}</view>
-          <view class="schedule-meta">
-            <text class="meta-text">{{ item.location || '未填写地点' }}</text>
-            <text v-if="item.hardConstraint === 1" class="tag info">锁定</text>
-            <text class="tag" :class="displayStatus(item).cls">{{
-              displayStatus(item).text
-            }}</text>
-          </view>
-        </view>
-        <text class="chevron">›</text>
+    <template v-for="group in groupedList" :key="group.date">
+      <view v-if="isMultiDayRange" class="group-date-head tabular">
+        {{ group.label }}
       </view>
-      <view v-if="item.remark" class="remark">{{ item.remark }}</view>
-      <view v-if="item.remarkLocalOnly === 1" class="remark muted"
-        >敏感备注仅保存在本机</view
+      <view
+        v-for="item in group.items"
+        :key="`${group.date}_${item.id}`"
+        class="card schedule-card"
       >
-      <view class="schedule-actions">
-        <text class="action" @click="goShare(item.id)">分享给好友</text>
-        <text class="action danger" @click="remove(item)">删除</text>
+        <view class="schedule-row" @click="goEdit(item.id)">
+          <view class="time-col tabular">
+            <text class="time">{{ formatClock(item.startTime) }}</text>
+            <text class="time-end">{{ formatEndClockLabel(item) }}</text>
+          </view>
+          <view class="timeline-bar" :class="displayStatus(item).bar"></view>
+          <view class="schedule-main">
+            <view class="schedule-title">{{ item.title }}</view>
+            <view class="schedule-meta">
+              <text class="meta-text">{{ item.location || '未填写地点' }}</text>
+              <text v-if="isCrossDayItem(item)" class="tag info">跨天</text>
+              <text v-if="item.hardConstraint === 1" class="tag info">锁定</text>
+              <text class="tag" :class="displayStatus(item).cls">{{
+                displayStatus(item).text
+              }}</text>
+            </view>
+          </view>
+          <text class="chevron">›</text>
+        </view>
+        <view v-if="item.remark" class="remark">{{ item.remark }}</view>
+        <view v-if="item.remarkLocalOnly === 1" class="remark muted"
+          >敏感备注仅保存在本机</view
+        >
+        <view class="schedule-actions">
+          <text class="action" @click="goShare(item.id)">分享给好友</text>
+          <text class="action danger" @click="remove(item)">删除</text>
+        </view>
       </view>
-    </view>
+    </template>
 
     <view class="section-head">
       <text class="section-name">快捷入口</text>
@@ -100,40 +126,107 @@
         <text class="chevron">›</text>
       </view>
     </view>
+
+    <DateTimeRangeModal
+      v-model:visible="filterModalVisible"
+      title="选择日期或时间段"
+      :modes="['single_day', 'day_time_range', 'multi_day_range']"
+      preset-type="schedule"
+      :value="filter"
+      @confirm="onFilterConfirm"
+    />
   </view>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import DateTimeRangeModal from '@/components/DateTimeRangeModal.vue';
 import { scheduleApi } from '@/api/schedule';
 import { requireLogin } from '@/utils/auth';
-import { addDays, formatClock, today } from '@/utils/format';
+import { formatClock, today } from '@/utils/format';
 import { SCHEDULE_STATUS_TEXT } from '@/utils/constants';
 
-const date = ref(today());
+const filter = ref({
+  mode: 'single_day',
+  startDate: today(),
+  endDate: today(),
+  startTime: '00:00',
+  endTime: '23:59'
+});
+const filterModalVisible = ref(false);
 const list = ref([]);
 
-const weekdayText = computed(() => {
-  const d = new Date(`${date.value}T00:00:00`);
-  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-});
+const isMultiDayRange = computed(
+  () => filter.value.mode === 'multi_day_range' && filter.value.startDate !== filter.value.endDate
+);
 
-const dateLabel = computed(() => {
-  const [, month, day] = date.value.split('-');
+const isDefaultToday = computed(
+  () => filter.value.mode === 'single_day' && filter.value.startDate === today()
+);
+
+function shortDate(dateStr) {
+  if (!dateStr) return '';
+  const [, month, day] = dateStr.split('-');
   return `${Number(month)}月${Number(day)}日`;
+}
+
+function weekdayOf(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+}
+
+const headerTitle = computed(() => {
+  if (filter.value.mode === 'multi_day_range' && filter.value.endDate !== filter.value.startDate) {
+    return `${shortDate(filter.value.startDate)} — ${shortDate(filter.value.endDate)}`;
+  }
+  return shortDate(filter.value.startDate);
 });
 
-const quickLabel = computed(() => {
-  const diff = Math.round(
-    (new Date(`${date.value}T00:00:00`) - new Date(`${today()}T00:00:00`)) / 86400000
-  );
-  if (diff === 0) return '今';
-  if (diff === 1) return '明';
-  if (diff === 2) return '后';
-  if (diff === -1) return '昨';
-  return date.value.slice(8, 10);
+const headerSub = computed(() => {
+  const sd = filter.value.startDate;
+  const wk = weekdayOf(sd);
+  if (filter.value.mode === 'single_day') {
+    return sd === today() ? `今天 · ${wk}（点图标选日期/时段）` : `${wk} · 点日历切换`;
+  }
+  if (filter.value.mode === 'day_time_range') {
+    return `${wk} · ${filter.value.startTime}—${filter.value.endTime}`;
+  }
+  return `${filter.value.startTime} — ${filter.value.endTime} · 共 ${list.value.length} 条`;
 });
+
+const groupedList = computed(() => {
+  if (!isMultiDayRange.value) {
+    return [{ date: filter.value.startDate, label: '', items: list.value }];
+  }
+  const map = {};
+  (list.value || []).forEach((item) => {
+    const key = item.startTime ? String(item.startTime).slice(0, 10) : filter.value.startDate;
+    if (!map[key]) map[key] = [];
+    map[key].push(item);
+  });
+  return Object.keys(map)
+    .sort()
+    .map((dateKey) => ({
+      date: dateKey,
+      label: `${shortDate(dateKey)} · ${weekdayOf(dateKey)}`,
+      items: map[dateKey]
+    }));
+});
+
+function isCrossDayItem(item) {
+  if (!item.startTime || !item.endTime) return false;
+  return String(item.startTime).slice(0, 10) !== String(item.endTime).slice(0, 10);
+}
+
+function formatEndClockLabel(item) {
+  if (!item.endTime) return '';
+  if (isCrossDayItem(item)) {
+    const md = `${Number(String(item.endTime).slice(5, 7))}/${Number(String(item.endTime).slice(8, 10))}`;
+    return `${md} ${formatClock(item.endTime)}`;
+  }
+  return formatClock(item.endTime);
+}
 
 function statusText(status) {
   return SCHEDULE_STATUS_TEXT[status] || '';
@@ -153,31 +246,56 @@ function displayStatus(item) {
   return { text: statusText(item.status), cls: '', bar: 'primary' };
 }
 
-function shift(delta) {
-  date.value = addDays(date.value, delta);
+function openDateFilter() {
+  filterModalVisible.value = true;
+}
+
+function onFilterConfirm(payload) {
+  filter.value = {
+    mode: payload.mode,
+    startDate: payload.startDate || today(),
+    endDate: payload.endDate || payload.startDate || today(),
+    startTime: payload.startTime || '00:00',
+    endTime: payload.endTime || '23:59'
+  };
   load();
 }
 
-function pickDate() {
-  uni.showActionSheet({
-    itemList: ['今天', '明天', '后天'],
-    success: (res) => {
-      date.value = addDays(today(), res.tapIndex);
-      load();
-    }
-  });
+function resetToToday() {
+  const t = today();
+  filter.value = {
+    mode: 'single_day',
+    startDate: t,
+    endDate: t,
+    startTime: '00:00',
+    endTime: '23:59'
+  };
+  load();
 }
 
 async function load() {
   if (!requireLogin()) return;
-  list.value = await scheduleApi.list({
-    startDate: date.value,
-    endDate: date.value
+  const raw = await scheduleApi.list({
+    startDate: filter.value.startDate,
+    endDate: filter.value.endDate
   });
+  let rows = Array.isArray(raw) ? raw : [];
+  if (filter.value.mode === 'day_time_range' || filter.value.mode === 'multi_day_range') {
+    const startBound = `${filter.value.startDate}T${filter.value.startTime}:00`;
+    const endBound = `${filter.value.endDate}T${filter.value.endTime}:59`;
+    rows = rows.filter((item) => {
+      if (!item.startTime || !item.endTime) return true;
+      return String(item.startTime) <= endBound && String(item.endTime) >= startBound;
+    });
+  }
+  list.value = rows;
 }
 
 function goCreate() {
-  uni.navigateTo({ url: `/pages/schedule/edit?date=${date.value}` });
+  uni.navigateTo({ url: `/pages/schedule/edit?date=${filter.value.startDate}` });
+}
+function goVoiceParse() {
+  uni.navigateTo({ url: '/pages/todo/parse?autoVoice=1' });
 }
 function goEdit(id) {
   uni.navigateTo({ url: `/pages/schedule/edit?id=${id}` });
@@ -186,7 +304,7 @@ function goShare(id) {
   uni.navigateTo({ url: `/pages/share/create?scheduleId=${id}` });
 }
 function goPlan() {
-  uni.navigateTo({ url: `/pages/schedule/plan?date=${date.value}` });
+  uni.navigateTo({ url: `/pages/schedule/plan?date=${filter.value.startDate}` });
 }
 function goTimetable() {
   uni.navigateTo({ url: '/pages/schedule/timetable' });
@@ -219,7 +337,13 @@ onShow(() => {
   const focusDate = uni.getStorageSync('schedule_focus_date');
   if (focusDate) {
     uni.removeStorageSync('schedule_focus_date');
-    date.value = focusDate;
+    filter.value = {
+      mode: 'single_day',
+      startDate: focusDate,
+      endDate: focusDate,
+      startTime: '00:00',
+      endTime: '23:59'
+    };
   }
   load();
 });
@@ -234,60 +358,83 @@ onShow(() => {
   align-items: center;
   justify-content: space-between;
   padding: 6rpx 4rpx 22rpx;
+  gap: 14rpx;
+}
+.date-main {
+  flex: 1;
+  min-width: 0;
 }
 .date-title {
-  font-size: 44rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #000;
+  letter-spacing: 1rpx;
+  line-height: 1.25;
 }
 .date-sub {
   margin-top: 4rpx;
-  font-size: 24rpx;
-  color: #6b7280;
+  font-size: 23rpx;
+  color: #4b5563;
 }
 .date-nav {
   display: flex;
+  align-items: center;
   gap: 10rpx;
+  flex-shrink: 0;
 }
 .nav-btn {
-  width: 66rpx;
+  min-width: 66rpx;
   height: 66rpx;
-  border-radius: 50%;
+  padding: 0 14rpx;
+  box-sizing: border-box;
+  border-radius: 0;
   background: #ffffff;
-  border: 1rpx solid #e5e7eb;
-  color: #374151;
-  font-size: 30rpx;
-  font-weight: 600;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 26rpx;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .nav-btn.center {
-  background: #06c755;
-  border-color: #06c755;
+  background: #000;
+  border-color: #000;
   color: #ffffff;
   font-size: 25rpx;
 }
 .action-row {
   display: flex;
-  gap: 14rpx;
+  gap: 12rpx;
   margin-bottom: 18rpx;
+}
+.group-date-head {
+  font-family: var(--font-display);
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #000;
+  padding: 10rpx 8rpx 8rpx;
 }
 .super-banner {
   background: #ffffff;
-  border: 1rpx solid #c3f0d5;
-  border-radius: 22rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 20rpx 22rpx;
-  margin-bottom: 18rpx;
+  margin-bottom: 28rpx;
   display: flex;
   align-items: center;
   gap: 16rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .sb-icon-wrap {
   width: 72rpx;
   height: 72rpx;
-  border-radius: 20rpx;
-  background: #e8f9ef;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -298,23 +445,25 @@ onShow(() => {
   min-width: 0;
 }
 .sb-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #111827;
+  font-size: 27rpx;
+  font-weight: 800;
+  color: #000;
 }
 .sb-sub {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .sb-btn {
   flex-shrink: 0;
   padding: 8rpx 20rpx;
   border-radius: 999rpx;
-  background: #e8f9ef;
-  color: #049c42;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 23rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .schedule-card {
   padding: 22rpx 26rpx;
@@ -324,36 +473,38 @@ onShow(() => {
   align-items: center;
 }
 .time-col {
-  width: 96rpx;
+  width: 112rpx;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 .time {
+  font-family: var(--font-display);
   font-size: 28rpx;
   font-weight: 700;
-  color: #111827;
+  color: #000;
 }
 .time-end {
   margin-top: 2rpx;
-  font-size: 22rpx;
-  color: #9aa1ab;
+  font-size: 21rpx;
+  color: #4b5563;
 }
 .timeline-bar {
   width: 6rpx;
   height: 60rpx;
-  border-radius: 999rpx;
-  background: #06c755;
+  border-radius: 0;
+  background: #000;
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }
 .timeline-bar.ok {
-  background: #10b981;
+  background: #06c755;
 }
 .timeline-bar.warn {
   background: #f59e0b;
 }
 .timeline-bar.muted {
-  background: #d1d5db;
+  background: #9aa1ab;
 }
 .schedule-main {
   flex: 1;
@@ -361,8 +512,8 @@ onShow(() => {
 }
 .schedule-title {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .schedule-meta {
   display: flex;
@@ -373,14 +524,16 @@ onShow(() => {
 }
 .meta-text {
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .remark {
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: #5c6470;
-  background: #f5f6f8;
-  border-radius: 14rpx;
+  color: #374151;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #000;
   padding: 12rpx 18rpx;
 }
 .schedule-actions {
@@ -389,15 +542,16 @@ onShow(() => {
   gap: 28rpx;
   margin-top: 14rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eff1f4;
+  border-top: 1.5px solid #000;
 }
 .action {
   font-size: 24rpx;
-  font-weight: 600;
-  color: #049c42;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #111827;
 }
 .action.danger {
-  color: #ef4444;
+  color: #dc2626;
 }
 .quick-card {
   padding: 6rpx 24rpx;
@@ -405,20 +559,18 @@ onShow(() => {
 .entry-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 0;
+  border: 1.5px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-right: 18rpx;
   flex-shrink: 0;
 }
-.ei-green {
-  background: #e8f9ef;
-}
-.ei-blue {
-  background: #eff6ff;
-}
+.ei-green,
+.ei-blue,
 .ei-gray {
-  background: #f2f4f7;
+  background: #ffffff;
 }
 </style>

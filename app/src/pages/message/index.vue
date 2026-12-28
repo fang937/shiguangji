@@ -19,25 +19,29 @@
       <view class="status-actions">
         <view
           v-if="showBrowserNotifyBtn"
-          class="pill-btn outline"
+          class="btn-17 sm"
           @click="enableBrowserNotify"
         >
-          开启浏览器弹窗
+          <view class="text-container">
+            <text class="text">开启浏览器弹窗</text>
+          </view>
         </view>
         <!-- #ifdef APP-PLUS -->
         <view
           v-if="!notifyEnabled"
-          class="pill-btn outline"
+          class="btn-17 sm"
           @click="openNotifySettings"
         >
-          开启系统通知
+          <view class="text-container"><text class="text">开启系统通知</text></view>
         </view>
-        <view class="pill-btn outline" @click="openAutostart">
-          后台保活设置
+        <view class="btn-17 sm" @click="openAutostart">
+          <view class="text-container"><text class="text">后台保活设置</text></view>
         </view>
         <!-- #endif -->
-        <view class="pill-btn primary" @click="sendTestPush">
-          {{ testing ? '推送中...' : '测试推送' }}
+        <view class="btn-17 sm" @click="sendTestPush">
+          <view class="text-container">
+            <text class="text">{{ testing ? '推送中...' : '测试推送' }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -104,40 +108,42 @@
         <view class="row gap-s">
           <view
             v-if="item.type === 'share_link'"
-            class="mini-action primary"
+            class="btn-17 xs mini-action"
             @click="handleAction(item)"
           >
-            查看并导入
+            <view class="text-container"><text class="text">查看并导入</text></view>
           </view>
           <view
             v-else-if="item.type === 'friend_request'"
-            class="mini-action primary"
+            class="btn-17 xs mini-action"
             @click="handleAction(item)"
           >
-            去处理
+            <view class="text-container"><text class="text">去处理</text></view>
           </view>
           <view
             v-else-if="item.type === 'reminder' || item.type === 'schedule_replan'"
-            class="mini-action primary"
+            class="btn-17 xs mini-action"
             @click="handleAction(item)"
           >
-            看行程
+            <view class="text-container"><text class="text">看行程</text></view>
           </view>
           <view
             v-else-if="item.type === 'grant_changed' || item.type === 'grant_revoked'"
-            class="mini-action primary"
+            class="btn-17 xs mini-action"
             @click="handleAction(item)"
           >
-            看授权
+            <view class="text-container"><text class="text">看授权</text></view>
           </view>
           <view
             v-if="item.isRead === 0"
-            class="mini-action ghost"
+            class="btn-17 xs mini-action"
             @click="markOneRead(item)"
           >
-            已读
+            <view class="text-container"><text class="text">已读</text></view>
           </view>
-          <view class="mini-action danger" @click="removeItem(item)">删除</view>
+          <view class="btn-17 xs mini-action" @click="removeItem(item)">
+            <view class="text-container"><text class="text">删除</text></view>
+          </view>
         </view>
       </view>
     </view>
@@ -357,32 +363,33 @@ onUnload(() => {
 <style scoped>
 .status-banner {
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  border-radius: 24rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 26rpx 26rpx 22rpx;
-  margin-bottom: 18rpx;
-  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
+  margin-bottom: 22rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .status-dot {
   width: 16rpx;
   height: 16rpx;
-  border-radius: 50%;
+  border-radius: 0;
+  border: 1.5px solid #000;
   background: #f59e0b;
   flex-shrink: 0;
 }
 .status-dot.online {
   background: #06c755;
-  box-shadow: 0 0 0 8rpx rgba(6, 199, 85, 0.16);
 }
 .status-title {
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 600;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .status-sub {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .status-actions {
   display: flex;
@@ -391,33 +398,18 @@ onUnload(() => {
   gap: 12rpx;
   margin-top: 18rpx;
 }
-.pill-btn {
-  padding: 11rpx 24rpx;
-  border-radius: 999rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.pill-btn.primary {
-  background: #06c755;
-  color: #ffffff;
-}
-.pill-btn.outline {
-  background: #f5f6f8;
-  color: #374151;
-  border: 1rpx solid #e5e7eb;
-}
 .tab-dot {
   margin-left: 6rpx;
   padding: 0 9rpx;
   min-width: 28rpx;
   height: 28rpx;
-  border-radius: 999rpx;
+  border-radius: 0;
+  border: 1.5px solid #000;
   background: #ef4444;
   color: #ffffff;
+  font-family: var(--font-display);
   font-size: 18rpx;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -432,8 +424,8 @@ onUnload(() => {
   padding: 22rpx 24rpx;
 }
 .msg-card.unread {
-  border-color: #c3f0d5;
-  background: #f7fdf9;
+  border-color: #000;
+  background: #ffffff;
 }
 .msg-head {
   display: flex;
@@ -443,20 +435,21 @@ onUnload(() => {
 .msg-icon {
   width: 72rpx;
   height: 72rpx;
-  border-radius: 50%;
+  border-radius: 0;
+  border: 1.5px solid #000;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 .ic-green {
-  background: #e8f9ef;
+  background: #ffffff;
 }
 .ic-amber {
-  background: #fff8e6;
+  background: #ffffff;
 }
 .ic-sky {
-  background: #f0f9ff;
+  background: #ffffff;
 }
 .msg-main {
   flex: 1;
@@ -468,25 +461,26 @@ onUnload(() => {
 .unread-dot {
   width: 12rpx;
   height: 12rpx;
-  border-radius: 50%;
+  border-radius: 0;
   background: #06c755;
   flex-shrink: 0;
 }
 .msg-title {
   font-size: 29rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .msg-time {
+  font-family: var(--font-display);
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
   flex-shrink: 0;
   margin-left: 10rpx;
 }
 .msg-content {
   margin-top: 8rpx;
   font-size: 25rpx;
-  color: #5c6470;
+  color: #4b5563;
   line-height: 1.5;
 }
 .msg-footer {
@@ -495,7 +489,7 @@ onUnload(() => {
   justify-content: space-between;
   margin-top: 16rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eff1f4;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
   flex-wrap: wrap;
   gap: 12rpx;
 }
@@ -504,31 +498,18 @@ onUnload(() => {
   gap: 10rpx;
 }
 .mini-action {
-  padding: 9rpx 20rpx;
-  border-radius: 999rpx;
-  font-size: 23rpx;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.mini-action.primary {
-  background: #06c755;
-  color: #ffffff;
-}
-.mini-action.ghost {
-  background: #e8f9ef;
-  color: #049c42;
-  border: 1rpx solid #c3f0d5;
-}
-.mini-action.danger {
-  background: #fef2f2;
-  color: #ef4444;
+  flex-shrink: 0;
 }
 .load-more {
+  margin: 6rpx 0 40rpx;
   text-align: center;
-  color: #6b7280;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #000;
   font-size: 26rpx;
-  padding: 20rpx 0 40rpx;
+  padding: 20rpx 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  box-shadow: 4px 4px 0 #000;
 }
 </style>

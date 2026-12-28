@@ -65,7 +65,7 @@
     {
       "path": "pages/todo/parse",
       "style": {
-        "navigationBarTitleText": "AI 解析"
+        "navigationBarTitleText": "语音 / AI 解析"
       }
     },
     {
@@ -138,8 +138,8 @@
     "rpxCalcBaseDeviceWidth": 375
   },
   "tabBar": {
-    "color": "#9aa1ab",
-    "selectedColor": "#06c755",
+    "color": "#6b7280",
+    "selectedColor": "#111827",
     "backgroundColor": "#ffffff",
     "borderStyle": "black",
     "list": [

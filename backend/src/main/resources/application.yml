@@ -81,6 +81,12 @@ smart-schedule:
       api-key: ${DEEPSEEK_API_KEY:}
       model: deepseek-chat
       timeout-millis: 15000
+    asr:
+      api-url: ${ASR_API_URL:https://api.siliconflow.cn/v1/audio/transcriptions}
+      api-key: ${ASR_API_KEY:}
+      model: ${ASR_MODEL:FunAudioLLM/SenseVoiceSmall}
+      allow-no-key: ${ASR_ALLOW_NO_KEY:false}
+      timeout-millis: 30000
   reminder:
     default-offset-minutes: 15
     scan-interval-millis: 60000

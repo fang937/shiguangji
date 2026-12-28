@@ -9,15 +9,25 @@
       <view class="hero-cap">当前支持：{{ capability.label }}</view>
 
       <view class="hero-actions">
-        <view class="hero-btn-main" @click="readNativeOrPicker">
-          {{ reading ? '读取匹配中...' : '读取手机通讯录' }}
+        <view class="btn-17" @click="readNativeOrPicker">
+          <view class="text-container">
+            <text class="text">{{
+              reading ? '读取匹配中...' : '读取手机通讯录'
+            }}</text>
+          </view>
         </view>
         <view class="hero-sub-row">
-          <view class="hero-btn-sub" @click="triggerFileImport">
-            导入 .vcf / .csv
+          <view class="btn-17 flex-1" @click="triggerFileImport">
+            <view class="text-container">
+              <text class="text">导入 .vcf / .csv</text>
+            </view>
           </view>
-          <view class="hero-btn-sub" @click="showManual = !showManual">
-            {{ showManual ? '收起手动粘贴' : '粘贴手机号匹配' }}
+          <view class="btn-17 flex-1" @click="showManual = !showManual">
+            <view class="text-container">
+              <text class="text">{{
+                showManual ? '收起手动粘贴' : '粘贴手机号匹配'
+              }}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -48,8 +58,12 @@
         placeholder="例如：&#10;张三 13800000000&#10;李四 138-0000-2020"
         maxlength="3000"
       />
-      <view class="btn-primary mt" @click="matchFromManual">
-        {{ reading ? '匹配中...' : '开始匹配已注册好友' }}
+      <view class="btn-17 mt" @click="matchFromManual">
+        <view class="text-container">
+          <text class="text">{{
+            reading ? '匹配中...' : '开始匹配已注册好友'
+          }}</text>
+        </view>
       </view>
     </view>
 
@@ -98,17 +112,17 @@
         </view>
         <view
           v-if="item.relationStatus === 'NONE'"
-          class="act-btn primary"
+          class="btn-17 xs"
           @click="addFromContact(item)"
         >
-          添加好友
+          <view class="text-container"><text class="text">添加好友</text></view>
         </view>
         <view
           v-else-if="item.relationStatus === 'PENDING_RECEIVED'"
-          class="act-btn ok"
+          class="btn-17 xs"
           @click="acceptFromContact(item)"
         >
-          同意申请
+          <view class="text-container"><text class="text">同意申请</text></view>
         </view>
         <text
           v-else-if="item.relationStatus === 'PENDING_SENT'"
@@ -137,8 +151,8 @@
           <view class="contact-name">{{ item.contactName }}</view>
           <view class="contact-sub">{{ item.phone }} · 暂未注册</view>
         </view>
-        <view class="act-btn ghost" @click="inviteContact(item)">
-          复制邀请
+        <view class="btn-17 xs" @click="inviteContact(item)">
+          <view class="text-container"><text class="text">复制邀请</text></view>
         </view>
       </view>
     </view>
@@ -308,71 +322,49 @@ function inviteContact(item) {
 <style scoped>
 .hero-card {
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  border-radius: 26rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 30rpx 26rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
+  margin-bottom: 28rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .hero-badge {
   display: inline-flex;
   padding: 6rpx 18rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .hero-title {
   margin-top: 16rpx;
+  font-family: var(--font-display);
   font-size: 36rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .hero-desc {
   margin-top: 10rpx;
   font-size: 24rpx;
   line-height: 1.55;
-  color: #5c6470;
+  color: #4b5563;
 }
 .hero-cap {
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: #049c42;
+  color: #4b5563;
   font-weight: 500;
 }
 .hero-actions {
   margin-top: 24rpx;
 }
-.hero-btn-main {
-  height: 86rpx;
-  border-radius: 18rpx;
-  background: #06c755;
-  color: #ffffff;
-  font-size: 30rpx;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .hero-sub-row {
   display: flex;
   gap: 14rpx;
   margin-top: 14rpx;
-}
-.hero-btn-sub {
-  flex: 1;
-  height: 74rpx;
-  border-radius: 16rpx;
-  background: #f5f6f8;
-  border: 1rpx solid #e5e7eb;
-  color: #374151;
-  font-size: 25rpx;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .manual-area {
   height: 180rpx;
@@ -389,25 +381,26 @@ function inviteContact(item) {
   text-align: center;
 }
 .stat-num {
+  font-family: var(--font-display);
   font-size: 40rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .stat-num.accent {
   color: #06c755;
 }
 .stat-num.muted-num {
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .stat-label {
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
   margin-top: 4rpx;
 }
 .stat-sep {
-  width: 1rpx;
+  width: 2rpx;
   height: 44rpx;
-  background: #e5e7eb;
+  background: #000;
 }
 .mb-s {
   margin-bottom: 10rpx;
@@ -416,7 +409,7 @@ function inviteContact(item) {
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .contact-row:last-child {
   border-bottom: none;
@@ -424,22 +417,23 @@ function inviteContact(item) {
 .avatar {
   width: 78rpx;
   height: 78rpx;
-  border-radius: 50%;
+  border-radius: 0;
+  border: 2px solid #000;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 800;
   margin-right: 18rpx;
   flex-shrink: 0;
 }
 .avatar.reg {
-  background: #e8f9ef;
-  color: #049c42;
+  background: #ffffff;
+  color: #000;
 }
 .avatar.unreg {
-  background: #f2f4f7;
-  color: #6b7280;
+  background: #ffffff;
+  color: #4b5563;
 }
 .contact-main {
   flex: 1;
@@ -447,35 +441,15 @@ function inviteContact(item) {
 }
 .contact-name {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .contact-sub {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
-.act-btn {
-  padding: 11rpx 24rpx;
-  border-radius: 999rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.contact-row .btn-17 {
   flex-shrink: 0;
-}
-.act-btn.primary {
-  background: #06c755;
-  color: #ffffff;
-}
-.act-btn.ok {
-  background: #10b981;
-  color: #ffffff;
-}
-.act-btn.ghost {
-  background: #e8f9ef;
-  color: #049c42;
-  border: 1rpx solid #c3f0d5;
 }
 </style>

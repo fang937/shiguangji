@@ -143,8 +143,8 @@ public class ScheduleService {
     return scheduleMapper.selectList(
         Wrappers.<Schedule>lambdaQuery()
             .eq(Schedule::getUserId, userId)
-            .ge(Schedule::getStartTime, start.atStartOfDay())
             .lt(Schedule::getStartTime, end.plusDays(1).atStartOfDay())
+            .gt(Schedule::getEndTime, start.atStartOfDay())
             .orderByAsc(Schedule::getStartTime));
   }
 

@@ -410,11 +410,12 @@ onMounted(load);
 .hash-pill {
   margin-top: 8px;
   font-size: 12px;
-  color: #b45309;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  font-family: var(--font-display);
+  color: #111827;
+  background: #ffffff;
+  border: 1.5px solid #111827;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: 0;
   display: inline-block;
 }
 .submit-col {

@@ -54,10 +54,9 @@
           <view class="label-inline">包含备注</view>
           <view class="muted">需对方也拥有备注授权</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="allowRemark === 1"
-          color="#06c755"
-          @change="(e) => (allowRemark = e.detail.value ? 1 : 0)"
+          @change="(v) => (allowRemark = v ? 1 : 0)"
         />
       </view>
 
@@ -75,9 +74,11 @@
         </view>
       </view>
 
-      <view class="btn-primary" @click="generate">{{
-        generating ? '生成中...' : '生成分享链接'
-      }}</view>
+      <view class="btn-17" @click="generate">
+        <view class="text-container">
+          <text class="text">{{ generating ? '生成中...' : '生成分享链接' }}</text>
+        </view>
+      </view>
     </view>
 
     <view v-if="link" class="card link-card">
@@ -87,8 +88,12 @@
       </view>
       <view class="link-box">{{ link }}</view>
       <view class="row gap mt">
-        <view class="btn-outline flex-1" @click="copyLink">复制链接</view>
-        <view class="btn-primary flex-1" @click="sendToFriend">发给好友</view>
+        <view class="btn-17 flex-1" @click="copyLink">
+          <view class="text-container"><text class="text">复制链接</text></view>
+        </view>
+        <view class="btn-17 flex-1" @click="sendToFriend">
+          <view class="text-container"><text class="text">发给好友</text></view>
+        </view>
       </view>
       <view class="muted mt-s">
         点击「发给好友」后将直接推送到好友的「消息中心」和「好友页 - 好友发来的行程」
@@ -103,6 +108,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import { scheduleApi } from '@/api/schedule';
 import { shareApi } from '@/api/share';
 import { formatClock, today } from '@/utils/format';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 
 const date = ref(today());
 const mySchedules = ref([]);
@@ -190,25 +196,31 @@ onShow(load);
 
 <style scoped>
 .schedule-option {
-  border: 1.5rpx solid #e5e7eb;
-  border-radius: 18rpx;
+  border: 1.5px solid #000;
+  border-radius: 0;
   padding: 22rpx;
   margin-bottom: 14rpx;
-  background: #f8f9fb;
+  background: #ffffff;
 }
 .schedule-option.active {
-  border-color: #06c755;
-  background: #e8f9ef;
+  border-color: #000;
+  background: #000;
+}
+.schedule-option.active .opt-title,
+.schedule-option.active .opt-time,
+.schedule-option.active .muted {
+  color: #ffffff;
 }
 .opt-title {
   font-size: 29rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .opt-time {
+  font-family: var(--font-display);
   font-size: 24rpx;
-  color: #049c42;
-  font-weight: 600;
+  color: #000;
+  font-weight: 700;
 }
 .chip-row {
   display: flex;
@@ -217,36 +229,40 @@ onShow(load);
 }
 .chip {
   padding: 13rpx 26rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #111827;
+  font-family: var(--font-display);
   font-size: 25rpx;
-  font-weight: 500;
-}
-.chip.active {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
   font-weight: 600;
 }
+.chip.active {
+  background: #000;
+  border: 1.5px solid #000;
+  color: #ffffff;
+  font-weight: 700;
+}
 .label-inline {
+  font-family: var(--font-display);
   font-size: 28rpx;
-  font-weight: 500;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
   margin-bottom: 4rpx;
 }
 .link-card {
-  border-color: #c3f0d5;
+  border-color: #000;
 }
 .link-box {
   margin-top: 18rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  border-radius: 16rpx;
+  background: #ffffff;
+  border: 2px solid #000;
+  border-radius: 0;
   padding: 20rpx 22rpx;
+  font-family: var(--font-display);
   font-size: 25rpx;
   font-weight: 600;
-  color: #046c30;
+  color: #000;
   word-break: break-all;
 }
 </style>

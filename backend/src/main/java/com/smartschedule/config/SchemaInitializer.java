@@ -104,6 +104,54 @@ public class SchemaInitializer implements ApplicationRunner {
       log.warn("检查 user.semester_start_date 字段失败: {}", e.getMessage());
     }
     try {
+      Integer qmCol =
+          jdbcTemplate.queryForObject(
+              """
+              SELECT COUNT(*) FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'quiet_mode'
+              """,
+              Integer.class);
+      if (qmCol == null || qmCol == 0) {
+        jdbcTemplate.execute(
+            "ALTER TABLE `user` ADD COLUMN `quiet_mode` VARCHAR(24) DEFAULT 'daily' COMMENT '免打扰模式 daily/single_day/multi_day_continuous/multi_day_daily'");
+        log.info("已为 user 表新增 quiet_mode 字段");
+      }
+    } catch (Exception e) {
+      log.warn("检查 user.quiet_mode 字段失败: {}", e.getMessage());
+    }
+    try {
+      Integer qsdCol =
+          jdbcTemplate.queryForObject(
+              """
+              SELECT COUNT(*) FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'quiet_start_date'
+              """,
+              Integer.class);
+      if (qsdCol == null || qsdCol == 0) {
+        jdbcTemplate.execute(
+            "ALTER TABLE `user` ADD COLUMN `quiet_start_date` DATE DEFAULT NULL COMMENT '免打扰开始日期'");
+        log.info("已为 user 表新增 quiet_start_date 字段");
+      }
+    } catch (Exception e) {
+      log.warn("检查 user.quiet_start_date 字段失败: {}", e.getMessage());
+    }
+    try {
+      Integer qedCol =
+          jdbcTemplate.queryForObject(
+              """
+              SELECT COUNT(*) FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'quiet_end_date'
+              """,
+              Integer.class);
+      if (qedCol == null || qedCol == 0) {
+        jdbcTemplate.execute(
+            "ALTER TABLE `user` ADD COLUMN `quiet_end_date` DATE DEFAULT NULL COMMENT '免打扰结束日期'");
+        log.info("已为 user 表新增 quiet_end_date 字段");
+      }
+    } catch (Exception e) {
+      log.warn("检查 user.quiet_end_date 字段失败: {}", e.getMessage());
+    }
+    try {
       jdbcTemplate.execute(
           """
           CREATE TABLE IF NOT EXISTS `course_item` (

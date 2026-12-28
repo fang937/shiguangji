@@ -1,0 +1,1062 @@
+/**
+ * 纯 Android 原生语音识别与录音 UTS 插件（零外部依赖 / 零第三方 SDK）：
+ * - 通过单一 onNativeSpeechEvent(callback) 长连接通道回传所有事件（函数名以 on 开头且单回调参数，
+ *   确保 uni-app UTS 运行时自动开启 keepAlive=true，彻底杜绝「回调函数已释放」Bug）；
+ * - 通过 AndroidManifest.xml <queries> 解决 Android 11–14 包可见性限制；
+ * - 过滤华为等厂商占坑的 FakeRecognitionService，并对真实 RecognitionService 队列按「非 Google 优先」逐个尝试；
+ * - 支持 Android 12+ 端侧离线识别、RecognizerIntent 系统弹窗；
+ * - 内置原生 AudioRecord 16kHz 16-bit 单声道 PCM WAV 录音器（含实时音量），供服务端 ASR 兜底转写。
+ */
+import ComponentName from "android.content.ComponentName";
+import Context from "android.content.Context";
+import Intent from "android.content.Intent";
+import AudioFormat from "android.media.AudioFormat";
+import AudioRecord from "android.media.AudioRecord";
+import MediaRecorder from "android.media.MediaRecorder";
+import Build from "android.os.Build";
+import Bundle from "android.os.Bundle";
+import Handler from "android.os.Handler";
+import Looper from "android.os.Looper";
+import Settings from "android.provider.Settings";
+import RecognitionListener from "android.speech.RecognitionListener";
+import RecognitionService from "android.speech.RecognitionService";
+import RecognizerIntent from "android.speech.RecognizerIntent";
+import SpeechRecognizer from "android.speech.SpeechRecognizer";
+import File from "java.io.File";
+import FileInputStream from "java.io.FileInputStream";
+import FileOutputStream from "java.io.FileOutputStream";
+import Runnable from "java.lang.Runnable";
+import System from "java.lang.System";
+import Thread from "java.lang.Thread";
+
+const REQ_CODE : Int = 42108;
+const QUERY_FLAGS : Int = 0;
+const MAX_RESULTS : Int = 3;
+const RESULT_OK : Int = -1;
+const RECORD_AUDIO_PERM : string = "android.permission.RECORD_AUDIO";
+const STOP_TIMEOUT_MS : Int = 2500;
+const SAMPLE_RATE : Int = 16000;
+const MAX_RECORD_MS : Long = 60000;
+
+class ServiceScanResult {
+  allServices : Array<string>;
+  realServices : Array<string>;
+  nonGoogleServices : Array<string>;
+  nonGoogleComponents : Array<ComponentName>;
+  googleComponents : Array<ComponentName>;
+  constructor(
+    allServices : Array<string>,
+    realServices : Array<string>,
+    nonGoogleServices : Array<string>,
+    nonGoogleComponents : Array<ComponentName>,
+    googleComponents : Array<ComponentName>
+  ) {
+    this.allServices = allServices;
+    this.realServices = realServices;
+    this.nonGoogleServices = nonGoogleServices;
+    this.nonGoogleComponents = nonGoogleComponents;
+    this.googleComponents = googleComponents;
+  }
+}
+
+class CandidateItem {
+  useDefault : boolean;
+  component : ComponentName | null;
+  label : string;
+  constructor(useDefault : boolean, component : ComponentName | null, label : string) {
+    this.useDefault = useDefault;
+    this.component = component;
+    this.label = label;
+  }
+}
+
+let mainHandler : Handler = new Handler(Looper.getMainLooper());
+let eventListener : ((eventJson : string) => void) | null = null;
+
+let currentRecognizer : SpeechRecognizer | null = null;
+let currentLatestPartial : string = "";
+let currentFinished : boolean = true;
+let currentLang : string = "zh-CN";
+let currentPrompt : string = "";
+let currentCandidates : Array<CandidateItem> = [];
+let currentCandidateIdx : Int = 0;
+let currentOnDeviceTried : boolean = false;
+let currentOnDeviceAvail : boolean = false;
+
+let stopTimeoutRunnable : Runnable | null = null;
+let pendingResultCallback : ((requestCode : Int, resultCode : Int, data : Intent | null) => void) | null = null;
+let sessionSeq : Int = 0;
+
+/* 原生 WAV 录音器状态 */
+let recordSeq : Int = 0;
+let recordActive : boolean = false;
+let recordCanceled : boolean = false;
+let activeAudioRecord : AudioRecord | null = null;
+let activePcmPath : string = "";
+let activeWavPath : string = "";
+let recordStartMs : Long = 0;
+
+class UiTask implements Runnable {
+  private task : () => void;
+  constructor(task : () => void) {
+    this.task = task;
+  }
+  override run() : void {
+    this.task();
+  }
+}
+
+function runOnMain(fn : () => void) : void {
+  if (Looper.myLooper() == Looper.getMainLooper()) {
+    fn();
+  } else {
+    mainHandler.post(new UiTask(fn));
+  }
+}
+
+function jsonEscape(str : string) : string {
+  return str
+    .split("\\").join("\\\\")
+    .split("\"").join("\\\"")
+    .split("\n").join("\\n")
+    .split("\r").join("\\r");
+}
+
+function jsonStringArray(arr : Array<string>) : string {
+  let out = "[";
+  for (let i = 0; i < arr.length; i++) {
+    if (i > 0) out += ",";
+    out += "\"" + jsonEscape(arr[i]) + "\"";
+  }
+  out += "]";
+  return out;
+}
+
+function dispatchEvent(json : string) : void {
+  runOnMain(() => {
+    const cb = eventListener;
+    if (cb != null) {
+      try {
+        cb(json);
+      } catch (_e) {
+        // ignore
+      }
+    }
+  });
+}
+
+function emitState(state : string, label : string) : void {
+  dispatchEvent(
+    "{\"type\":\"state\",\"state\":\"" + jsonEscape(state)
+    + "\",\"label\":\"" + jsonEscape(label) + "\"}"
+  );
+}
+
+function emitPartial(text : string) : void {
+  dispatchEvent("{\"type\":\"partial\",\"text\":\"" + jsonEscape(text) + "\"}");
+}
+
+function emitFinal(text : string) : void {
+  dispatchEvent("{\"type\":\"final\",\"text\":\"" + jsonEscape(text) + "\"}");
+}
+
+function emitVolume(level : number) : void {
+  const clamped = Math.max(0, Math.min(100, Math.round(level)));
+  dispatchEvent("{\"type\":\"volume\",\"level\":" + clamped.toString() + "}");
+}
+
+function emitError(message : string, code : Int, fallbackSuggested : boolean) : void {
+  dispatchEvent(
+    "{\"type\":\"error\",\"message\":\"" + jsonEscape(message)
+    + "\",\"code\":" + code.toString()
+    + ",\"fallbackSuggested\":" + (fallbackSuggested ? "true" : "false") + "}"
+  );
+}
+
+function emitRecordStart(label : string) : void {
+  dispatchEvent("{\"type\":\"record_start\",\"label\":\"" + jsonEscape(label) + "\"}");
+}
+
+function emitRecordDone(filePath : string, durationMs : Long) : void {
+  dispatchEvent(
+    "{\"type\":\"record_done\",\"filePath\":\"" + jsonEscape(filePath)
+    + "\",\"durationMs\":" + durationMs.toString() + "}"
+  );
+}
+
+function emitRecordError(message : string) : void {
+  dispatchEvent("{\"type\":\"record_error\",\"message\":\"" + jsonEscape(message) + "\"}");
+}
+
+function clearStopTimeout() : void {
+  if (stopTimeoutRunnable != null) {
+    mainHandler.removeCallbacks(stopTimeoutRunnable!);
+    stopTimeoutRunnable = null;
+  }
+}
+
+function clearPendingActivityResult() : void {
+  if (pendingResultCallback != null) {
+    try {
+      UTSAndroid.offAppActivityResult(pendingResultCallback!);
+    } catch (_e) {
+      // ignore
+    }
+    pendingResultCallback = null;
+  }
+}
+
+function destroyRecognizerOnMain() : void {
+  clearStopTimeout();
+  const ref = currentRecognizer;
+  currentRecognizer = null;
+  if (ref != null) {
+    try {
+      ref.stopListening();
+    } catch (_e) {
+      // ignore
+    }
+    try {
+      ref.cancel();
+    } catch (_e) {
+      // ignore
+    }
+    try {
+      ref.destroy();
+    } catch (_e) {
+      // ignore
+    }
+  }
+}
+
+function isFakeService(className : string) : boolean {
+  return className.toLowerCase().indexOf("fakerecognitionservice") >= 0;
+}
+
+function isGooglePkg(pkg : string) : boolean {
+  const lower = pkg.toLowerCase();
+  return lower.indexOf("com.google.") == 0;
+}
+
+function collectServices(context : Context) : ServiceScanResult {
+  const allServices : Array<string> = [];
+  const realServices : Array<string> = [];
+  const nonGoogleServices : Array<string> = [];
+  const nonGoogleComponents : Array<ComponentName> = [];
+  const googleComponents : Array<ComponentName> = [];
+  try {
+    const pm = context.getPackageManager();
+    const queryIntent = new Intent(RecognitionService.SERVICE_INTERFACE);
+    const resolved = pm.queryIntentServices(queryIntent, QUERY_FLAGS);
+    const total : Int = resolved.size;
+    let i : Int = 0;
+    while (i < total) {
+      const info = resolved.get(i).serviceInfo;
+      if (info != null) {
+        const pkg = info.packageName;
+        const cls = info.name;
+        const full = pkg + "/" + cls;
+        allServices.push(full);
+        if (pkg.length > 0 && cls.length > 0 && !isFakeService(cls)) {
+          realServices.push(full);
+          const comp = new ComponentName(pkg, cls);
+          if (isGooglePkg(pkg)) {
+            googleComponents.push(comp);
+          } else {
+            nonGoogleServices.push(full);
+            nonGoogleComponents.push(comp);
+          }
+        }
+      }
+      i = i + 1;
+    }
+  } catch (_e) {
+    // ignore
+  }
+  return new ServiceScanResult(
+    allServices,
+    realServices,
+    nonGoogleServices,
+    nonGoogleComponents,
+    googleComponents
+  );
+}
+
+function hasRecognizeIntentActivity(context : Context) : boolean {
+  try {
+    const pm = context.getPackageManager();
+    const intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+    return intent.resolveActivity(pm) != null;
+  } catch (_e) {
+    return false;
+  }
+}
+
+function mapSpeechError(code : Int) : string {
+  if (code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) return "语音识别网络超时";
+  if (code == SpeechRecognizer.ERROR_NETWORK) return "语音识别网络异常";
+  if (code == SpeechRecognizer.ERROR_AUDIO) return "录音失败，请检查麦克风是否被占用";
+  if (code == SpeechRecognizer.ERROR_SERVER) return "系统语音服务返回错误";
+  if (code == SpeechRecognizer.ERROR_CLIENT) return "系统语音识别客户端不可用";
+  if (code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) return "未检测到语音输入，请靠近麦克风重试";
+  if (code == SpeechRecognizer.ERROR_NO_MATCH) return "没有听清内容，请再说一遍";
+  if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) return "系统语音服务正忙，请稍后重试";
+  if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) return "缺少麦克风权限或系统禁止绑定语音服务";
+  if (code == 12) return "当前手机系统不支持所选识别语言";
+  if (code == 13) return "系统语音服务拒绝连接";
+  if (code == 14) return "系统语音服务当前不可用";
+  return "系统语音识别异常（" + code.toString() + "）";
+}
+
+function shouldFallback(code : Int) : boolean {
+  return (
+    code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
+    code == SpeechRecognizer.ERROR_NETWORK ||
+    code == SpeechRecognizer.ERROR_SERVER ||
+    code == SpeechRecognizer.ERROR_CLIENT ||
+    code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
+    code == 12 ||
+    code == 13 ||
+    code == 14
+  );
+}
+
+function extractFirstResult(bundle : Bundle | null) : string {
+  if (bundle == null) return "";
+  try {
+    const list = bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+    if (list != null && list.size > 0) {
+      return (list.get(0) ?? "").trim();
+    }
+  } catch (_e) {
+    // ignore
+  }
+  return "";
+}
+
+function buildRecognizeIntent(langInput : string, promptInput : string) : Intent {
+  const lang = langInput.length > 0 ? langInput : "zh-CN";
+  const intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+  intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+  intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_RESULTS);
+  if (promptInput.length > 0) {
+    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, promptInput);
+  }
+  return intent;
+}
+
+function ensureRecordPermission(onGranted : () => void, onDenied : (msg : string) => void) : void {
+  const activity = UTSAndroid.getUniActivity();
+  if (activity == null) {
+    onDenied("当前页面尚未就绪，请重试");
+    return;
+  }
+  const perms : Array<string> = [RECORD_AUDIO_PERM];
+  if (UTSAndroid.checkSystemPermissionGranted(activity, perms)) {
+    onGranted();
+    return;
+  }
+  UTSAndroid.requestSystemPermission(
+    activity,
+    perms,
+    (allRight : boolean, _granted : Array<string>) => {
+      if (allRight) {
+        onGranted();
+      } else {
+        onDenied("未授予麦克风权限，请在系统设置中开启");
+      }
+    },
+    (doNotAskAgain : boolean, _granted : Array<string>) => {
+      if (doNotAskAgain) {
+        onDenied("麦克风权限已被拒绝，请在系统设置中手动开启");
+      } else {
+        onDenied("未授予麦克风权限，无法进行语音识别");
+      }
+    }
+  );
+}
+
+class NativeRecognitionListener implements RecognitionListener {
+  private seq : Int;
+  private label : string;
+
+  constructor(seq : Int, label : string) {
+    this.seq = seq;
+    this.label = label;
+  }
+
+  override onReadyForSpeech(_params : Bundle | null) : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    emitState("listening", this.label);
+  }
+
+  override onBeginningOfSpeech() : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    emitVolume(36);
+  }
+
+  override onRmsChanged(rmsdB : Float) : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    const raw : number = (rmsdB.toDouble() + 2.0) * 9.0;
+    const clamped : number = Math.max(8, Math.min(100, Math.round(raw)));
+    emitVolume(clamped);
+  }
+
+  override onBufferReceived(_buffer : ByteArray | null) : void {}
+
+  override onEndOfSpeech() : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    emitVolume(0);
+    emitState("processing", "正在整理识别文字...");
+  }
+
+  override onError(error : Int) : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    const partial = currentLatestPartial;
+    if (
+      partial.length > 0 &&
+      (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+        error == SpeechRecognizer.ERROR_NO_MATCH ||
+        error == SpeechRecognizer.ERROR_CLIENT)
+    ) {
+      currentFinished = true;
+      destroyRecognizerOnMain();
+      emitFinal(partial);
+      emitState("idle", "");
+      return;
+    }
+
+    if (shouldFallback(error)) {
+      destroyRecognizerOnMain();
+      if (tryNextCandidate(this.seq)) {
+        return;
+      }
+      if (!currentOnDeviceTried && currentOnDeviceAvail && tryStartOnDevice(this.seq)) {
+        return;
+      }
+      currentFinished = true;
+      emitError(mapSpeechError(error), error, true);
+      emitState("idle", "");
+      return;
+    }
+
+    currentFinished = true;
+    destroyRecognizerOnMain();
+    emitError(mapSpeechError(error), error, false);
+    emitState("idle", "");
+  }
+
+  override onResults(results : Bundle | null) : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    currentFinished = true;
+    let text = extractFirstResult(results);
+    if (text.length == 0) {
+      text = currentLatestPartial;
+    }
+    destroyRecognizerOnMain();
+    if (text.length > 0) {
+      emitFinal(text);
+    } else {
+      emitError("未识别到语音内容，请再说一遍", SpeechRecognizer.ERROR_NO_MATCH, false);
+    }
+    emitState("idle", "");
+  }
+
+  override onPartialResults(partialResults : Bundle | null) : void {
+    if (this.seq != sessionSeq || currentFinished) return;
+    const text = extractFirstResult(partialResults);
+    if (text.length > 0) {
+      currentLatestPartial = text;
+      emitPartial(text);
+    }
+  }
+
+  override onEvent(_eventType : Int, _params : Bundle | null) : void {}
+}
+
+function tryNextCandidate(seq : Int) : boolean {
+  const context = UTSAndroid.getAppContext() ?? UTSAndroid.getUniActivity();
+  if (context == null) return false;
+  while (currentCandidateIdx < currentCandidates.length) {
+    const item = currentCandidates[currentCandidateIdx];
+    currentCandidateIdx = currentCandidateIdx + 1;
+    try {
+      destroyRecognizerOnMain();
+      const rec = item.useDefault
+        ? SpeechRecognizer.createSpeechRecognizer(context)
+        : SpeechRecognizer.createSpeechRecognizer(context, item.component!);
+      currentRecognizer = rec;
+      currentFinished = false;
+      const listener = new NativeRecognitionListener(seq, item.label);
+      rec.setRecognitionListener(listener);
+      emitState("listening", "正在连接" + item.label + "...");
+      rec.startListening(buildRecognizeIntent(currentLang, currentPrompt));
+      return true;
+    } catch (_e) {
+      destroyRecognizerOnMain();
+    }
+  }
+  return false;
+}
+
+function tryStartOnDevice(seq : Int) : boolean {
+  currentOnDeviceTried = true;
+  if (Build.VERSION.SDK_INT < 31) return false;
+  const context = UTSAndroid.getAppContext() ?? UTSAndroid.getUniActivity();
+  if (context == null) return false;
+  try {
+    if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+      return false;
+    }
+    destroyRecognizerOnMain();
+    const rec = SpeechRecognizer.createOnDeviceSpeechRecognizer(context);
+    currentRecognizer = rec;
+    currentFinished = false;
+    const listener = new NativeRecognitionListener(seq, "端侧离线语音识别 · 请说话");
+    rec.setRecognitionListener(listener);
+    emitState("listening", "正在切换端侧离线识别...");
+    rec.startListening(buildRecognizeIntent(currentLang, currentPrompt));
+    return true;
+  } catch (_e) {
+    destroyRecognizerOnMain();
+    return false;
+  }
+}
+
+function launchIntentInternal(lang : string, prompt : string) : void {
+  const activity = UTSAndroid.getUniActivity();
+  if (activity == null) {
+    emitError("当前页面尚未就绪，请重试", -101, false);
+    emitState("idle", "");
+    return;
+  }
+  const intent = buildRecognizeIntent(lang, prompt);
+  if (!hasRecognizeIntentActivity(activity)) {
+    emitError(
+      "当前手机系统未内置或未启用原生语音弹窗，请使用「录音转写」或点击「系统语音设置」",
+      -100,
+      true
+    );
+    emitState("idle", "");
+    return;
+  }
+  clearPendingActivityResult();
+  const callback = (requestCode : Int, resultCode : Int, data : Intent | null) => {
+    if (requestCode != REQ_CODE) return;
+    clearPendingActivityResult();
+    if (resultCode == RESULT_OK && data != null) {
+      try {
+        const results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (results != null && results.size > 0) {
+          const text = (results.get(0) ?? "").trim();
+          if (text.length > 0) {
+            emitFinal(text);
+            emitState("idle", "");
+            return;
+          }
+        }
+      } catch (_e) {
+        // ignore
+      }
+      emitError("未识别到语音内容，请重试", SpeechRecognizer.ERROR_NO_MATCH, false);
+    }
+    emitState("idle", "");
+  };
+  pendingResultCallback = callback;
+  UTSAndroid.onAppActivityResult(callback);
+  emitState("listening", "系统语音识别中...");
+  try {
+    activity.startActivityForResult(intent, REQ_CODE);
+  } catch (_e) {
+    clearPendingActivityResult();
+    emitError("无法拉起系统语音识别，请尝试「录音转写」", -102, true);
+    emitState("idle", "");
+  }
+}
+
+/* ==================== 原生 16kHz 单声道 PCM WAV 录音器 ==================== */
+
+function writeByte(fos : FileOutputStream, v : Int) : void {
+  const out : Int = v % 256;
+  fos.write(out >= 0 ? out : out + 256);
+}
+
+function writeIntLE(fos : FileOutputStream, v : Int) : void {
+  writeByte(fos, v);
+  writeByte(fos, v / 256);
+  writeByte(fos, v / 65536);
+  writeByte(fos, v / 16777216);
+}
+
+function writeShortLE(fos : FileOutputStream, v : Int) : void {
+  writeByte(fos, v);
+  writeByte(fos, v / 256);
+}
+
+function writeWavFromPcm(pcmPath : string, wavPath : string, sampleRate : Int) : boolean {
+  const pcmFile = new File(pcmPath);
+  if (!pcmFile.exists() || pcmFile.length() <= 0) {
+    return false;
+  }
+  const pcmLen : Int = pcmFile.length().toInt();
+  const totalDataLen : Int = pcmLen + 36;
+  const byteRate : Int = sampleRate * 2;
+  const fos = new FileOutputStream(wavPath);
+  const fis = new FileInputStream(pcmFile);
+  try {
+    // RIFF header
+    fos.write(82); fos.write(73); fos.write(70); fos.write(70); // "RIFF"
+    writeIntLE(fos, totalDataLen);
+    fos.write(87); fos.write(65); fos.write(86); fos.write(69); // "WAVE"
+    // fmt subchunk
+    fos.write(102); fos.write(109); fos.write(116); fos.write(32); // "fmt "
+    writeIntLE(fos, 16); // PCM chunk size
+    writeShortLE(fos, 1); // AudioFormat = PCM
+    writeShortLE(fos, 1); // NumChannels = 1 (mono)
+    writeIntLE(fos, sampleRate);
+    writeIntLE(fos, byteRate);
+    writeShortLE(fos, 2); // BlockAlign
+    writeShortLE(fos, 16); // BitsPerSample
+    // data subchunk
+    fos.write(100); fos.write(97); fos.write(116); fos.write(97); // "data"
+    writeIntLE(fos, pcmLen);
+
+    const buf = new ByteArray(4096);
+    while (true) {
+      const readCount = fis.read(buf);
+      if (readCount <= 0) break;
+      fos.write(buf, 0, readCount);
+    }
+    fos.flush();
+    return true;
+  } catch (_e) {
+    return false;
+  } finally {
+    try { fis.close(); } catch (_e1) {}
+    try { fos.close(); } catch (_e2) {}
+    try { pcmFile.delete(); } catch (_e3) {}
+  }
+}
+
+function stopAudioRecordInternal(cancel : boolean) : void {
+  if (!recordActive && activeAudioRecord == null) {
+    return;
+  }
+  recordCanceled = cancel;
+  recordActive = false;
+  const ref = activeAudioRecord;
+  if (ref != null) {
+    try {
+      ref.stop();
+    } catch (_e) {
+      // ignore
+    }
+  }
+}
+
+/* ==================== 导出接口 ==================== */
+
+/**
+ * 注册单一长连接原生事件监听器。
+ * 函数名以 "on" 开头且仅接收 1 个回调参数，uni-app UTS 运行时自动开启 keepAlive=true。
+ */
+export function onNativeSpeechEvent(callback : (eventJson : string) => void) : void {
+  eventListener = callback;
+}
+
+/** 解绑原生事件监听器 */
+export function offNativeSpeechEvent() : void {
+  eventListener = null;
+}
+
+/** 探测当前设备原生语音识别能力（返回 JSON 字符串） */
+export function inspectNativeSpeech() : string {
+  const activity = UTSAndroid.getUniActivity();
+  const context = UTSAndroid.getAppContext() ?? activity;
+  const sdkInt : number = Build.VERSION.SDK_INT;
+  const brand = Build.BRAND ?? "";
+  const model = Build.MODEL ?? "";
+  let hasPermission = false;
+  let recognitionAvailable = false;
+  let onDeviceAvailable = false;
+  let hasIntentActivity = false;
+  let realServices : Array<string> = [];
+  let nonGoogleServices : Array<string> = [];
+  let allServices : Array<string> = [];
+
+  if (activity != null) {
+    try {
+      const perms : Array<string> = [RECORD_AUDIO_PERM];
+      hasPermission = UTSAndroid.checkSystemPermissionGranted(activity, perms);
+    } catch (_e) {
+      hasPermission = false;
+    }
+  }
+  if (context != null) {
+    try {
+      recognitionAvailable = SpeechRecognizer.isRecognitionAvailable(context);
+    } catch (_e) {
+      recognitionAvailable = false;
+    }
+    if (Build.VERSION.SDK_INT >= 31) {
+      try {
+        onDeviceAvailable = SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
+      } catch (_e) {
+        onDeviceAvailable = false;
+      }
+    }
+    const svc = collectServices(context);
+    allServices = svc.allServices;
+    realServices = svc.realServices;
+    nonGoogleServices = svc.nonGoogleServices;
+    hasIntentActivity = hasRecognizeIntentActivity(context);
+  }
+
+  return "{"
+    + "\"sdkInt\":" + sdkInt.toString() + ","
+    + "\"brand\":\"" + jsonEscape(brand) + "\","
+    + "\"model\":\"" + jsonEscape(model) + "\","
+    + "\"hasPermission\":" + (hasPermission ? "true" : "false") + ","
+    + "\"recognitionAvailable\":" + (recognitionAvailable ? "true" : "false") + ","
+    + "\"onDeviceAvailable\":" + (onDeviceAvailable ? "true" : "false") + ","
+    + "\"realServices\":" + jsonStringArray(realServices) + ","
+    + "\"nonGoogleServices\":" + jsonStringArray(nonGoogleServices) + ","
+    + "\"allServices\":" + jsonStringArray(allServices) + ","
+    + "\"hasIntentActivity\":" + (hasIntentActivity ? "true" : "false")
+    + "}";
+}
+
+/** 打开系统语音输入设置页（兜底系统设置页） */
+export function openVoiceSettings() : boolean {
+  const activity = UTSAndroid.getUniActivity();
+  if (activity == null) return false;
+  try {
+    const intent = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS);
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    activity.startActivity(intent);
+    return true;
+  } catch (_e) {
+    try {
+      const fallback = new Intent(Settings.ACTION_SETTINGS);
+      fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      activity.startActivity(fallback);
+      return true;
+    } catch (_e2) {
+      return false;
+    }
+  }
+}
+
+/** 启动纯原生 Android 语音识别（非 Google 服务队列 -> 默认服务 -> Google 服务 -> 端侧离线 -> 通知 JS 降级录音） */
+export function startNativeSpeech(lang : string, prompt : string) : void {
+  ensureRecordPermission(
+    () => {
+      runOnMain(() => {
+        stopAudioRecordInternal(true);
+        destroyRecognizerOnMain();
+        clearPendingActivityResult();
+        sessionSeq += 1;
+        const seq = sessionSeq;
+        currentLatestPartial = "";
+        currentFinished = false;
+        currentLang = lang.length > 0 ? lang : "zh-CN";
+        currentPrompt = prompt;
+        currentCandidates = [];
+        currentCandidateIdx = 0;
+        currentOnDeviceTried = false;
+
+        const context = UTSAndroid.getAppContext() ?? UTSAndroid.getUniActivity();
+        if (context == null) {
+          currentFinished = true;
+          emitError("当前应用上下文不可用", -101, true);
+          emitState("idle", "");
+          return;
+        }
+
+        const svc = collectServices(context);
+        let defaultAvail = false;
+        try {
+          defaultAvail = SpeechRecognizer.isRecognitionAvailable(context);
+        } catch (_e) {
+          defaultAvail = false;
+        }
+        currentOnDeviceAvail = false;
+        if (Build.VERSION.SDK_INT >= 31) {
+          try {
+            currentOnDeviceAvail = SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
+          } catch (_e) {
+            currentOnDeviceAvail = false;
+          }
+        }
+
+        // 1) 非 Google 的真实语音服务优先（华为/讯飞/百度/搜狗/小米/荣耀/OPPO/vivo 等）
+        for (let i = 0; i < svc.nonGoogleComponents.length; i++) {
+          const comp = svc.nonGoogleComponents[i];
+          currentCandidates.push(new CandidateItem(false, comp, "原生实时语音识别 · 请说话"));
+        }
+        // 2) 若系统存在默认服务且上面非 Google 列表为空，再尝试系统默认服务
+        if (defaultAvail && svc.nonGoogleComponents.length == 0 && svc.googleComponents.length == 0) {
+          currentCandidates.push(new CandidateItem(true, null, "系统默认语音识别 · 请说话"));
+        }
+        // 3) Google 语音服务放最后（国内网络通常不可达）
+        for (let j = 0; j < svc.googleComponents.length; j++) {
+          const gcomp = svc.googleComponents[j];
+          currentCandidates.push(new CandidateItem(false, gcomp, "系统语音识别 · 请说话"));
+        }
+
+        if (tryNextCandidate(seq)) {
+          return;
+        }
+
+        if (currentOnDeviceAvail && tryStartOnDevice(seq)) {
+          return;
+        }
+
+        currentFinished = true;
+        emitError("当前手机系统未启用可用原生语音服务", -100, true);
+        emitState("idle", "");
+      });
+    },
+    (msg : string) => {
+      emitError(msg, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, false);
+      emitState("idle", "");
+    }
+  );
+}
+
+/** 直接拉起 Android 系统语音识别弹窗（RecognizerIntent） */
+export function startNativeSpeechIntent(lang : string, prompt : string) : void {
+  ensureRecordPermission(
+    () => {
+      runOnMain(() => {
+        stopAudioRecordInternal(true);
+        destroyRecognizerOnMain();
+        sessionSeq += 1;
+        currentFinished = true;
+        currentLatestPartial = "";
+        launchIntentInternal(lang, prompt);
+      });
+    },
+    (msg : string) => {
+      emitError(msg, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, false);
+      emitState("idle", "");
+    }
+  );
+}
+
+/** 停止当前原生语音识别（若 ROM 迟迟不回调 onResults，2.5 秒后返回已有实时文本） */
+export function stopNativeSpeech() : void {
+  runOnMain(() => {
+    const seq = sessionSeq;
+    const ref = currentRecognizer;
+    if (ref == null || currentFinished) {
+      emitState("idle", "");
+      return;
+    }
+    emitState("processing", "正在整理识别文字...");
+    try {
+      ref.stopListening();
+    } catch (_e) {
+      // ignore
+    }
+    clearStopTimeout();
+    stopTimeoutRunnable = new UiTask(() => {
+      if (seq == sessionSeq && !currentFinished) {
+        currentFinished = true;
+        const partial = currentLatestPartial;
+        destroyRecognizerOnMain();
+        if (partial.length > 0) {
+          emitFinal(partial);
+        }
+        emitState("idle", "");
+      }
+    });
+    mainHandler.postDelayed(stopTimeoutRunnable!, STOP_TIMEOUT_MS.toLong());
+  });
+}
+
+/** 取消并释放原生语音识别资源 */
+export function cancelNativeSpeech() : void {
+  runOnMain(() => {
+    sessionSeq += 1;
+    currentFinished = true;
+    currentLatestPartial = "";
+    destroyRecognizerOnMain();
+    clearPendingActivityResult();
+    emitState("idle", "");
+  });
+}
+
+/** 启动原生 AudioRecord 16kHz 16-bit 单声道 PCM WAV 录音（用于服务端 ASR 转写） */
+export function startNativeAudioRecord() : void {
+  ensureRecordPermission(
+    () => {
+      runOnMain(() => {
+        destroyRecognizerOnMain();
+        clearPendingActivityResult();
+        stopAudioRecordInternal(true);
+        sessionSeq += 1;
+        currentFinished = true;
+
+        const context = UTSAndroid.getAppContext() ?? UTSAndroid.getUniActivity();
+        if (context == null) {
+          emitRecordError("当前应用上下文不可用");
+          return;
+        }
+        const minBuf = AudioRecord.getMinBufferSize(
+          SAMPLE_RATE,
+          AudioFormat.CHANNEL_IN_MONO,
+          AudioFormat.ENCODING_PCM_16BIT
+        );
+        if (minBuf <= 0) {
+          emitRecordError("当前设备不支持 16kHz 原生录音");
+          return;
+        }
+        const bufSize : Int = minBuf > 4096 ? minBuf : 4096;
+        const stamp = System.currentTimeMillis().toString();
+        const cacheDir = context.getCacheDir().getAbsolutePath();
+        const pcmPath = cacheDir + "/ss_voice_" + stamp + ".pcm";
+        const wavPath = cacheDir + "/ss_voice_" + stamp + ".wav";
+
+        let recorder : AudioRecord | null = null;
+        try {
+          recorder = new AudioRecord(
+            MediaRecorder.AudioSource.MIC,
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            bufSize
+          );
+          if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+            try { recorder.release(); } catch (_e) {}
+            emitRecordError("麦克风初始化失败，请确认未被其他应用占用");
+            return;
+          }
+          recorder.startRecording();
+        } catch (_e) {
+          if (recorder != null) {
+            try { recorder.release(); } catch (_e2) {}
+          }
+          emitRecordError("无法启动原生录音，请检查麦克风权限");
+          return;
+        }
+
+        recordSeq += 1;
+        const mySeq = recordSeq;
+        activeAudioRecord = recorder;
+        activePcmPath = pcmPath;
+        activeWavPath = wavPath;
+        recordActive = true;
+        recordCanceled = false;
+        recordStartMs = System.currentTimeMillis();
+        emitRecordStart("录音转写模式 · 请说话，说完点「停止并识别」");
+
+        const recRef = recorder!;
+        new Thread(new UiTask(() => {
+          let fos : FileOutputStream | null = null;
+          let lastVolAt : Long = 0;
+          try {
+            fos = new FileOutputStream(pcmPath);
+            const buffer = new ByteArray(bufSize);
+            while (recordActive && mySeq == recordSeq) {
+              const nowMs = System.currentTimeMillis();
+              if (nowMs - recordStartMs >= MAX_RECORD_MS) {
+                recordActive = false;
+                break;
+              }
+              const readLen = recRef.read(buffer, 0, bufSize);
+              if (readLen > 0) {
+                fos.write(buffer, 0, readLen);
+                if (nowMs - lastVolAt >= 100) {
+                  lastVolAt = nowMs;
+                  let sumSq : number = 0;
+                  let samples : Int = 0;
+                  let i : Int = 0;
+                  while (i + 1 < readLen) {
+                    let lo : Int = buffer[i].toInt();
+                    if (lo < 0) lo += 256;
+                    const hi : Int = buffer[i + 1].toInt();
+                    const s : number = (hi * 256 + lo).toDouble();
+                    sumSq += s * s;
+                    samples += 1;
+                    i += 2;
+                  }
+                  if (samples > 0) {
+                    const rms = Math.sqrt(sumSq / samples.toDouble());
+                    const level = Math.max(8, Math.min(100, Math.round(rms / 140.0)));
+                    emitVolume(level);
+                  }
+                }
+              } else if (readLen < 0) {
+                break;
+              }
+            }
+            fos.flush();
+          } catch (_e) {
+            if (mySeq == recordSeq && !recordCanceled) {
+              emitRecordError("录音数据写入失败，请重试");
+            }
+            recordCanceled = true;
+          } finally {
+            try { if (fos != null) fos.close(); } catch (_e1) {}
+            try { recRef.stop(); } catch (_e2) {}
+            try { recRef.release(); } catch (_e3) {}
+            if (activeAudioRecord == recRef) {
+              activeAudioRecord = null;
+            }
+            recordActive = false;
+          }
+
+          if (mySeq != recordSeq) {
+            try { new File(pcmPath).delete(); } catch (_e4) {}
+            return;
+          }
+          if (recordCanceled) {
+            try { new File(pcmPath).delete(); } catch (_e5) {}
+            emitVolume(0);
+            emitState("idle", "");
+            return;
+          }
+          const durationMs : Long = System.currentTimeMillis() - recordStartMs;
+          emitVolume(0);
+          emitState("processing", "正在打包音频并上传转写...");
+          const ok = writeWavFromPcm(pcmPath, wavPath, SAMPLE_RATE);
+          if (ok) {
+            emitRecordDone(wavPath, durationMs);
+          } else {
+            emitRecordError("录音时间过短或未录到声音，请重试");
+            emitState("idle", "");
+          }
+        })).start();
+      });
+    },
+    (msg : string) => {
+      emitRecordError(msg);
+      emitState("idle", "");
+    }
+  );
+}
+
+/** 停止录音并触发 record_done 事件返回 WAV 文件路径 */
+export function stopNativeAudioRecord() : void {
+  stopAudioRecordInternal(false);
+}
+
+/** 取消录音并清理临时文件 */
+export function cancelNativeAudioRecord() : void {
+  recordSeq += 1;
+  stopAudioRecordInternal(true);
+  if (activePcmPath.length > 0) {
+    try { new File(activePcmPath).delete(); } catch (_e) {}
+    activePcmPath = "";
+  }
+  if (activeWavPath.length > 0) {
+    try { new File(activeWavPath).delete(); } catch (_e) {}
+    activeWavPath = "";
+  }
+  emitVolume(0);
+  emitState("idle", "");
+}

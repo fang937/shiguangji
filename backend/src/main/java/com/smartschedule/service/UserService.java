@@ -29,13 +29,16 @@ public class UserService {
   public User updateProfile(Long userId, UserUpdateRequest request) {
     User user = getProfile(userId);
     if (Boolean.TRUE.equals(request.getClearQuiet())) {
-      // 关闭免打扰：显式置空两个时段（updateById 默认忽略 null 字段）
+      // 关闭免打扰：显式置空时段及日期规则（updateById 默认忽略 null 字段）
       userMapper.update(
           null,
           Wrappers.<User>lambdaUpdate()
               .eq(User::getId, userId)
               .set(User::getQuietStart, null)
-              .set(User::getQuietEnd, null));
+              .set(User::getQuietEnd, null)
+              .set(User::getQuietMode, null)
+              .set(User::getQuietStartDate, null)
+              .set(User::getQuietEndDate, null));
       return getProfile(userId);
     }
     if (request.getNickname() != null) {
@@ -50,6 +53,20 @@ public class UserService {
     if (request.getQuietEnd() != null) {
       user.setQuietEnd(request.getQuietEnd());
     }
+    if (request.getQuietMode() != null) {
+      String mode = request.getQuietMode().trim();
+      user.setQuietMode(mode);
+      if ("daily".equals(mode)) {
+        user.setQuietStartDate(null);
+        user.setQuietEndDate(null);
+      }
+    }
+    if (request.getQuietStartDate() != null) {
+      user.setQuietStartDate(request.getQuietStartDate());
+    }
+    if (request.getQuietEndDate() != null) {
+      user.setQuietEndDate(request.getQuietEndDate());
+    }
     if (request.getPushCid() != null) {
       user.setPushCid(request.getPushCid());
     }
@@ -57,7 +74,15 @@ public class UserService {
       user.setSemesterStartDate(request.getSemesterStartDate());
     }
     userMapper.updateById(user);
-    return user;
+    if ("daily".equals(user.getQuietMode())) {
+      userMapper.update(
+          null,
+          Wrappers.<User>lambdaUpdate()
+              .eq(User::getId, userId)
+              .set(User::getQuietStartDate, null)
+              .set(User::getQuietEndDate, null));
+    }
+    return getProfile(userId);
   }
 
   public void logout() {

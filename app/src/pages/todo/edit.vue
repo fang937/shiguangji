@@ -63,11 +63,7 @@
           <view class="label-inline">指定开始 / 截止时间（可选）</view>
           <view class="muted">不开启时可快速建待办，由 AI 智能排程自动安排时段</view>
         </view>
-        <switch
-          :checked="useTime"
-          color="#06c755"
-          @change="onToggleTime"
-        />
+        <CubicSwitch :checked="useTime" @change="onToggleTime" />
       </view>
 
       <template v-if="useTime">
@@ -152,9 +148,11 @@
         >
       </view>
 
-      <view class="btn-primary" @click="save">{{
-        id ? '保存修改' : '创建待办'
-      }}</view>
+      <view class="btn-17" @click="save">
+        <view class="text-container">
+          <text class="text">{{ id ? '保存修改' : '创建待办' }}</text>
+        </view>
+      </view>
     </view>
 
     <view v-if="showCalendar" class="cal-mask" @click="showCalendar = false">
@@ -187,12 +185,12 @@
           已选：{{ byMonthDay.length ? byMonthDay.join('、') + ' 号' : '未选择' }}
         </view>
         <view class="row gap cal-actions">
-          <view class="btn-ghost flex-1" @click="showCalendar = false"
-            >取消</view
-          >
-          <view class="btn-primary flex-1" @click="showCalendar = false"
-            >确定</view
-          >
+          <view class="btn-17 flex-1" @click="showCalendar = false">
+            <view class="text-container"><text class="text">取消</text></view>
+          </view>
+          <view class="btn-17 flex-1" @click="showCalendar = false">
+            <view class="text-container"><text class="text">确定</text></view>
+          </view>
         </view>
       </view>
     </view>
@@ -211,6 +209,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import TimePickerModal from '@/components/TimePickerModal.vue';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 import { todoApi } from '@/api/todo';
 import { enqueue } from '@/services/localdb';
 import { RRULE_WEEKDAYS, TAGS } from '@/utils/constants';
@@ -268,8 +267,8 @@ const calendarCells = computed(() => {
   return cells;
 });
 
-function onToggleTime(e) {
-  useTime.value = !!e.detail.value;
+function onToggleTime(value) {
+  useTime.value = !!value;
   if (useTime.value && !startDate.value) {
     startDate.value = today();
     startClock.value = '09:00';
@@ -451,9 +450,10 @@ onLoad((options) => {
   padding-right: 18rpx;
 }
 .label-inline {
+  font-family: var(--font-display);
   font-size: 28rpx;
-  font-weight: 500;
-  color: #191f28;
+  font-weight: 800;
+  color: #000;
   margin-bottom: 4rpx;
 }
 .textarea {
@@ -466,17 +466,18 @@ onLoad((options) => {
 }
 .chip {
   padding: 13rpx 28rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #111827;
   font-size: 25rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-weight: 600;
+  background: #000;
+  border: 2px solid #000;
+  color: #ffffff;
+  font-weight: 700;
 }
 .calendar-trigger {
   margin-top: 16rpx;
@@ -485,13 +486,14 @@ onLoad((options) => {
   justify-content: space-between;
   height: 86rpx;
   padding: 0 24rpx;
-  background: #f5f6f8;
-  border: 1.5rpx solid #e8ebef;
-  border-radius: 16rpx;
+  background: #ffffff;
+  border: 2px solid #000;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #000;
 }
 .calendar-trigger-text {
   font-size: 28rpx;
-  color: #191f28;
+  color: #000;
 }
 .cal-mask {
   position: fixed;
@@ -499,7 +501,7 @@ onLoad((options) => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(17, 24, 39, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -508,10 +510,11 @@ onLoad((options) => {
 .cal-panel {
   width: 640rpx;
   background: #ffffff;
-  border-radius: 26rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 30rpx;
   box-sizing: border-box;
-  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.18);
+  box-shadow: 8px 8px 0 #000;
 }
 .cal-head {
   display: flex;
@@ -520,15 +523,16 @@ onLoad((options) => {
   margin-bottom: 18rpx;
 }
 .cal-title {
+  font-family: var(--font-display);
   font-size: 32rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .cal-nav {
   width: 80rpx;
   text-align: center;
   font-size: 40rpx;
-  color: #06c755;
+  color: #000;
 }
 .cal-week {
   display: flex;
@@ -538,7 +542,7 @@ onLoad((options) => {
   width: 14.28%;
   text-align: center;
   font-size: 24rpx;
-  color: #9aa1ab;
+  color: #4b5563;
   padding: 8rpx 0;
 }
 .cal-grid {
@@ -553,16 +557,16 @@ onLoad((options) => {
   justify-content: center;
   font-size: 26rpx;
   color: #191f28;
-  border-radius: 14rpx;
+  border-radius: 0;
   box-sizing: border-box;
 }
 .cal-cell.empty {
   color: transparent;
 }
 .cal-cell.active {
-  background: #06c755;
+  background: #000;
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 .cal-tip {
   margin-top: 14rpx;

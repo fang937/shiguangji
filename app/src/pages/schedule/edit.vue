@@ -21,13 +21,19 @@
       </view>
 
       <view class="field">
-        <text class="label">开始时间 *</text>
+        <view class="row-between" style="margin-bottom: 10rpx">
+          <text class="label" style="margin-bottom: 0">开始时间 *</text>
+          <view class="range-chip" @click="rangeModalVisible = true">
+            <view class="li-icon li-sm li-calendar-black"></view>
+            <text>日历快选时段</text>
+          </view>
+        </view>
         <view class="row gap">
           <picker
             mode="date"
             :value="dateValue"
             class="flex-1"
-            @change="(e) => (dateValue = e.detail.value)"
+            @change="(e) => onStartDateChange(e.detail.value)"
           >
             <view class="picker">{{ dateValue }}</view>
           </picker>
@@ -38,8 +44,20 @@
       </view>
 
       <view class="field">
-        <text class="label">结束时间 *</text>
-        <view class="picker" @click="openTime('end')">{{ endClock }}</view>
+        <text class="label">结束时间 *（可跨天）</text>
+        <view class="row gap">
+          <picker
+            mode="date"
+            :value="endDateValue"
+            class="flex-1"
+            @change="(e) => onEndDateChange(e.detail.value)"
+          >
+            <view class="picker">{{ endDateValue }}</view>
+          </picker>
+          <view class="picker flex-1" @click="openTime('end')">
+            {{ endClock }}
+          </view>
+        </view>
       </view>
 
       <view class="field switch-row">
@@ -47,10 +65,9 @@
           <view class="label-inline">硬约束（不可被 AI 调整）</view>
           <view class="muted">固定课程、会议等，排程时会被锁死</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="form.hardConstraint === 1"
-          color="#06c755"
-          @change="(e) => (form.hardConstraint = e.detail.value ? 1 : 0)"
+          @change="(v) => (form.hardConstraint = v ? 1 : 0)"
         />
       </view>
 
@@ -82,9 +99,11 @@
             placeholder="纬度 24.61"
           />
         </view>
-        <view class="btn-ghost mt-s" @click="calcCommute"
-          >按当前位置计算通勤提前量</view
-        >
+        <view class="btn-17 mt-s" @click="calcCommute">
+          <view class="text-container">
+            <text class="text">按当前位置计算通勤提前量</text>
+          </view>
+        </view>
       </view>
 
       <view class="field">
@@ -102,19 +121,22 @@
           <view class="label-inline">敏感备注仅存本机</view>
           <view class="muted">开启后备注不上传云端，仅保存在本机</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="form.remarkLocalOnly === 1"
-          color="#06c755"
           @change="onLocalOnlyChange"
         />
       </view>
 
-      <view class="btn-primary" @click="save">{{
-        id ? '保存修改' : '创建行程'
-      }}</view>
-      <view v-if="id" class="btn-ghost danger-btn" @click="remove"
-        >删除行程</view
-      >
+      <view class="btn-17" @click="save">
+        <view class="text-container">
+          <text class="text">{{ id ? '保存修改' : '创建行程' }}</text>
+        </view>
+      </view>
+      <view v-if="id" class="btn-17 danger-btn" @click="remove">
+        <view class="text-container">
+          <text class="text">删除行程</text>
+        </view>
+      </view>
     </view>
 
     <TimePickerModal
@@ -124,23 +146,43 @@
       :presets="['09:00', '10:00', '14:00', '16:00', '19:00']"
       @confirm="onTimeConfirm"
     />
+
+    <DateTimeRangeModal
+      v-model:visible="rangeModalVisible"
+      title="选择行程时间段"
+      :modes="['day_time_range', 'multi_day_range']"
+      preset-type="schedule"
+      :value="{
+        mode: endDateValue > dateValue ? 'multi_day_range' : 'day_time_range',
+        startDate: dateValue,
+        endDate: endDateValue,
+        startTime: startClock,
+        endTime: endClock
+      }"
+      @confirm="onRangeConfirm"
+    />
   </view>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import DateTimeRangeModal from '@/components/DateTimeRangeModal.vue';
 import TimePickerModal from '@/components/TimePickerModal.vue';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 import { scheduleApi } from '@/api/schedule';
 import { getLocalRemark, saveLocalRemark } from '@/services/localdb';
 import { today } from '@/utils/format';
 
 const id = ref(null);
 const dateValue = ref(today());
+const endDateValue = ref(today());
+const endDateCustomized = ref(false);
 const startClock = ref('09:00');
 const endClock = ref('10:00');
 const pickerVisible = ref(false);
 const pickerField = ref('start');
+const rangeModalVisible = ref(false);
 
 const form = ref({
   title: '',
@@ -177,6 +219,26 @@ const remindLabel = computed(() => {
   }
   return remindOptions[remindIndex.value];
 });
+
+function onStartDateChange(val) {
+  dateValue.value = val;
+  if (!endDateCustomized.value || endDateValue.value < val) {
+    endDateValue.value = val;
+  }
+}
+
+function onEndDateChange(val) {
+  endDateValue.value = val;
+  endDateCustomized.value = val !== dateValue.value;
+}
+
+function onRangeConfirm(payload) {
+  dateValue.value = payload.startDate;
+  endDateValue.value = payload.endDate;
+  endDateCustomized.value = payload.endDate !== payload.startDate;
+  startClock.value = payload.startTime;
+  endClock.value = payload.endTime;
+}
 
 function openTime(field) {
   pickerField.value = field;
@@ -232,8 +294,8 @@ function calcCommute() {
   });
 }
 
-function onLocalOnlyChange(e) {
-  form.value.remarkLocalOnly = e.detail.value ? 1 : 0;
+function onLocalOnlyChange(value) {
+  form.value.remarkLocalOnly = value ? 1 : 0;
 }
 
 function buildDateTime(date, clock) {
@@ -267,7 +329,11 @@ async function loadDetail(scheduleId) {
     startClock.value = String(data.startTime).slice(11, 16);
   }
   if (data.endTime) {
+    endDateValue.value = String(data.endTime).slice(0, 10);
     endClock.value = String(data.endTime).slice(11, 16);
+    endDateCustomized.value = endDateValue.value !== dateValue.value;
+  } else {
+    endDateValue.value = dateValue.value;
   }
   if (data.remarkLocalOnly === 1) {
     const localRemark = await getLocalRemark(data.id);
@@ -278,7 +344,7 @@ async function loadDetail(scheduleId) {
 async function findConflicts(startTime, endTime) {
   const list = await scheduleApi.list({
     startDate: dateValue.value,
-    endDate: dateValue.value
+    endDate: endDateValue.value
   });
   return (list || []).filter((item) => {
     if (id.value && Number(item.id) === Number(id.value)) return false;
@@ -304,7 +370,7 @@ async function save() {
     return;
   }
   const startTime = buildDateTime(dateValue.value, startClock.value);
-  const endTime = buildDateTime(dateValue.value, endClock.value);
+  const endTime = buildDateTime(endDateValue.value, endClock.value);
   if (endTime <= startTime) {
     uni.showToast({ title: '结束时间必须晚于开始时间', icon: 'none' });
     return;
@@ -359,7 +425,10 @@ async function save() {
 }
 
 onLoad((options) => {
-  if (options && options.date) dateValue.value = options.date;
+  if (options && options.date) {
+    dateValue.value = options.date;
+    endDateValue.value = options.date;
+  }
   if (options && options.id) {
     id.value = Number(options.id);
     loadDetail(id.value);
@@ -368,18 +437,32 @@ onLoad((options) => {
 </script>
 
 <style scoped>
+.range-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 22rpx;
+  font-weight: 700;
+}
 .label-inline {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: #191f28;
+  font-family: var(--font-display);
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #000;
   margin-bottom: 4rpx;
+  letter-spacing: 0.5rpx;
 }
 .remark-area {
   height: 150rpx;
 }
 .danger-btn {
   margin-top: 20rpx;
-  color: #ef4444;
-  background: #fef2f2;
 }
 </style>

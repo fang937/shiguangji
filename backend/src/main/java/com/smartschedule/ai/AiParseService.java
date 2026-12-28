@@ -2,23 +2,30 @@ package com.smartschedule.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartschedule.common.BusinessException;
 import com.smartschedule.config.SmartScheduleProperties;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 /** 待办文本解析：优先调用 DeepSeek 大模型，未配置或失败时使用本地规则兜底 */
 @Slf4j
@@ -37,6 +44,33 @@ public class AiParseService {
   /** 中文数字时间：三点、下午三点半、晚上八点 */
   private static final Pattern CN_TIME_PATTERN =
       Pattern.compile("([零一二三四五六七八九十两]{1,3})\\s*[点时]\\s*(半|[零一二三四五六七八九十]{1,3})?");
+
+  /** 时间段：9点到11点、9:00-11:30、下午2点半至4点、上午八点到十点半 */
+  private static final Pattern TIME_RANGE_PATTERN =
+      Pattern.compile(
+          "(凌晨|早上|上午|中午|下午|傍晚|晚上|今晚|明晚|夜间)?\\s*"
+              + "(\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*([:：点时])\\s*(\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?\\s*"
+              + "(?:到|至|-|—|~|～)\\s*"
+              + "(凌晨|早上|上午|中午|下午|傍晚|晚上|今晚|明晚|夜间)?\\s*"
+              + "(\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*([:：点时])\\s*(\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?");
+
+  /** 分句时识别的日期/时间起始线索 */
+  private static final Pattern DATE_TIME_START_CUE =
+      Pattern.compile(
+          "^\\s*(?:今天|明天|后天|大后天|今晚|明晚|今早|明早|本周|下周|这周|周[一二三四五六日天]|星期[一二三四五六日天]"
+              + "|\\d{4}[-/年]\\d{1,2}[-/月]\\d{1,2}日?|\\d{1,2}月\\d{1,2}日"
+              + "|凌晨|早上|上午|中午|下午|傍晚|晚上|夜间"
+              + "|\\d{1,2}\\s*[:：点时]|[零一二三四五六七八九十两]{1,3}\\s*[点时])");
+
+  /** 显式日期线索，用于判断是否需要继承上一条日期 */
+  private static final Pattern EXPLICIT_DATE_CUE =
+      Pattern.compile(
+          "(今天|明天|后天|大后天|今晚|明晚|今早|明早|本周|下周|这周|周[一二三四五六日天]|星期[一二三四五六日天]"
+              + "|\\d{4}[-/年]\\d{1,2}[-/月]\\d{1,2}日?|\\d{1,2}月\\d{1,2}日)");
+
+  private static final Pattern CLAUSE_CONNECTOR_SPLIT =
+      Pattern.compile(
+          "(?:[\\r\\n。；;!！]+|(?:^|[，,、\\s]+)(?:第[一二三四五六七八九十]+(?:条|个|项)?[：:、\\s]*|\\d+[.、)）]\\s*)|[，,]?\\s*(?:然后|接着|还有|另外|以及|顺便|再然后|紧接着)\\s*)");
 
   private static final Pattern LOCATION_PATTERN =
       Pattern.compile("(?:在|地点[:：])\\s*([\\u4e00-\\u9fa5A-Za-z0-9\\-]{2,18})");
@@ -67,10 +101,28 @@ public class AiParseService {
       - description: 补充说明，没有则为空字符串
       - location: 地点，没有则为空字符串
       - startTime: 开始时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
+      - endTime: 结束时间，格式 yyyy-MM-dd HH:mm:ss，如果是时间段则填写，没有则为空字符串
       - deadline: 截止时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
       - tag: 只能从 学习/生活/工作/出行 中选一个
       - eventType: 会议/课程安排/快递/预约/缴费/面试/订票/其他
       - confidence: high 或 low（信息是否足够明确）
+      """;
+
+  private static final String BATCH_SYSTEM_PROMPT =
+      """
+      你是多条日程与待办抽取助手。用户可能一次说出或粘贴多条日程（如语音连续录入）。
+      请拆分出每一条独立事项，只输出合法 JSON 对象，格式为 {"items": [ ... ]}，不要输出解释。
+      每个数组元素字段：
+      - title: 简洁标题
+      - description: 原文摘要或补充说明
+      - location: 地点，没有则为空字符串
+      - startTime: 开始时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
+      - endTime: 结束时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
+      - deadline: 截止时间，格式 yyyy-MM-dd HH:mm:ss，没有则为空字符串
+      - tag: 只能从 学习/生活/工作/出行 中选一个
+      - eventType: 会议/课程安排/快递/预约/缴费/面试/订票/其他
+      - confidence: high 或 low
+      如果某条只提到时间（如"下午3点"）未提日期，请结合上一条的日期进行合理继承。
       """;
 
   private final RestTemplate restTemplate;
@@ -92,8 +144,228 @@ public class AiParseService {
       log.debug("未配置 DeepSeek API Key，使用本地规则解析");
     }
     if (parsed == null || !StringUtils.hasText(parsed.getTitle())) {
-      parsed = parseByRule(text);
+      parsed = parseByRule(text, null);
     }
+    return parsed;
+  }
+
+  /** 批量解析多条日程/待办（支持长文本、语音连续录入、日期继承、时间段提取） */
+  public List<ParsedTodo> parseBatch(String text) {
+    if (!StringUtils.hasText(text)) {
+      return List.of();
+    }
+    if (StringUtils.hasText(properties.getAi().getDeepseek().getApiKey())) {
+      List<ParsedTodo> aiItems = parseBatchByDeepSeek(text);
+      if (aiItems != null && !aiItems.isEmpty()) {
+        return aiItems;
+      }
+    }
+    return parseBatchByRule(text);
+  }
+
+  /** 语音文件转文字（兼容 OpenAI Audio Transcriptions 接口，支持本地免密 Whisper/SenseVoice 服务） */
+  public String transcribeAudio(MultipartFile file) {
+    if (file == null || file.isEmpty()) {
+      throw new BusinessException("音频文件不能为空");
+    }
+    SmartScheduleProperties.Asr asr = properties.getAi().getAsr();
+    if (asr == null || !StringUtils.hasText(asr.getApiUrl())) {
+      throw new BusinessException("服务端暂未配置语音转写服务地址，请使用系统语音识别");
+    }
+    boolean isLocalUrl =
+        asr.getApiUrl().contains("://localhost") || asr.getApiUrl().contains("://127.0.0.1");
+    boolean hasKey = StringUtils.hasText(asr.getApiKey());
+    if (!hasKey && !asr.isAllowNoKey() && !isLocalUrl) {
+      throw new BusinessException("服务端暂未配置云端语音转写密钥，请使用系统语音识别");
+    }
+    try {
+      String filename =
+          StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "voice.wav";
+      ByteArrayResource resource =
+          new ByteArrayResource(file.getBytes()) {
+            @Override
+            public String getFilename() {
+              return filename;
+            }
+          };
+      MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+      body.add("file", resource);
+      body.add("model", StringUtils.hasText(asr.getModel()) ? asr.getModel() : "FunAudioLLM/SenseVoiceSmall");
+
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+      if (hasKey) {
+        headers.setBearerAuth(asr.getApiKey());
+      }
+      HttpEntity<MultiValueMap<String, Object>> entity = new HttpEntity<>(body, headers);
+
+      String response = restTemplate.postForObject(asr.getApiUrl(), entity, String.class);
+      if (!StringUtils.hasText(response)) {
+        throw new BusinessException("语音转写返回为空，请重试");
+      }
+      JsonNode root = objectMapper.readTree(response);
+      String text = root.path("text").asText("").trim();
+      if (!StringUtils.hasText(text)) {
+        throw new BusinessException("未识别到清晰语音，请靠近麦克风重试");
+      }
+      return text;
+    } catch (BusinessException e) {
+      throw e;
+    } catch (Exception e) {
+      log.warn("云端语音转写失败: {}", e.getMessage());
+      throw new BusinessException("云端语音转写失败：" + e.getMessage());
+    }
+  }
+
+  private List<ParsedTodo> parseBatchByDeepSeek(String text) {
+    try {
+      SmartScheduleProperties.Deepseek deepseek = properties.getAi().getDeepseek();
+      LocalDate today = LocalDate.now();
+      String weekday = weekdayCn(today.getDayOfWeek());
+      String dateContext = "今天是 " + today + "（" + weekday + "）。";
+
+      Map<String, Object> payload = new LinkedHashMap<>();
+      payload.put("model", deepseek.getModel());
+      payload.put("temperature", 0.1);
+      payload.put("response_format", Map.of("type", "json_object"));
+      payload.put(
+          "messages",
+          List.of(
+              Map.of("role", "system", "content", BATCH_SYSTEM_PROMPT + "\n" + dateContext),
+              Map.of("role", "user", "content", text)));
+
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+      headers.setBearerAuth(deepseek.getApiKey());
+      HttpEntity<String> entity =
+          new HttpEntity<>(objectMapper.writeValueAsString(payload), headers);
+
+      String url = deepseek.getBaseUrl() + "/chat/completions";
+      String response = restTemplate.postForObject(url, entity, String.class);
+      if (!StringUtils.hasText(response)) {
+        return null;
+      }
+      JsonNode root = objectMapper.readTree(response);
+      String content = root.path("choices").path(0).path("message").path("content").asText("");
+      if (!StringUtils.hasText(content)) {
+        return null;
+      }
+      JsonNode parsedRoot = objectMapper.readTree(content);
+      JsonNode itemsNode = parsedRoot.isArray() ? parsedRoot : parsedRoot.path("items");
+      if (!itemsNode.isArray() || itemsNode.isEmpty()) {
+        return null;
+      }
+      List<ParsedTodo> results = new ArrayList<>();
+      for (JsonNode node : itemsNode) {
+        ParsedTodo item = mapJsonNodeToParsedTodo(node);
+        if (StringUtils.hasText(item.getTitle())) {
+          results.add(item);
+        }
+      }
+      return results;
+    } catch (Exception e) {
+      log.warn("DeepSeek 批量解析失败，回退本地规则: {}", e.getMessage());
+      return null;
+    }
+  }
+
+  private List<ParsedTodo> parseBatchByRule(String text) {
+    List<String> clauses = splitMultiScheduleClauses(text);
+    List<ParsedTodo> results = new ArrayList<>();
+    LocalDate inheritedDate = null;
+    for (String clause : clauses) {
+      if (!StringUtils.hasText(clause)) {
+        continue;
+      }
+      boolean hasExplicitDate = EXPLICIT_DATE_CUE.matcher(clause).find();
+      ParsedTodo item = parseByRule(clause, hasExplicitDate ? null : inheritedDate);
+      if (item.getStartTime() != null) {
+        inheritedDate = item.getStartTime().toLocalDate();
+      } else if (item.getDeadline() != null) {
+        inheritedDate = item.getDeadline().toLocalDate();
+      }
+      results.add(item);
+    }
+    if (results.isEmpty()) {
+      results.add(parseByRule(text, null));
+    }
+    return results;
+  }
+
+  List<String> splitMultiScheduleClauses(String rawText) {
+    if (!StringUtils.hasText(rawText)) {
+      return List.of();
+    }
+    String normalized = rawText.replace('\r', '\n').trim();
+    String[] firstPass = CLAUSE_CONNECTOR_SPLIT.split(normalized);
+    List<String> clauses = new ArrayList<>();
+    for (String segment : firstPass) {
+      String seg = segment.trim();
+      if (!StringUtils.hasText(seg)) {
+        continue;
+      }
+      // 二次拆分逗号：仅当逗号后紧跟新的日期或时间线索时才拆条
+      String[] commaParts = seg.split("[，,]");
+      StringBuilder current = new StringBuilder();
+      for (String partRaw : commaParts) {
+        String part = partRaw.trim();
+        if (!StringUtils.hasText(part)) {
+          continue;
+        }
+        if (current.length() > 0 && DATE_TIME_START_CUE.matcher(part).find()) {
+          String prev = current.toString().trim();
+          if (prev.length() >= 2) {
+            clauses.add(prev);
+            current.setLength(0);
+          }
+        }
+        if (current.length() > 0) {
+          current.append("，");
+        }
+        current.append(part);
+      }
+      if (current.length() > 0) {
+        clauses.add(current.toString().trim());
+      }
+    }
+    return clauses;
+  }
+
+  private String weekdayCn(DayOfWeek dayOfWeek) {
+    return switch (dayOfWeek) {
+      case MONDAY -> "星期一";
+      case TUESDAY -> "星期二";
+      case WEDNESDAY -> "星期三";
+      case THURSDAY -> "星期四";
+      case FRIDAY -> "星期五";
+      case SATURDAY -> "星期六";
+      case SUNDAY -> "星期日";
+    };
+  }
+
+  private ParsedTodo mapJsonNodeToParsedTodo(JsonNode node) {
+    ParsedTodo parsed = new ParsedTodo();
+    parsed.setTitle(node.path("title").asText(""));
+    parsed.setDescription(node.path("description").asText(""));
+    parsed.setLocation(node.path("location").asText(""));
+    parsed.setStartTime(parseDateTime(node.path("startTime").asText("")));
+    parsed.setEndTime(parseDateTime(node.path("endTime").asText("")));
+    parsed.setDeadline(parseDateTime(node.path("deadline").asText("")));
+    parsed.setTag(normalizeTag(node.path("tag").asText("")));
+    parsed.setEventType(normalizeEventType(node.path("eventType").asText("其他")));
+    if (parsed.getStartTime() != null
+        && parsed.getEndTime() != null
+        && !parsed.getEndTime().isAfter(parsed.getStartTime())) {
+      parsed.setEndTime(null);
+    }
+    if (parsed.getStartTime() != null
+        && parsed.getDeadline() != null
+        && parsed.getDeadline().isBefore(parsed.getStartTime())) {
+      parsed.setDeadline(null);
+    }
+    boolean high = "high".equalsIgnoreCase(node.path("confidence").asText("low"));
+    parsed.setConfidence(high ? 1 : 2);
+    parsed.setScore(high ? 0.9 : 0.45);
     return parsed;
   }
 
@@ -127,32 +399,15 @@ public class AiParseService {
         return null;
       }
       JsonNode node = objectMapper.readTree(content);
-
-      ParsedTodo parsed = new ParsedTodo();
-      parsed.setTitle(node.path("title").asText(""));
-      parsed.setDescription(node.path("description").asText(""));
-      parsed.setLocation(node.path("location").asText(""));
-      parsed.setStartTime(parseDateTime(node.path("startTime").asText("")));
-      parsed.setDeadline(parseDateTime(node.path("deadline").asText("")));
-      parsed.setTag(normalizeTag(node.path("tag").asText("")));
-      parsed.setEventType(normalizeEventType(node.path("eventType").asText("其他")));
-      if (parsed.getStartTime() != null
-          && parsed.getDeadline() != null
-          && parsed.getDeadline().isBefore(parsed.getStartTime())) {
-        parsed.setDeadline(null);
-      }
-      boolean high = "high".equalsIgnoreCase(node.path("confidence").asText("low"));
-      parsed.setConfidence(high ? 1 : 2);
-      parsed.setScore(high ? 0.9 : 0.45);
-      return parsed;
+      return mapJsonNodeToParsedTodo(node);
     } catch (Exception e) {
       log.warn("DeepSeek 解析失败，回退本地规则: {}", e.getMessage());
       return null;
     }
   }
 
-  /** 本地规则兜底解析 */
-  private ParsedTodo parseByRule(String text) {
+  /** 本地规则兜底解析（支持日期继承与时间段起止识别） */
+  private ParsedTodo parseByRule(String text, LocalDate inheritedDate) {
     ParsedTodo parsed = new ParsedTodo();
     String location = detectLocation(text);
     parsed.setTitle(buildTitle(text, location));
@@ -170,12 +425,18 @@ public class AiParseService {
             : text.substring(0, deadlineResult.span[0])
                 + "，"
                 + text.substring(deadlineResult.span[1]);
-    LocalDateTime start = detectTime(restText);
+    LocalDateTime[] range = detectTimeRange(restText, inheritedDate);
+    LocalDateTime start = range != null ? range[0] : detectTime(restText, inheritedDate);
+    LocalDateTime end = range != null ? range[1] : null;
+    if (start != null && end != null && !end.isAfter(start)) {
+      end = null;
+    }
     if (start != null && deadline != null && deadline.isBefore(start)) {
       // 截止早于开始属于报名截止等补充时间，不作为待办截止时间
       deadline = null;
     }
     parsed.setStartTime(start);
+    parsed.setEndTime(end);
     parsed.setDeadline(deadline);
 
     boolean confident = (start != null || deadline != null) && StringUtils.hasText(location);
@@ -198,7 +459,7 @@ public class AiParseService {
               "^(今天|明天|后天|大后天|今晚|明晚|今早|明早|本周|下周|这周|周[一二三四五六日天]|星期[一二三四五六日天])\\s*", "");
       trimmed =
           trimmed.replaceFirst(
-              "^(凌晨|早上|上午|中午|下午|傍晚|晚上)?\\s*(\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*[:：点时]\\s*(\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?\\s*",
+              "^(凌晨|早上|上午|中午|下午|傍晚|晚上)?\\s*(\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*[:：点时]\\s*(\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?(?:\\s*(?:到|至|-|—|~|～)\\s*(?:凌晨|早上|上午|中午|下午|傍晚|晚上)?\\s*(?:\\d{1,2}|[零一二三四五六七八九十两]{1,3})\\s*[:：点时]\\s*(?:\\d{1,2}|半|[零一二三四五六七八九十]{1,3})?\\s*分?)?\\s*",
               "");
       if (StringUtils.hasText(location)) {
         trimmed =
@@ -257,9 +518,105 @@ public class AiParseService {
   }
 
   private LocalDateTime detectTime(String text) {
+    return detectTime(text, null);
+  }
+
+  private LocalDateTime[] detectTimeRange(String text, LocalDate inheritedDate) {
+    if (!StringUtils.hasText(text)) {
+      return null;
+    }
+    Matcher m = TIME_RANGE_PATTERN.matcher(text);
+    if (!m.find()) {
+      return null;
+    }
+    String startPeriod = m.group(1);
+    Integer startHour = parseFlexibleHour(m.group(2));
+    int startMin = parseFlexibleMinute(m.group(4));
+    String endPeriod = m.group(5);
+    Integer endHour = parseFlexibleHour(m.group(6));
+    int endMin = parseFlexibleMinute(m.group(8));
+    if (startHour == null || endHour == null) {
+      return null;
+    }
+    String contextPeriod = startPeriod != null ? startPeriod : findPeriodInText(text);
+    startHour = applyPeriod(startHour, contextPeriod);
+    if (endPeriod != null) {
+      endHour = applyPeriod(endHour, endPeriod);
+    } else if (containsAny(contextPeriod, "下午", "晚上", "傍晚", "今晚", "明晚", "夜间")
+        && endHour < 12) {
+      endHour += 12;
+    } else if (endHour < startHour && endHour + 12 <= 23) {
+      endHour += 12;
+    }
+    startHour = Math.min(Math.max(startHour, 0), 23);
+    endHour = Math.min(Math.max(endHour, 0), 23);
+    startMin = Math.min(Math.max(startMin, 0), 59);
+    endMin = Math.min(Math.max(endMin, 0), 59);
+
+    LocalDate date = detectDateOnly(text);
+    LocalDate finalDate = date != null ? date : (inheritedDate != null ? inheritedDate : LocalDate.now());
+    LocalDateTime start = LocalDateTime.of(finalDate, LocalTime.of(startHour, startMin));
+    LocalDateTime end = LocalDateTime.of(finalDate, LocalTime.of(endHour, endMin));
+    if (!end.isAfter(start)) {
+      end = end.plusHours(1);
+    }
+    return new LocalDateTime[] {start, end};
+  }
+
+  private Integer parseFlexibleHour(String token) {
+    if (!StringUtils.hasText(token)) {
+      return null;
+    }
+    Integer num = parseIntOrNull(token);
+    if (num != null) {
+      return num;
+    }
+    int cn = cnToInt(token);
+    return cn >= 0 ? cn : null;
+  }
+
+  private int parseFlexibleMinute(String token) {
+    if (!StringUtils.hasText(token)) {
+      return 0;
+    }
+    if ("半".equals(token)) {
+      return 30;
+    }
+    Integer num = parseIntOrNull(token);
+    if (num != null) {
+      return num;
+    }
+    int cn = cnToInt(token);
+    return cn >= 0 ? cn : 0;
+  }
+
+  private String findPeriodInText(String text) {
+    for (String p : new String[] {"下午", "晚上", "傍晚", "今晚", "明晚", "夜间", "中午", "正午", "上午", "早上"}) {
+      if (text.contains(p)) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  private int applyPeriod(int hour, String period) {
+    if (period == null) {
+      return Math.min(hour, 23);
+    }
+    boolean afternoon = containsAny(period, "下午", "晚上", "傍晚", "今晚", "明晚", "夜间");
+    boolean noon = period.contains("中午") || period.contains("正午");
+    if ((afternoon || noon) && hour < 12) {
+      hour += 12;
+    }
+    return Math.min(hour, 23);
+  }
+
+  private LocalDate detectDateOnly(String text) {
     LocalDate today = LocalDate.now();
     LocalDate date = null;
-    if (text.contains("后天")) {
+    if (text.contains("大后天")) {
+      date = today.plusDays(3);
+    } else if (text.contains("后天")) {
       date = today.plusDays(2);
     } else if (text.contains("明天") || text.contains("明早") || text.contains("明晚")) {
       date = today.plusDays(1);
@@ -298,6 +655,12 @@ public class AiParseService {
         date = today.plusDays(diff);
       }
     }
+    return date;
+  }
+
+  private LocalDateTime detectTime(String text, LocalDate inheritedDate) {
+    LocalDate today = LocalDate.now();
+    LocalDate date = detectDateOnly(text);
 
     // 优先取位置最靠前的时间描述，数字与中文数字都支持
     Integer hour = null;
@@ -331,7 +694,7 @@ public class AiParseService {
     if (date == null && hour == null) {
       return null;
     }
-    LocalDate finalDate = date == null ? today : date;
+    LocalDate finalDate = date != null ? date : (inheritedDate != null ? inheritedDate : today);
     int finalHour = hour == null ? 9 : hour;
     int finalMinute = Math.min(Math.max(minute, 0), 59);
     return LocalDateTime.of(finalDate, LocalTime.of(finalHour, finalMinute));

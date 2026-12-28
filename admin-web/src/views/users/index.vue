@@ -24,18 +24,22 @@
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="phone" label="手机号" width="140" />
       <el-table-column prop="nickname" label="昵称" width="140" />
-      <el-table-column label="角色" width="100">
+      <el-table-column label="角色" width="100" align="center" header-align="center">
         <template #default="{ row }">
-          <el-tag :type="row.role === 1 ? 'warning' : 'info'" size="small">
-            {{ row.role === 1 ? '管理员' : '普通用户' }}
-          </el-tag>
+          <div class="cell-center">
+            <el-tag :type="row.role === 1 ? 'warning' : 'info'" size="small">
+              {{ row.role === 1 ? '管理员' : '普通用户' }}
+            </el-tag>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="100" align="center" header-align="center">
         <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ row.status === 1 ? '正常' : '禁用' }}
-          </el-tag>
+          <div class="cell-center">
+            <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
+              {{ row.status === 1 ? '正常' : '禁用' }}
+            </el-tag>
+          </div>
         </template>
       </el-table-column>
       <el-table-column prop="createTime" label="注册时间" min-width="170" />
@@ -112,6 +116,12 @@ onMounted(load);
 </script>
 
 <style scoped>
+.cell-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
 .toolbar {
   display: flex;
   gap: 12px;

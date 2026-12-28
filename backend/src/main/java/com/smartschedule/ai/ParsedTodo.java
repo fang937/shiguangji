@@ -12,6 +12,7 @@ public class ParsedTodo {
   private String location;
   private LocalDateTime deadline;
   private LocalDateTime startTime;
+  private LocalDateTime endTime;
 
   /** 学习/生活/工作/出行 */
   private String tag;

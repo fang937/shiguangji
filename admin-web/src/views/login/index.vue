@@ -108,15 +108,17 @@ async function login() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.16) 0%, #f4f4f6 48%, #e4e4e7 100%);
+  background-color: #eef2f8;
+  background-image: linear-gradient(180deg, #f8fafd 0%, #e6edf7 100%);
+  background-repeat: no-repeat;
 }
 .login-card {
   width: 420px;
   background: #ffffff;
-  border: 1px solid #e6e6ea;
-  border-radius: 22px;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 38px 36px;
-  box-shadow: 0 22px 54px rgba(24, 24, 27, 0.1);
+  box-shadow: 8px 8px 0 #000;
 }
 .brand {
   display: flex;
@@ -127,24 +129,27 @@ async function login() {
 .brand-logo {
   width: 48px;
   height: 48px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  color: #fbbf24;
+  border-radius: 0;
+  background: #000;
+  border: 2px solid #000;
+  color: #ffffff;
+  font-family: var(--font-display);
   font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  box-shadow: 0 8px 20px rgba(24, 24, 27, 0.25);
+  font-weight: 800;
+  box-shadow: none;
 }
 .brand-name {
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 700;
-  color: #18181b;
+  font-weight: 800;
+  color: #000;
 }
 .brand-sub {
   font-size: 12px;
-  color: #71717a;
+  color: #4b5563;
   margin-top: 2px;
 }
 .code-row {
@@ -155,23 +160,32 @@ async function login() {
 .login-btn {
   width: 100%;
   margin-top: 10px;
-  background: linear-gradient(135deg, #18181b 0%, #2b2b31 100%);
-  border: none;
+  background: #000;
+  border: 2px solid #000;
+  border-radius: 0;
   color: #ffffff;
 }
+.login-btn:hover {
+  background: #ffffff;
+  color: #000;
+  border-color: #000;
+}
 .dev-tip {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #b45309;
-  border-radius: 10px;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #111827;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #4a90e2;
   padding: 10px 14px;
   font-size: 13px;
   margin-bottom: 14px;
+  font-family: var(--font-display);
 }
 .tips {
   margin-top: 20px;
   text-align: center;
-  color: #a1a1aa;
+  color: #4b5563;
   font-size: 12px;
+  font-family: var(--font-display);
 }
 </style>

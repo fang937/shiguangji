@@ -146,7 +146,6 @@ onUnload(() => {
 .splash {
   position: relative;
   min-height: 100vh;
-  background: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -159,12 +158,13 @@ onUnload(() => {
   top: 72rpx;
   right: 34rpx;
   padding: 10rpx 26rpx;
-  border-radius: 999rpx;
-  background: #f5f6f8;
-  border: 1rpx solid #e5e7eb;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: 700;
   z-index: 5;
 }
 .center-stage {
@@ -183,17 +183,18 @@ onUnload(() => {
   align-items: center;
   justify-content: center;
   margin-bottom: 32rpx;
+  background: #ffffff;
+  border: 3px solid #000;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 #000;
   animation: popIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .emblem-halo {
   position: absolute;
   inset: -12rpx;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(6, 199, 85, 0.14) 0%,
-    rgba(6, 199, 85, 0) 70%
-  );
+  border-radius: 0;
+  border: 2px solid #000;
+  background: transparent;
   animation: haloPulse 1.9s ease-out infinite;
 }
 .emblem-img {
@@ -203,9 +204,10 @@ onUnload(() => {
   height: 164rpx;
 }
 .title {
+  font-family: var(--font-display);
   font-size: 52rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
   letter-spacing: 6rpx;
   opacity: 0;
   animation: fadeUp 0.55s ease-out 0.16s forwards;
@@ -213,7 +215,7 @@ onUnload(() => {
 .subtitle {
   margin-top: 14rpx;
   font-size: 25rpx;
-  color: #6b7280;
+  color: #4b5563;
   letter-spacing: 0.6rpx;
   opacity: 0;
   animation: fadeUp 0.55s ease-out 0.28s forwards;
@@ -221,28 +223,31 @@ onUnload(() => {
 .progress-track {
   margin-top: 56rpx;
   width: 220rpx;
-  height: 5rpx;
-  border-radius: 999rpx;
-  background: #edf0f3;
+  height: 14rpx;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
   overflow: hidden;
 }
 .progress-bar {
   height: 100%;
   width: 0%;
-  border-radius: 999rpx;
-  background: #06c755;
+  border-radius: 0;
+  background: #000;
   animation: fillProgress 1.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 .status-text {
   margin-top: 18rpx;
+  font-family: var(--font-display);
   font-size: 23rpx;
-  color: #049c42;
+  color: #4b5563;
 }
 .footer {
   position: absolute;
   bottom: 62rpx;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
   letter-spacing: 2rpx;
 }
 

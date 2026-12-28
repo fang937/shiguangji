@@ -12,10 +12,16 @@
         maxlength="300"
       />
       <view class="row gap mt">
-        <view class="btn-outline flex-1" @click="readClipboard">读取剪贴板</view>
-        <view class="btn-primary flex-1" @click="resolve">{{
-          resolving ? '解析中...' : '解析行程'
-        }}</view>
+        <view class="btn-17 flex-1" @click="readClipboard">
+          <view class="text-container">
+            <text class="text">读取剪贴板</text>
+          </view>
+        </view>
+        <view class="btn-17 flex-1" @click="resolve">
+          <view class="text-container">
+            <text class="text">{{ resolving ? '解析中...' : '解析行程' }}</text>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -59,9 +65,13 @@
           <text class="v">{{ item.remark || '未开放' }}</text>
         </view>
 
-        <view class="btn-primary mt" @click="copySchedule(item)">{{
-          copyingCode === item.shareCode ? '复制中...' : '复制到我的行程'
-        }}</view>
+        <view class="btn-17 mt" @click="copySchedule(item)">
+          <view class="text-container">
+            <text class="text">{{
+              copyingCode === item.shareCode ? '复制中...' : '复制到我的行程'
+            }}</text>
+          </view>
+        </view>
       </view>
       <view class="muted center">复制后为你的独立行程，不会与好友同步</view>
     </view>
@@ -157,22 +167,24 @@ onLoad((options) => {
 .share-item {
   margin-top: 22rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #eff1f4;
+  border-top: 1px solid rgba(0, 0, 0, 0.16);
 }
 .kv {
   display: flex;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .k {
   width: 130rpx;
-  color: #6b7280;
+  color: #4b5563;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 26rpx;
 }
 .v {
   flex: 1;
   font-size: 28rpx;
-  color: #191f28;
+  color: #111827;
 }
 .center {
   text-align: center;

@@ -74,6 +74,16 @@ public class SmartScheduleProperties {
   @Data
   public static class Ai {
     private Deepseek deepseek = new Deepseek();
+    private Asr asr = new Asr();
+  }
+
+  @Data
+  public static class Asr {
+    private String apiUrl = "https://api.siliconflow.cn/v1/audio/transcriptions";
+    private String apiKey;
+    private String model = "FunAudioLLM/SenseVoiceSmall";
+    private boolean allowNoKey = false;
+    private long timeoutMillis = 30000;
   }
 
   @Data

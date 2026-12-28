@@ -7,6 +7,7 @@ import com.smartschedule.entity.User;
 import com.smartschedule.mapper.ScheduleMapper;
 import com.smartschedule.mapper.UserMapper;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -69,7 +70,7 @@ public class ReminderService {
         continue;
       }
       int stage = resolveStage(schedule, now);
-      if (stage == 0 || inQuietHours(user, now.toLocalTime())) {
+      if (stage == 0 || inQuietHours(user, now)) {
         continue;
       }
       String key = STAGE_KEY_PREFIX + schedule.getId();
@@ -160,10 +161,61 @@ public class ReminderService {
     };
   }
 
-  private boolean inQuietHours(User user, LocalTime now) {
+  boolean inQuietHours(User user, LocalDateTime now) {
+    if (user == null || now == null) {
+      return false;
+    }
     LocalTime start = user.getQuietStart();
     LocalTime end = user.getQuietEnd();
-    if (start == null || end == null || start.equals(end)) {
+    if (start == null || end == null) {
+      return false;
+    }
+    String mode =
+        user.getQuietMode() == null || user.getQuietMode().isBlank()
+            ? "daily"
+            : user.getQuietMode().trim();
+    LocalDate today = now.toLocalDate();
+    LocalTime nowTime = now.toLocalTime();
+    LocalDate startDate = user.getQuietStartDate();
+    LocalDate endDate = user.getQuietEndDate();
+
+    switch (mode) {
+      case "single_day":
+        if (startDate == null || start.equals(end)) {
+          return false;
+        }
+        LocalDateTime singleStart = startDate.atTime(start);
+        LocalDateTime singleEnd =
+            start.isBefore(end) ? startDate.atTime(end) : startDate.plusDays(1).atTime(end);
+        return !now.isBefore(singleStart) && now.isBefore(singleEnd);
+      case "multi_day_continuous":
+        if (startDate == null) {
+          return false;
+        }
+        LocalDate effectiveEndDate = endDate == null ? startDate : endDate;
+        LocalDateTime contStart = startDate.atTime(start);
+        LocalDateTime contEnd = effectiveEndDate.atTime(end);
+        if (!contEnd.isAfter(contStart)) {
+          return false;
+        }
+        return !now.isBefore(contStart) && now.isBefore(contEnd);
+      case "multi_day_daily":
+        if (startDate == null) {
+          return false;
+        }
+        LocalDate rangeEnd = endDate == null ? startDate : endDate;
+        if (today.isBefore(startDate) || today.isAfter(rangeEnd)) {
+          return false;
+        }
+        return matchesDailyTimeRange(nowTime, start, end);
+      case "daily":
+      default:
+        return matchesDailyTimeRange(nowTime, start, end);
+    }
+  }
+
+  private boolean matchesDailyTimeRange(LocalTime now, LocalTime start, LocalTime end) {
+    if (start.equals(end)) {
       return false;
     }
     if (start.isBefore(end)) {

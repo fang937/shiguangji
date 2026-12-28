@@ -2,8 +2,8 @@
     "name" : "拾光集",
     "appid" : "__UNI__9138787",
     "description" : "通知抓取 + AI排程 + 推送中心 + 通讯录加好友 + 好友两级授权",
-    "versionName" : "1.3.1",
-    "versionCode" : "131",
+    "versionName" : "1.3.4",
+    "versionCode" : "134",
     "transformPx" : false,
     "app-plus" : {
         "usingComponents" : true,

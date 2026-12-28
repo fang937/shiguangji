@@ -1,0 +1,14 @@
+export type NativeSpeechEventCallback = (eventJson : string) => void
+
+export type NativeSpeechInspectResult = {
+  sdkInt : number
+  brand : string
+  model : string
+  hasPermission : boolean
+  recognitionAvailable : boolean
+  onDeviceAvailable : boolean
+  realServices : Array<string>
+  nonGoogleServices : Array<string>
+  allServices : Array<string>
+  hasIntentActivity : boolean
+}

@@ -10,6 +10,7 @@
  * 3. 完整支持所有后端推送类型：reminder / share_link / schedule_replan / friend_* / grant_* / system。
  */
 import { pushApi } from '@/api/push';
+import { isCurrentUserInQuietWindow } from '@/services/quietHours';
 import { isLogin } from '@/utils/auth';
 
 export const PUSH_CHANNEL_IMPORTANT = 'smartschedule_important';
@@ -579,6 +580,16 @@ export function handleIncomingPush(payload) {
 
   // 立即刷新未读数与角标，并通知所有订阅页面（首页/好友页/消息中心）
   refreshUnreadCount();
+
+  // 免打扰时段内静默拦截提醒弹窗与系统横幅通知
+  const suppressByQuiet =
+    (type === 'reminder' || type === 'schedule_reminder' || type === 'schedule_replan') &&
+    isCurrentUserInQuietWindow();
+  if (suppressByQuiet) {
+    uni.$emit('notify', payload);
+    return;
+  }
+
   showSystemNotification(title, content, payload);
 
   if (type === 'share_link') {

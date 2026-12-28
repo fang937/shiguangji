@@ -110,42 +110,44 @@ function confirm() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(17, 24, 39, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1200;
+  z-index: 1350;
   padding: 32rpx;
 }
 .tp-panel {
   width: 620rpx;
   max-width: 400px;
   background: #ffffff;
-  border-radius: 28rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.18);
+  box-shadow: 8px 8px 0 #000;
 }
 .tp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 26rpx 32rpx;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid #000;
 }
 .tp-title {
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 600;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .tp-cancel {
   font-size: 28rpx;
-  color: #6b7280;
+  color: #4b5563;
   padding: 6rpx 8rpx;
 }
 .tp-confirm {
   font-size: 28rpx;
   font-weight: 700;
-  color: #06c755;
+  color: #000;
   padding: 6rpx 8rpx;
 }
 .tp-preview {
@@ -168,15 +170,16 @@ function confirm() {
 }
 .tp-preset {
   padding: 8rpx 22rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  border: 1.5px solid #000;
+  background: #ffffff;
+  color: #4b5563;
   font-size: 24rpx;
 }
 .tp-preset.active {
-  background: #e8f9ef;
-  color: #049c42;
-  font-weight: 600;
+  background: #000;
+  color: #ffffff;
+  font-weight: 700;
 }
 .tp-columns {
   display: flex;
@@ -185,8 +188,9 @@ function confirm() {
 }
 .tp-col {
   flex: 1;
-  background: #f5f6f8;
-  border-radius: 18rpx;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  border-radius: 0;
   padding: 14rpx 10rpx;
 }
 .tp-col-label {
@@ -209,8 +213,8 @@ function confirm() {
   margin-bottom: 6rpx;
 }
 .tp-option.active {
-  background: #06c755;
+  background: #000;
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 </style>

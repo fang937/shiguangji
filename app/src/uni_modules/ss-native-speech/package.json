@@ -1,0 +1,48 @@
+{
+  "id": "ss-native-speech",
+  "displayName": "Android 原生语音识别",
+  "version": "1.0.0",
+  "description": "零外部依赖的纯 Android 原生 SpeechRecognizer + OnDevice + RecognizerIntent 语音识别 UTS 插件",
+  "keywords": [
+    "speech",
+    "voice",
+    "android",
+    "native"
+  ],
+  "repository": "",
+  "engines": {
+    "HBuilderX": "^4.0.0"
+  },
+  "dcloudext": {
+    "type": "uts",
+    "sale": {
+      "regular": {
+        "price": "0.00"
+      },
+      "sourcecode": {
+        "price": "0.00"
+      }
+    }
+  },
+  "uni_modules": {
+    "dependencies": [],
+    "encrypt": [],
+    "platforms": {
+      "client": {
+        "Vue": {
+          "vue2": "n",
+          "vue3": "y"
+        },
+        "App": {
+          "app-android": {
+            "minVersion": "26"
+          }
+        },
+        "H5-mobile": {
+          "Chrome": "y",
+          "Safari": "y"
+        }
+      }
+    }
+  }
+}
