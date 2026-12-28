@@ -1,6 +1,7 @@
 package com.smartschedule.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.smartschedule.ai.AiParseService;
 import com.smartschedule.common.BusinessException;
 import com.smartschedule.common.Result;
 import com.smartschedule.dto.CampusCommitRequest;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
  * 支持解析超星学习通作业 DDL、考试安排、教务周课表文本、WakeUp JSON 与 .ics，
  * 并支持一键批量去重导入为本人行程（Schedule）或待办（Todo）。
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/campus")
 public class CampusController {
@@ -39,12 +42,17 @@ public class CampusController {
   private final ScheduleService scheduleService;
   private final TodoService todoService;
   private final PpOcrClient ppOcrClient;
+  private final AiParseService aiParseService;
 
   public CampusController(
-      ScheduleService scheduleService, TodoService todoService, PpOcrClient ppOcrClient) {
+      ScheduleService scheduleService,
+      TodoService todoService,
+      PpOcrClient ppOcrClient,
+      AiParseService aiParseService) {
     this.scheduleService = scheduleService;
     this.todoService = todoService;
     this.ppOcrClient = ppOcrClient;
+    this.aiParseService = aiParseService;
   }
 
   /** 上传 PDF 或课表图片，通过 Baidu AI Studio PP-OCR (PP-StructureV3) 解析为结构化周课表与日程 */
@@ -69,6 +77,26 @@ public class CampusController {
         ppOcrClient.parseDocument(file.getBytes(), file.getOriginalFilename());
     Map<String, Object> parsed =
         TimetableDocumentParser.parse(ocr, LocalDate.now(), semDate, weeksAhead);
+    String rawSource =
+        StringUtils.hasText(ocr.fullMarkdown()) ? ocr.fullMarkdown() : ocr.plainText();
+    // 优先使用 DeepSeek 清洗并结构化 PP-OCR 教务课表（彻底解决正方/强智多课同格、表头漏列、冗长字段问题），失败时自动沿用本地规则结果
+    if (StringUtils.hasText(rawSource)) {
+      List<Map<String, Object>> aiCourses = aiParseService.parseTimetableFromOcr(rawSource);
+      if (!aiCourses.isEmpty()) {
+        List<String> conflicts = TimetableDocumentParser.detectConflicts(aiCourses);
+        parsed.put("courses", aiCourses);
+        parsed.put("courseCount", aiCourses.size());
+        parsed.put("conflicts", conflicts);
+      }
+    }
+    int courseCount = ((Number) parsed.getOrDefault("courseCount", 0)).intValue();
+    log.info(
+        "PP-OCR 解析完成 file={}, htmlTables={}, courses={}, items={}, rawLen={}",
+        file.getOriginalFilename(),
+        ocr.htmlTables() == null ? 0 : ocr.htmlTables().size(),
+        courseCount,
+        parsed.getOrDefault("itemCount", 0),
+        rawSource == null ? 0 : rawSource.length());
     parsed.put("fileName", file.getOriginalFilename());
     return Result.ok(parsed);
   }

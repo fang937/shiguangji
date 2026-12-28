@@ -36,3 +36,9 @@ export function startNativeAudioRecord() {}
 export function stopNativeAudioRecord() {}
 
 export function cancelNativeAudioRecord() {}
+
+export function onNativeFileEvent() {}
+
+export function offNativeFileEvent() {}
+
+export function pickNativeFile() {}

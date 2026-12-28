@@ -37,7 +37,7 @@ public final class TimetableDocumentParser {
   private static final Pattern ANY_TAG = Pattern.compile("<[^>]+>");
 
   private static final Pattern PERIOD_RANGE =
-      Pattern.compile("第?\\s*(\\d{1,2})\\s*[-~至到]\\s*(\\d{1,2})\\s*节?");
+      Pattern.compile("第?\\s*(\\d{1,2})\\s*[-~至到,，、]\\s*(\\d{1,2})\\s*节?");
   private static final Pattern PERIOD_SINGLE = Pattern.compile("第?\\s*(\\d{1,2})\\s*节");
   private static final Pattern CLOCK_RANGE =
       Pattern.compile("(\\d{1,2})[:：](\\d{2})\\s*[-~至到]\\s*(\\d{1,2})[:：](\\d{2})");
@@ -47,7 +47,7 @@ public final class TimetableDocumentParser {
   private static final Pattern WEEK_LIST =
       Pattern.compile("(\\d{1,2}(?:\\s*[,，、]\\s*\\d{1,2})+)\\s*周");
   private static final Pattern LOCATION_LABELED =
-      Pattern.compile("(?:地点|教室|考场|上课地点|位置)[:：]\\s*([^\\s,，;；/\\n]+)");
+      Pattern.compile("(?:地点|教室|场地|考场|上课地点|位置)[:：]?\\s*([^\\s,，;；/\\n]+)");
   private static final Pattern LOCATION_AT = Pattern.compile("@\\s*([^\\s,，;；/\\n]+)");
   private static final Pattern LOCATION_ROOM =
       Pattern.compile(
@@ -91,6 +91,18 @@ public final class TimetableDocumentParser {
     if (ocr.htmlTables() != null) {
       for (String tableHtml : ocr.htmlTables()) {
         for (Map<String, Object> c : parseHtmlTable(tableHtml)) {
+          String key = dedupKey(c);
+          if (courseDedup.add(key)) {
+            courses.add(c);
+          }
+        }
+      }
+    }
+
+    // 若未提取出 HTML 表格，尝试把 Markdown 管道表转换为 HTML 表格解析
+    if (courses.isEmpty() && StringUtils.hasText(ocr.fullMarkdown())) {
+      for (String mdTableHtml : extractMarkdownTablesAsHtml(ocr.fullMarkdown())) {
+        for (Map<String, Object> c : parseHtmlTable(mdTableHtml)) {
           String key = dedupKey(c);
           if (courseDedup.add(key)) {
             courses.add(c);
@@ -187,10 +199,11 @@ public final class TimetableDocumentParser {
       }
     }
 
-    // 查找表头行（包含 >= 3 个星期列）
+    // 查找表头行（扫描前 10 行，兼容含标题/学号/学期说明的多行表头）
     int headerRowIdx = -1;
     Map<Integer, Integer> colToDay = new LinkedHashMap<>();
-    for (int r = 0; r < Math.min(maxRow, 4); r++) {
+    int scanRows = Math.min(maxRow, 10);
+    for (int r = 0; r < scanRows; r++) {
       Map<Integer, Integer> candidate = new LinkedHashMap<>();
       Map<Integer, GridCell> rowMap = grid.get(r);
       if (rowMap == null) continue;
@@ -206,6 +219,27 @@ public final class TimetableDocumentParser {
         headerRowIdx = r;
         colToDay = candidate;
         break;
+      }
+    }
+    // 兜底：部分课表表头仅写单字「一 / 二 / 三 / 四 / 五 / 六 / 日」
+    if (headerRowIdx < 0) {
+      for (int r = 0; r < scanRows; r++) {
+        Map<Integer, Integer> candidate = new LinkedHashMap<>();
+        Map<Integer, GridCell> rowMap = grid.get(r);
+        if (rowMap == null) continue;
+        for (int c = 0; c < maxCol; c++) {
+          GridCell cell = rowMap.get(c);
+          if (cell == null) continue;
+          int dow = detectSingleCharWeekday(cell.text);
+          if (dow > 0) {
+            candidate.put(c, dow);
+          }
+        }
+        if (candidate.size() >= 5) {
+          headerRowIdx = r;
+          colToDay = candidate;
+          break;
+        }
       }
     }
     if (headerRowIdx < 0 || colToDay.isEmpty()) {
@@ -524,19 +558,74 @@ public final class TimetableDocumentParser {
 
   private static int detectWeekdayHeader(String text) {
     String s = text.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
-    if (s.contains("周一") || s.contains("星期一") || s.equals("mon") || s.equals("monday")) return 1;
-    if (s.contains("周二") || s.contains("星期二") || s.equals("tue") || s.equals("tuesday")) return 2;
-    if (s.contains("周三") || s.contains("星期三") || s.equals("wed") || s.equals("wednesday")) return 3;
-    if (s.contains("周四") || s.contains("星期四") || s.equals("thu") || s.equals("thursday")) return 4;
-    if (s.contains("周五") || s.contains("星期五") || s.equals("fri") || s.equals("friday")) return 5;
-    if (s.contains("周六") || s.contains("星期六") || s.equals("sat") || s.equals("saturday")) return 6;
+    if (s.contains("周一") || s.contains("星期一") || s.contains("礼拜一") || s.contains("周1") || s.contains("星期1") || s.startsWith("mon")) return 1;
+    if (s.contains("周二") || s.contains("星期二") || s.contains("礼拜二") || s.contains("周2") || s.contains("星期2") || s.startsWith("tue")) return 2;
+    if (s.contains("周三") || s.contains("星期三") || s.contains("礼拜三") || s.contains("周3") || s.contains("星期3") || s.startsWith("wed")) return 3;
+    if (s.contains("周四") || s.contains("星期四") || s.contains("礼拜四") || s.contains("周4") || s.contains("星期4") || s.startsWith("thu")) return 4;
+    if (s.contains("周五") || s.contains("星期五") || s.contains("礼拜五") || s.contains("周5") || s.contains("星期5") || s.startsWith("fri")) return 5;
+    if (s.contains("周六") || s.contains("星期六") || s.contains("礼拜六") || s.contains("周6") || s.contains("星期6") || s.startsWith("sat")) return 6;
     if (s.contains("周日")
         || s.contains("周天")
         || s.contains("星期日")
         || s.contains("星期天")
-        || s.equals("sun")
-        || s.equals("sunday")) return 7;
+        || s.contains("礼拜日")
+        || s.contains("礼拜天")
+        || s.contains("周7")
+        || s.contains("星期7")
+        || s.startsWith("sun")) return 7;
     return 0;
+  }
+
+  private static int detectSingleCharWeekday(String text) {
+    String s = text.replaceAll("\\s+", "");
+    return switch (s) {
+      case "一" -> 1;
+      case "二" -> 2;
+      case "三" -> 3;
+      case "四" -> 4;
+      case "五" -> 5;
+      case "六" -> 6;
+      case "日", "天" -> 7;
+      default -> 0;
+    };
+  }
+
+  private static List<String> extractMarkdownTablesAsHtml(String markdown) {
+    List<String> tables = new ArrayList<>();
+    String[] lines = markdown.split("\\r?\\n");
+    List<String> block = new ArrayList<>();
+    for (String raw : lines) {
+      String line = raw.trim();
+      if (line.startsWith("|") && line.endsWith("|") && line.length() >= 3) {
+        block.add(line);
+      } else {
+        if (block.size() >= 3) {
+          tables.add(markdownRowsToHtmlTable(block));
+        }
+        block.clear();
+      }
+    }
+    if (block.size() >= 3) {
+      tables.add(markdownRowsToHtmlTable(block));
+    }
+    return tables;
+  }
+
+  private static String markdownRowsToHtmlTable(List<String> rows) {
+    StringBuilder sb = new StringBuilder("<table>");
+    for (String row : rows) {
+      String inner = row.substring(1, row.length() - 1);
+      if (inner.replaceAll("[\\s|:\\-]", "").isEmpty()) {
+        continue;
+      }
+      sb.append("<tr>");
+      for (String cell : inner.split("\\|", -1)) {
+        sb.append("<td>").append(cell.trim()).append("</td>");
+      }
+      sb.append("</tr>");
+    }
+    sb.append("</table>");
+    return sb.toString();
   }
 
   private static int[] detectRowPeriod(Map<Integer, GridCell> rowMap, int firstDayCol) {
@@ -575,6 +664,13 @@ public final class TimetableDocumentParser {
       int p = safeInt(ms.group(1), -1);
       if (p >= 1 && p <= 12) return new int[] {p, p};
     }
+    String compactLabel = label.replaceAll("\\s+", "");
+    if (compactLabel.contains("一二") || compactLabel.contains("一、二")) return new int[] {1, 2};
+    if (compactLabel.contains("三四") || compactLabel.contains("三、四")) return new int[] {3, 4};
+    if (compactLabel.contains("五六") || compactLabel.contains("五、六")) return new int[] {5, 6};
+    if (compactLabel.contains("七八") || compactLabel.contains("七、八")) return new int[] {7, 8};
+    if (compactLabel.contains("九十") || compactLabel.contains("九、十")) return new int[] {9, 10};
+    if (compactLabel.contains("十一十二") || compactLabel.contains("十一、十二")) return new int[] {11, 12};
     Matcher bare = Pattern.compile("\\b(\\d{1,2})\\b").matcher(label);
     if (bare.find()) {
       int p = safeInt(bare.group(1), -1);

@@ -10,8 +10,8 @@ export const aiApi = {
     http.post('/ai/parse-batch', { text }, { showError: false }),
   /** 解析并直接入库 */
   createTodo: (text) => http.post('/ai/todo', { text }),
-  /** 上传音频文件至服务端 ASR 转文字（Tier 3 兜底） */
-  speechToText: async (filePathOrBlob, fileName = 'voice.mp3') => {
+  /** 上传音频文件至服务端 ASR 转文字（本地离线 SenseVoice / OpenAI 兼容接口） */
+  speechToText: async (filePathOrBlob, fileName = 'voice.wav') => {
     const token = getToken();
     const url = `${getBaseUrl()}/ai/speech-to-text`;
 
@@ -27,7 +27,7 @@ export const aiApi = {
     if (resp.status === 200 && json.code === 200) {
       return json.data && json.data.text ? json.data.text : '';
     }
-    throw new Error(json.message || '服务端暂未配置云端语音转写密钥');
+    throw new Error(json.message || '语音转写失败，请重试');
     // #endif
 
     // #ifndef H5
@@ -37,7 +37,7 @@ export const aiApi = {
         filePath: filePathOrBlob,
         name: 'file',
         header: token ? { satoken: token } : {},
-        timeout: 45000,
+        timeout: 60000,
         sslVerify: false,
         success: (res) => {
           let body = {};
@@ -50,7 +50,7 @@ export const aiApi = {
             resolve(body.data && body.data.text ? body.data.text : '');
             return;
           }
-          reject(new Error(body.message || `云端语音转写不可用 (${res.statusCode})`));
+          reject(new Error(body.message || `语音转写失败 (${res.statusCode})`));
         },
         fail: (err) => {
           reject(new Error((err && err.errMsg) || '上传录音失败'));

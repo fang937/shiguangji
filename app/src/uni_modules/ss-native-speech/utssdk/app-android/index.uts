@@ -13,23 +13,28 @@ import Intent from "android.content.Intent";
 import AudioFormat from "android.media.AudioFormat";
 import AudioRecord from "android.media.AudioRecord";
 import MediaRecorder from "android.media.MediaRecorder";
+import Uri from "android.net.Uri";
 import Build from "android.os.Build";
 import Bundle from "android.os.Bundle";
 import Handler from "android.os.Handler";
 import Looper from "android.os.Looper";
+import OpenableColumns from "android.provider.OpenableColumns";
 import Settings from "android.provider.Settings";
 import RecognitionListener from "android.speech.RecognitionListener";
 import RecognitionService from "android.speech.RecognitionService";
 import RecognizerIntent from "android.speech.RecognizerIntent";
 import SpeechRecognizer from "android.speech.SpeechRecognizer";
+import MimeTypeMap from "android.webkit.MimeTypeMap";
 import File from "java.io.File";
 import FileInputStream from "java.io.FileInputStream";
 import FileOutputStream from "java.io.FileOutputStream";
+import InputStream from "java.io.InputStream";
 import Runnable from "java.lang.Runnable";
 import System from "java.lang.System";
 import Thread from "java.lang.Thread";
 
 const REQ_CODE : Int = 42108;
+const REQ_CODE_FILE : Int = 42109;
 const QUERY_FLAGS : Int = 0;
 const MAX_RESULTS : Int = 3;
 const RESULT_OK : Int = -1;
@@ -72,6 +77,8 @@ class CandidateItem {
 
 let mainHandler : Handler = new Handler(Looper.getMainLooper());
 let eventListener : ((eventJson : string) => void) | null = null;
+let fileEventListener : ((eventJson : string) => void) | null = null;
+let pendingFilePickCallback : ((requestCode : Int, resultCode : Int, data : Intent | null) => void) | null = null;
 
 let currentRecognizer : SpeechRecognizer | null = null;
 let currentLatestPartial : string = "";
@@ -186,6 +193,85 @@ function emitRecordDone(filePath : string, durationMs : Long) : void {
 
 function emitRecordError(message : string) : void {
   dispatchEvent("{\"type\":\"record_error\",\"message\":\"" + jsonEscape(message) + "\"}");
+}
+
+function dispatchFileEvent(json : string) : void {
+  runOnMain(() => {
+    const cb = fileEventListener;
+    if (cb != null) {
+      try {
+        cb(json);
+      } catch (_e) {
+        // ignore
+      }
+    }
+  });
+}
+
+function emitFilePickDone(filePath : string, name : string, size : Long) : void {
+  dispatchFileEvent(
+    "{\"type\":\"file_pick_done\",\"filePath\":\"" + jsonEscape(filePath)
+    + "\",\"name\":\"" + jsonEscape(name)
+    + "\",\"size\":" + size.toString() + "}"
+  );
+}
+
+function emitFilePickCancel() : void {
+  dispatchFileEvent("{\"type\":\"file_pick_cancel\"}");
+}
+
+function emitFilePickError(message : string) : void {
+  dispatchFileEvent("{\"type\":\"file_pick_error\",\"message\":\"" + jsonEscape(message) + "\"}");
+}
+
+function clearPendingFilePick() : void {
+  if (pendingFilePickCallback != null) {
+    try {
+      UTSAndroid.offAppActivityResult(pendingFilePickCallback!);
+    } catch (_e) {
+      // ignore
+    }
+    pendingFilePickCallback = null;
+  }
+}
+
+function sanitizeFileName(raw : string) : string {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charAt(i);
+    const code : number = raw.charCodeAt(i) ?? 0;
+    const isAsciiSafe =
+      (code >= 48 && code <= 57) ||
+      (code >= 65 && code <= 90) ||
+      (code >= 97 && code <= 122) ||
+      ch == "." || ch == "_" || ch == "-";
+    const isCjk = code >= 0x4E00 && code <= 0x9FA5;
+    out += (isAsciiSafe || isCjk) ? ch : "_";
+  }
+  return out.length > 0 ? out : "file.bin";
+}
+
+function inferExtFromMime(mime : string) : string {
+  const lower = mime.toLowerCase();
+  if (lower.indexOf("pdf") >= 0) return "pdf";
+  if (lower.indexOf("wav") >= 0) return "wav";
+  if (lower.indexOf("mpeg") >= 0 || lower.indexOf("mp3") >= 0) return "mp3";
+  if (lower.indexOf("mp4") >= 0 || lower.indexOf("m4a") >= 0) return "m4a";
+  if (lower.indexOf("aac") >= 0) return "aac";
+  if (lower.indexOf("webm") >= 0) return "webm";
+  if (lower.indexOf("ogg") >= 0 || lower.indexOf("opus") >= 0) return "ogg";
+  if (lower.indexOf("flac") >= 0) return "flac";
+  if (lower.indexOf("amr") >= 0) return "amr";
+  if (lower.indexOf("png") >= 0) return "png";
+  if (lower.indexOf("jpeg") >= 0 || lower.indexOf("jpg") >= 0) return "jpg";
+  if (lower.indexOf("webp") >= 0) return "webp";
+  try {
+    const ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+    if (ext != null && ext.length > 0) return ext;
+  } catch (_e) {
+    // ignore
+  }
+  return "";
 }
 
 function clearStopTimeout() : void {
@@ -1059,4 +1145,165 @@ export function cancelNativeAudioRecord() : void {
   }
   emitVolume(0);
   emitState("idle", "");
+}
+
+/**
+ * 注册单一长连接原生文件选择事件监听器（独立于语音事件，函数名以 on 开头自动 keepAlive=true）。
+ */
+export function onNativeFileEvent(callback : (eventJson : string) => void) : void {
+  fileEventListener = callback;
+}
+
+/** 解绑原生文件选择事件监听器 */
+export function offNativeFileEvent() : void {
+  fileEventListener = null;
+}
+
+/**
+ * 纯原生 Android SAF 文件选择器（零 plus.android 反射，后台线程拷贝流至缓存目录）：
+ * 适用于 PDF / 图片课表导入与本地音频文件转写，兼容 Android 8–16 无需存储权限。
+ */
+export function pickNativeFile(
+  mimeType : string,
+  extraMimeTypesCsv : string,
+  cachePrefix : string,
+  maxBytes : number
+) : void {
+  runOnMain(() => {
+    const activity = UTSAndroid.getUniActivity();
+    if (activity == null) {
+      emitFilePickError("当前页面尚未就绪，请重试");
+      return;
+    }
+
+    const intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    const primaryMime = mimeType.length > 0 ? mimeType : "*/*";
+    intent.setType(primaryMime);
+
+    if (extraMimeTypesCsv.length > 0) {
+      const rawParts = extraMimeTypesCsv.split(",");
+      const cleaned : Array<string> = [];
+      for (let i = 0; i < rawParts.length; i++) {
+        const p = rawParts[i].trim();
+        if (p.length > 0) {
+          cleaned.push(p);
+        }
+      }
+      if (cleaned.length > 0) {
+        try {
+          intent.putExtra(Intent.EXTRA_MIME_TYPES, cleaned.toTypedArray());
+        } catch (_e) {
+          // 某些 ROM 若不接受 EXTRA_MIME_TYPES 则退回 primaryMime
+        }
+      }
+    }
+
+    const prefix = cachePrefix.length > 0 ? sanitizeFileName(cachePrefix) : "pick";
+    const maxLimit : Long = maxBytes > 0 ? maxBytes.toLong() : 0;
+
+    clearPendingFilePick();
+    const callback = (requestCode : Int, resultCode : Int, data : Intent | null) => {
+      if (requestCode != REQ_CODE_FILE) return;
+      clearPendingFilePick();
+      if (resultCode != RESULT_OK || data == null) {
+        emitFilePickCancel();
+        return;
+      }
+      const uri : Uri | null = data.getData();
+      if (uri == null) {
+        emitFilePickCancel();
+        return;
+      }
+
+      const appContext = UTSAndroid.getAppContext() ?? activity;
+      const targetUri = uri!;
+      new Thread(new UiTask(() => {
+        let inputStream : InputStream | null = null;
+        let outputStream : FileOutputStream | null = null;
+        let destFile : File | null = null;
+        try {
+          const resolver = appContext.getContentResolver();
+          const detectedMime = resolver.getType(targetUri) ?? "";
+          let displayName = "";
+          const cursor = resolver.query(targetUri, null, null, null, null);
+          if (cursor != null) {
+            try {
+              if (cursor.moveToFirst()) {
+                const nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIdx >= 0) {
+                  displayName = cursor.getString(nameIdx) ?? "";
+                }
+              }
+            } finally {
+              try { cursor.close(); } catch (_ec) {}
+            }
+          }
+
+          if (displayName.trim().length == 0) {
+            const ext = inferExtFromMime(detectedMime);
+            displayName = ext.length > 0 ? (prefix + "." + ext) : (prefix + ".bin");
+          } else if (displayName.indexOf(".") < 0) {
+            const ext = inferExtFromMime(detectedMime);
+            if (ext.length > 0) {
+              displayName = displayName + "." + ext;
+            }
+          }
+
+          const safeName = sanitizeFileName(displayName);
+          destFile = new File(
+            appContext.getCacheDir(),
+            prefix + "_" + System.currentTimeMillis().toString() + "_" + safeName
+          );
+
+          inputStream = resolver.openInputStream(targetUri);
+          if (inputStream == null) {
+            emitFilePickError("无法读取所选文件内容，请重试");
+            return;
+          }
+          outputStream = new FileOutputStream(destFile!);
+          const buf = new ByteArray(8192);
+          let totalBytes : Long = 0;
+          while (true) {
+            const n = inputStream!.read(buf);
+            if (n <= 0) break;
+            totalBytes += n.toLong();
+            if (maxLimit > 0 && totalBytes > maxLimit) {
+              try { outputStream!.close(); } catch (_e1) {}
+              outputStream = null;
+              try { destFile!.delete(); } catch (_e2) {}
+              const mb = Math.max(1, Math.round(maxLimit.toDouble() / (1024.0 * 1024.0)));
+              emitFilePickError("文件过大，请选择不超过 " + mb.toString() + "MB 的文件");
+              return;
+            }
+            outputStream!.write(buf, 0, n);
+          }
+          outputStream!.flush();
+          if (totalBytes <= 0) {
+            try { destFile!.delete(); } catch (_e3) {}
+            emitFilePickError("所选文件为空，请重新选择");
+            return;
+          }
+          emitFilePickDone(destFile!.getAbsolutePath(), displayName, totalBytes);
+        } catch (_err) {
+          if (destFile != null) {
+            try { destFile!.delete(); } catch (_ed) {}
+          }
+          emitFilePickError("读取所选文件失败，请尝试重新选择");
+        } finally {
+          try { if (outputStream != null) outputStream!.close(); } catch (_ef1) {}
+          try { if (inputStream != null) inputStream!.close(); } catch (_ef2) {}
+        }
+      })).start();
+    };
+
+    pendingFilePickCallback = callback;
+    UTSAndroid.onAppActivityResult(callback);
+    try {
+      activity.startActivityForResult(intent, REQ_CODE_FILE);
+    } catch (_e) {
+      clearPendingFilePick();
+      emitFilePickError("无法打开系统文件选择器，请检查系统文件管理应用");
+    }
+  });
 }

@@ -46,6 +46,19 @@
         冲突提醒：{{ ocrConflicts[0] }}
       </view>
 
+      <view
+        v-if="!ocrLoading && ocrCourses.length === 0 && ocrRawPreview"
+        class="ocr-fallback mt-s"
+      >
+        <view class="ocr-fallback-title">已提取文档内容，但未自动匹配到标准课表结构</view>
+        <view class="ocr-fallback-text">{{ ocrRawPreview }}</view>
+        <view class="btn-17 xs mt-xs" @click="fillRawTextFromOcr">
+          <view class="text-container">
+            <text class="text">填入下方文本继续智能解析</text>
+          </view>
+        </view>
+      </view>
+
       <view v-if="ocrCourses.length > 0" class="ocr-result mt">
         <view class="row-between">
           <view class="sub strong">识别出的周课表（{{ ocrCourses.length }} 门）</view>
@@ -232,6 +245,8 @@ const ocrFileName = ref('');
 const ocrCourses = ref([]);
 const ocrConflicts = ref([]);
 const ocrExtraCount = ref(0);
+const ocrRawFull = ref('');
+const ocrRawPreview = ref('');
 
 const rawText = ref('');
 const weeksAhead = ref(2);
@@ -414,6 +429,8 @@ async function runOcr(picked) {
   if (!picked) return;
   ocrLoading.value = true;
   ocrFileName.value = picked.name || '课表文档';
+  ocrRawFull.value = '';
+  ocrRawPreview.value = '';
   try {
     const res = await uploadForOcr(picked, { weeksAhead: weeksAhead.value });
     ocrCourses.value = (res && res.courses) || [];
@@ -429,7 +446,10 @@ async function runOcr(picked) {
       selectedIds.value = mapped.map((x) => x._uid);
     }
     if (ocrCourses.value.length === 0 && extraItems.length === 0) {
-      uni.showToast({ title: '未在文档中识别到有效课程，请尝试更清晰的截图或 PDF', icon: 'none', duration: 2800 });
+      const md = String((res && res.rawMarkdown) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      ocrRawFull.value = md;
+      ocrRawPreview.value = md.length > 260 ? `${md.slice(0, 260)}...` : md;
+      uni.showToast({ title: '未自动识别到标准课表，请查看下方提取内容或更换更清晰文件', icon: 'none', duration: 3000 });
     } else {
       uni.showToast({
         title: `识别到 ${ocrCourses.value.length} 门课程`,
@@ -439,6 +459,12 @@ async function runOcr(picked) {
   } finally {
     ocrLoading.value = false;
   }
+}
+
+function fillRawTextFromOcr() {
+  if (!ocrRawFull.value) return;
+  rawText.value = ocrRawFull.value;
+  parseText();
 }
 
 async function handlePickPdf() {
@@ -708,6 +734,25 @@ function goCapture() {
   border: 1.5px solid #000;
   padding: 10rpx 16rpx;
   border-radius: 0;
+}
+.ocr-fallback {
+  background: #f8fafd;
+  border: 2px solid #000;
+  border-radius: 0;
+  padding: 16rpx;
+}
+.ocr-fallback-title {
+  font-family: var(--font-display);
+  font-size: 23rpx;
+  font-weight: 800;
+  color: #000;
+}
+.ocr-fallback-text {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #374151;
+  line-height: 1.45;
+  word-break: break-all;
 }
 .ocr-course-row {
   display: flex;

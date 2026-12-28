@@ -110,7 +110,7 @@
           <view class="vbtn vbtn-soft" @click="appendNextVoice">
             继续说下一条
           </view>
-          <view class="vbtn vbtn-ghost" @click="useRecordAsr">
+          <view class="vbtn vbtn-ghost" data-test="btn-record-asr" @click="openRecordAsrModal">
             录音转写
           </view>
           <view class="vbtn vbtn-ghost" @click="useSystemVoice">
@@ -316,6 +316,56 @@
       :value="dtrInitialValue"
       @confirm="onRangeModalConfirm"
     />
+
+    <!-- 录音转写方式选择弹窗（粗野主义风格：上传音频文件 / 现场开始录音） -->
+    <view
+      v-if="recordModalVisible"
+      class="record-modal-mask"
+      data-test="record-asr-modal"
+      @click="closeRecordAsrModal"
+    >
+      <view class="record-modal-box" @click.stop>
+        <view class="record-modal-head">
+          <view>
+            <text class="record-modal-title">录音转写</text>
+            <view class="record-modal-sub">选择上传本地音频文件或现场实时录音，自动转为文字</view>
+          </view>
+          <view class="record-modal-close" @click="closeRecordAsrModal">×</view>
+        </view>
+
+        <view class="record-modal-options">
+          <view
+            class="record-opt-card"
+            data-test="record-opt-upload"
+            @click="chooseUploadAudio"
+          >
+            <view class="record-opt-main">
+              <view class="record-opt-title">上传音频文件</view>
+              <view class="record-opt-desc">
+                支持 WAV / MP3 / M4A / AAC / OGG / WebM / FLAC（最大 20MB）
+              </view>
+            </view>
+            <text class="record-opt-badge">选择文件 ›</text>
+          </view>
+
+          <view
+            class="record-opt-card dark"
+            data-test="record-opt-live"
+            @click="chooseLiveRecord"
+          >
+            <view class="record-opt-main">
+              <view class="record-opt-title">开始现场录音</view>
+              <view class="record-opt-desc">
+                打开麦克风实时录制，说完点击「停止并识别」自动转写文字
+              </view>
+            </view>
+            <text class="record-opt-badge">开始录音 ›</text>
+          </view>
+        </view>
+
+        <view class="record-modal-cancel" @click="closeRecordAsrModal">取消</view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -327,6 +377,7 @@ import DateTimeRangeModal from '@/components/DateTimeRangeModal.vue';
 import TimePickerModal from '@/components/TimePickerModal.vue';
 import { scheduleApi } from '@/api/schedule';
 import { todoApi } from '@/api/todo';
+import { pickAudioFile } from '@/services/filePicker';
 import { parseMultipleSchedules } from '@/services/multiScheduleParser';
 import { useNotification } from '@/services/notification';
 import {
@@ -335,7 +386,8 @@ import {
   startAudioRecordSession,
   startSystemSpeechIntent,
   startVoiceSession,
-  stopVoiceSession
+  stopVoiceSession,
+  transcribeAudioFile
 } from '@/services/voice';
 import { EVENT_TYPES, TAGS } from '@/utils/constants';
 import { formatDate, today } from '@/utils/format';
@@ -359,6 +411,7 @@ let voiceAppendMode = false;
 let autoParseAfterStop = false;
 
 /* 弹窗状态 */
+const recordModalVisible = ref(false);
 const tpVisible = ref(false);
 const tpIndex = ref(-1);
 const tpField = ref('start');
@@ -522,7 +575,25 @@ function startVoiceCapture(append = false) {
   startVoiceSession(buildVoiceCallbacks());
 }
 
-function useRecordAsr() {
+function openRecordAsrModal() {
+  if (voiceState.value === 'processing') {
+    uni.showToast({ title: '正在转写中，请稍候', icon: 'none' });
+    return;
+  }
+  if (voiceState.value === 'listening') {
+    stopVoiceSession(true);
+    voiceState.value = 'idle';
+    voiceVolume.value = 0;
+  }
+  recordModalVisible.value = true;
+}
+
+function closeRecordAsrModal() {
+  recordModalVisible.value = false;
+}
+
+function chooseLiveRecord() {
+  recordModalVisible.value = false;
   voicePanelVisible.value = true;
   voiceAppendMode = Boolean(text.value.trim());
   autoParseAfterStop = false;
@@ -530,6 +601,26 @@ function useRecordAsr() {
   liveTranscript.value = '';
   refreshSpeechDiag();
   startAudioRecordSession(buildVoiceCallbacks());
+}
+
+async function chooseUploadAudio() {
+  recordModalVisible.value = false;
+  voicePanelVisible.value = true;
+  voiceAppendMode = Boolean(text.value.trim());
+  autoParseAfterStop = false;
+  voiceError.value = '';
+  liveTranscript.value = '';
+  refreshSpeechDiag();
+  try {
+    const picked = await pickAudioFile();
+    if (!picked) return;
+    const ok = await transcribeAudioFile(picked, buildVoiceCallbacks());
+    if (ok) {
+      uni.showToast({ title: '音频转写完成', icon: 'success' });
+    }
+  } catch (e) {
+    voiceError.value = (e && e.message) || '音频文件选择失败';
+  }
 }
 
 function finishVoiceAndParse() {
@@ -1084,5 +1175,119 @@ onUnload(() => {
 }
 .save-btn {
   margin-top: 16rpx;
+}
+.record-modal-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36rpx;
+}
+.record-modal-box {
+  width: 100%;
+  max-width: 640rpx;
+  background: #ffffff;
+  border: 3px solid #000000;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #000000;
+  padding: 28rpx;
+  box-sizing: border-box;
+}
+.record-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding-bottom: 18rpx;
+  border-bottom: 2px solid #000000;
+}
+.record-modal-title {
+  font-family: var(--font-display);
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #000000;
+}
+.record-modal-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #4b5563;
+  line-height: 1.45;
+}
+.record-modal-close {
+  width: 52rpx;
+  height: 52rpx;
+  border: 2px solid #000000;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-display);
+  font-size: 34rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.record-modal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-top: 22rpx;
+}
+.record-opt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 22rpx 20rpx;
+  background: #ffffff;
+  color: #000000;
+  border: 2.5px solid #000000;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #000000;
+}
+.record-opt-card.dark {
+  background: #000000;
+  color: #ffffff;
+}
+.record-opt-main {
+  flex: 1;
+  min-width: 0;
+}
+.record-opt-title {
+  font-family: var(--font-display);
+  font-size: 28rpx;
+  font-weight: 800;
+}
+.record-opt-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  opacity: 0.78;
+  line-height: 1.4;
+}
+.record-opt-badge {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 22rpx;
+  font-weight: 800;
+  padding: 8rpx 14rpx;
+  border: 2px solid currentColor;
+  white-space: nowrap;
+}
+.record-modal-cancel {
+  margin-top: 22rpx;
+  padding: 16rpx 0;
+  text-align: center;
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  font-family: var(--font-display);
+  font-size: 26rpx;
+  font-weight: 700;
 }
 </style>

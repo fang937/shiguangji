@@ -299,6 +299,42 @@ export async function startAudioRecordSession(callbacks = {}) {
   return { mode: 'none' };
 }
 
+/** 上传用户选取的本地音频文件至后端离线 ASR 转写 */
+export async function transcribeAudioFile(picked, callbacks = {}) {
+  stopVoiceSession(true);
+  const cb = normalizeCallbacks(callbacks);
+  activeCb = cb;
+  allowAutoAsrFallback = false;
+  lastNativeErrorMsg = '';
+
+  const payload = picked && (picked.mode === 'h5' ? picked.file : picked.filePath);
+  const fileName = (picked && picked.name) || 'voice.wav';
+  if (!payload) {
+    cb.onError('未选择有效音频文件，请重试');
+    cb.onStateChange('idle', '');
+    return false;
+  }
+
+  const shortName = fileName.length > 22 ? `${fileName.slice(0, 19)}...` : fileName;
+  cb.onStateChange('processing', `正在上传并转写：${shortName}`);
+  try {
+    const text = await aiApi.speechToText(payload, fileName);
+    const cleaned = String(text || '').trim();
+    if (!cleaned) {
+      cb.onError('未在音频中识别到清晰语音内容，请确认文件有清晰人声');
+      return false;
+    }
+    cb.onFinal(cleaned);
+    return true;
+  } catch (e) {
+    cb.onError((e && e.message) || '音频文件转写失败，请重试');
+    return false;
+  } finally {
+    currentMode = 'none';
+    cb.onStateChange('idle', '');
+  }
+}
+
 /** 直接拉起 Android 系统原生语音识别弹窗（RecognizerIntent） */
 export async function startSystemSpeechIntent(callbacks = {}) {
   stopVoiceSession(true);

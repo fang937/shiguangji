@@ -99,4 +99,39 @@ class TimetableDocumentParserTest {
     assertEquals(3, ((Number) res.get("courseCount")).intValue(), "应解析出 Mon/Wed/Fri 三门课: " + res.get("courses"));
     assertTrue(((Number) res.get("itemCount")).intValue() >= 1);
   }
+
+  @Test
+  void parsesMultiRowTitleHeaderChinesePeriodsAndMarkdownPipeTable() {
+    String htmlWithMultiTitle =
+        """
+        <table>
+          <tr><td colspan="6">2026-2027学年第一学期学生课表</td></tr>
+          <tr><td colspan="6">学院：计算机学院</td></tr>
+          <tr><td colspan="6">班级：计科2401</td></tr>
+          <tr><td colspan="6">姓名：张三</td></tr>
+          <tr><td colspan="6">打印时间：2026-12-28</td></tr>
+          <tr><th>节次</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr>
+          <tr><td>一二节</td><td>编译原理<br/>1-16周 教三-201</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>3、4节</td><td></td><td>软件工程<br/>1-16周 实验楼302</td><td></td><td></td><td></td></tr>
+        </table>
+        """;
+    List<Map<String, Object>> htmlCourses = TimetableDocumentParser.parseHtmlTable(htmlWithMultiTitle);
+    assertEquals(2, htmlCourses.size(), "应解析出多行表头+中文节次课程: " + htmlCourses);
+    assertEquals(1, htmlCourses.get(0).get("startPeriod"));
+    assertEquals(2, htmlCourses.get(0).get("endPeriod"));
+    assertEquals(3, htmlCourses.get(1).get("startPeriod"));
+    assertEquals(4, htmlCourses.get(1).get("endPeriod"));
+
+    String mdPipe =
+        """
+        | 节次 | 星期一 | 星期二 | 星期三 | 星期四 | 星期五 |
+        | --- | --- | --- | --- | --- | --- |
+        | 1-2节 | 人工智能 1-16周 教一-401 | | | | |
+        | 5-6节 | | | 计算机组成原理 1-16周 逸夫楼102 | | |
+        """;
+    OcrDocumentResult mdOcr = new OcrDocumentResult("PP-StructureV3", mdPipe, List.of(), "");
+    Map<String, Object> mdRes =
+        TimetableDocumentParser.parse(mdOcr, LocalDate.of(2026, 12, 28), null, 2);
+    assertEquals(2, ((Number) mdRes.get("courseCount")).intValue(), "应解析 Markdown 管道表课表: " + mdRes.get("courses"));
+  }
 }

@@ -115,7 +115,7 @@ public class PpOcrClient {
         out,
         boundary,
         "optionalPayload",
-        "{\"useDocOrientationClassify\":false,\"useDocUnwarping\":false,"
+        "{\"useDocOrientationClassify\":true,\"useDocUnwarping\":false,"
             + "\"useChartRecognition\":false,\"useTableRecognition\":true}");
     writeFileField(out, boundary, "file", filename, mime, fileBytes);
     out.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
@@ -249,14 +249,19 @@ public class PpOcrClient {
     return base.replaceAll("[^A-Za-z0-9._\\-\\u4e00-\\u9fa5]", "_");
   }
 
+  private static boolean hasPdfMagicHeader(byte[] bytes) {
+    int limit = Math.min(bytes.length, 1024);
+    for (int i = 0; i <= limit - 4; i++) {
+      if (bytes[i] == '%' && bytes[i + 1] == 'P' && bytes[i + 2] == 'D' && bytes[i + 3] == 'F') {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static String detectAndValidateMime(byte[] bytes, String filename) {
     String lower = filename.toLowerCase(Locale.ROOT);
-    boolean isPdf =
-        bytes.length >= 4
-            && bytes[0] == '%'
-            && bytes[1] == 'P'
-            && bytes[2] == 'D'
-            && bytes[3] == 'F';
+    boolean isPdf = hasPdfMagicHeader(bytes);
     boolean isPng =
         bytes.length >= 8
             && (bytes[0] & 0xFF) == 0x89

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartschedule.common.BusinessException;
 import com.smartschedule.config.SmartScheduleProperties;
+import com.smartschedule.util.TimetableDocumentParser;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -125,6 +126,26 @@ public class AiParseService {
       如果某条只提到时间（如"下午3点"）未提日期，请结合上一条的日期进行合理继承。
       """;
 
+  private static final String TIMETABLE_OCR_PROMPT =
+      """
+      你是大学教务课表结构化抽取助手。用户会给你一份由 PP-OCR 识别出的课程表（HTML 表格、Markdown 表格或纯文本，常见于正方/强智/青果/树维教务系统 PDF 或截图）。
+      请提取其中所有课程，只输出合法 JSON 对象，格式为 {"courses": [ ... ]}，不要输出任何解释。
+      要求：
+      1. 去掉课程名中的 ★/☆/◇ 以及 /校区、/场地、/教师、/教学班、/考核方式、/学分 等冗长后缀，只保留干净准确的课程名（顺便修正明显 OCR 错字，如「高散数学」->「离散数学」）。
+      2. 若同一单元格内包含多门课（如按学分分隔或不同周次段），必须拆成多条独立对象。
+      3. 注意按周一到周日（1-7）的网格列位置准确还原 dayOfWeek；若 OCR 表头漏掉某一天（例如漏了星期三）或把课程错挤进表头行，请结合 7 列课程表结构还原正确的星期。
+      4. 每条对象字段：
+         - courseName: 干净课程名（必填）
+         - teacher: 授课教师（没有则为空字符串）
+         - location: 上课地点/场地/教室（可含校区与教室，没有则为空字符串）
+         - dayOfWeek: 星期几，整数 1-7（周一=1 ... 周日=7）
+         - startPeriod: 开始节次，整数 1-12（优先看「(1-2节)」「(3-5节)」等显式标注）
+         - endPeriod: 结束节次，整数 1-12（>= startPeriod）
+         - startWeek: 开始周次，整数 1-25（如「1-2周,4-16周」取 1，单周「第4周」取 4，默认 1）
+         - endWeek: 结束周次，整数 1-25（如「1-2周,4-16周」取 16，「第4周」取 4，默认 16）
+         - weekParity: 0=每周, 1=单周, 2=双周（仅明确标注全单或全双时填 1/2，否则 0）
+      """;
+
   private final RestTemplate restTemplate;
   private final ObjectMapper objectMapper;
   private final SmartScheduleProperties properties;
@@ -161,6 +182,84 @@ public class AiParseService {
       }
     }
     return parseBatchByRule(text);
+  }
+
+  /** 使用 DeepSeek 从 OCR 原始文本/Markdown 兜底提取结构化周课表 */
+  public List<Map<String, Object>> parseTimetableFromOcr(String ocrText) {
+    if (!StringUtils.hasText(ocrText)
+        || !StringUtils.hasText(properties.getAi().getDeepseek().getApiKey())) {
+      return List.of();
+    }
+    try {
+      SmartScheduleProperties.Deepseek deepseek = properties.getAi().getDeepseek();
+      String truncated =
+          ocrText.length() > 12000 ? ocrText.substring(0, 12000) : ocrText;
+      Map<String, Object> payload = new LinkedHashMap<>();
+      payload.put("model", deepseek.getModel());
+      payload.put("temperature", 0.1);
+      payload.put("response_format", Map.of("type", "json_object"));
+      payload.put(
+          "messages",
+          List.of(
+              Map.of("role", "system", "content", TIMETABLE_OCR_PROMPT),
+              Map.of("role", "user", "content", truncated)));
+
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+      headers.setBearerAuth(deepseek.getApiKey());
+      HttpEntity<String> entity =
+          new HttpEntity<>(objectMapper.writeValueAsString(payload), headers);
+
+      String url = deepseek.getBaseUrl() + "/chat/completions";
+      String response = restTemplate.postForObject(url, entity, String.class);
+      if (!StringUtils.hasText(response)) {
+        return List.of();
+      }
+      JsonNode root = objectMapper.readTree(response);
+      String content = root.path("choices").path(0).path("message").path("content").asText("");
+      if (!StringUtils.hasText(content)) {
+        return List.of();
+      }
+      JsonNode parsedRoot = objectMapper.readTree(content);
+      JsonNode arr = parsedRoot.isArray() ? parsedRoot : parsedRoot.path("courses");
+      if (!arr.isArray() || arr.isEmpty()) {
+        return List.of();
+      }
+      List<Map<String, Object>> courses = new ArrayList<>();
+      for (JsonNode n : arr) {
+        String name = n.path("courseName").asText("").trim();
+        if (!StringUtils.hasText(name)) continue;
+        int dow = n.path("dayOfWeek").asInt(0);
+        if (dow < 1 || dow > 7) continue;
+        int sp = Math.max(1, Math.min(12, n.path("startPeriod").asInt(1)));
+        int ep = Math.max(sp, Math.min(12, n.path("endPeriod").asInt(Math.min(12, sp + 1))));
+        int sw = Math.max(1, Math.min(25, n.path("startWeek").asInt(1)));
+        int ew = Math.max(sw, Math.min(25, n.path("endWeek").asInt(16)));
+        int parity = n.path("weekParity").asInt(0);
+        if (parity < 0 || parity > 2) parity = 0;
+
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("courseName", name.length() > 60 ? name.substring(0, 60) : name);
+        String teacher = n.path("teacher").asText("").trim();
+        String location = n.path("location").asText("").trim();
+        c.put("teacher", teacher.length() > 32 ? teacher.substring(0, 32) : teacher);
+        c.put("location", location.length() > 60 ? location.substring(0, 60) : location);
+        c.put("dayOfWeek", dow);
+        c.put("startPeriod", sp);
+        c.put("endPeriod", ep);
+        c.put("startWeek", sw);
+        c.put("endWeek", ew);
+        c.put("weekParity", parity);
+        c.put("color", TimetableDocumentParser.pickColor(name));
+        c.put("source", "ppocr-ai");
+        c.put("conflict", false);
+        courses.add(c);
+      }
+      return courses;
+    } catch (Exception e) {
+      log.warn("DeepSeek OCR 课表兜底解析失败: {}", e.getMessage());
+      return List.of();
+    }
   }
 
   /** 语音文件转文字（兼容 OpenAI Audio Transcriptions 接口，支持本地免密 Whisper/SenseVoice 服务） */

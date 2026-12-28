@@ -1,126 +1,210 @@
 import { getBaseUrl } from '@/config';
 import { getToken } from '@/utils/auth';
 
-/**
- * 选择 PDF / 图片课表文档：
- * - H5：通过隐藏 <input type="file"> 选取
- * - Android APP：调用系统 SAF (ACTION_OPEN_DOCUMENT) 并将流拷贝到应用缓存目录，无需存储权限
- */
-export function pickTimetableDocument() {
-  // #ifdef H5
-  return new Promise((resolve) => {
+// #ifdef APP-PLUS
+import { onNativeFileEvent, pickNativeFile } from '@/uni_modules/ss-native-speech';
+// #endif
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+// #ifdef APP-PLUS
+let fileBridgeReady = false;
+let pendingFilePick = null;
+
+function ensureNativeFileBridge() {
+  if (fileBridgeReady) return;
+  try {
+    onNativeFileEvent((rawJson) => {
+      const pending = pendingFilePick;
+      if (!pending) return;
+      let evt = null;
+      try {
+        evt = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+      } catch (e) {
+        return;
+      }
+      if (!evt || !evt.type) return;
+      if (evt.type === 'file_pick_done') {
+        pendingFilePick = null;
+        pending.resolve({
+          mode: 'app',
+          filePath: evt.filePath || '',
+          name: evt.name || 'file',
+          size: Number(evt.size || 0)
+        });
+      } else if (evt.type === 'file_pick_cancel') {
+        pendingFilePick = null;
+        pending.resolve(null);
+      } else if (evt.type === 'file_pick_error') {
+        pendingFilePick = null;
+        pending.reject(new Error(evt.message || '文件选择失败'));
+      }
+    });
+    fileBridgeReady = true;
+  } catch (e) {
+    fileBridgeReady = false;
+  }
+}
+
+function pickNativeFileViaUts({
+  mimeType = '*/*',
+  extraMimeTypes = [],
+  cachePrefix = 'pick',
+  maxBytes = MAX_UPLOAD_BYTES
+}) {
+  return new Promise((resolve, reject) => {
+    ensureNativeFileBridge();
+    if (!fileBridgeReady) {
+      reject(new Error('当前安装包不支持原生文件选择，请升级至最新版本'));
+      return;
+    }
+    if (pendingFilePick) {
+      pendingFilePick.resolve(null);
+      pendingFilePick = null;
+    }
+    pendingFilePick = { resolve, reject };
+    try {
+      pickNativeFile(
+        mimeType,
+        Array.isArray(extraMimeTypes) ? extraMimeTypes.join(',') : '',
+        cachePrefix,
+        maxBytes
+      );
+    } catch (e) {
+      pendingFilePick = null;
+      reject(new Error((e && e.message) || '无法打开系统文件选择器'));
+    }
+  });
+}
+// #endif
+
+// #ifdef H5
+function pickFileInBrowser({ accept, defaultName, maxBytes = MAX_UPLOAD_BYTES }) {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/bmp';
+    input.accept = accept;
+    input.style.position = 'fixed';
+    input.style.left = '-9999px';
+    input.style.top = '-9999px';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+
+    let settled = false;
+    const cleanup = () => {
+      window.removeEventListener('focus', onWindowFocus);
+      if (input.parentNode) {
+        input.parentNode.removeChild(input);
+      }
+    };
+    const finish = (val, err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (err) reject(err);
+      else resolve(val);
+    };
+    const onWindowFocus = () => {
+      setTimeout(() => {
+        if (!settled && (!input.files || input.files.length === 0)) {
+          finish(null, null);
+        }
+      }, 450);
+    };
+
+    input.addEventListener('cancel', () => finish(null, null));
     input.onchange = (e) => {
       const file = e.target && e.target.files && e.target.files[0];
       if (!file) {
-        resolve(null);
+        finish(null, null);
         return;
       }
-      resolve({ mode: 'h5', file, name: file.name || 'timetable.pdf' });
+      if (maxBytes > 0 && file.size > maxBytes) {
+        const mb = Math.max(1, Math.round(maxBytes / (1024 * 1024)));
+        finish(null, new Error(`文件过大，请选择不超过 ${mb}MB 的文件`));
+        return;
+      }
+      finish(
+        {
+          mode: 'h5',
+          file,
+          name: file.name || defaultName,
+          size: file.size || 0
+        },
+        null
+      );
     };
+
+    window.addEventListener('focus', onWindowFocus, { once: true });
     input.click();
+  });
+}
+// #endif
+
+/**
+ * 选择 PDF / 图片课表文档：
+ * - H5：通过隐藏 <input type="file"> 选取
+ * - Android APP：通过纯原生 Kotlin/UTS SAF (ACTION_OPEN_DOCUMENT) 选取并后台拷贝至缓存目录，无需存储权限
+ */
+export function pickTimetableDocument() {
+  // #ifdef H5
+  return pickFileInBrowser({
+    accept: '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/bmp',
+    defaultName: 'timetable.pdf',
+    maxBytes: MAX_UPLOAD_BYTES
   });
   // #endif
 
   // #ifdef APP-PLUS
-  return new Promise((resolve, reject) => {
-    try {
-      const main = plus.android.runtimeMainActivity();
-      const Intent = plus.android.importClass('android.content.Intent');
-      const OpenableColumns = plus.android.importClass('android.provider.OpenableColumns');
-      const File = plus.android.importClass('java.io.File');
-      const FileOutputStream = plus.android.importClass('java.io.FileOutputStream');
-      const Channels = plus.android.importClass('java.nio.channels.Channels');
-      const ByteBuffer = plus.android.importClass('java.nio.ByteBuffer');
-      const REQ_CODE = 41029;
+  return pickNativeFileViaUts({
+    mimeType: '*/*',
+    extraMimeTypes: [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/bmp'
+    ],
+    cachePrefix: 'ocr',
+    maxBytes: MAX_UPLOAD_BYTES
+  });
+  // #endif
 
-      const intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-      intent.addCategory(Intent.CATEGORY_OPENABLE);
-      try {
-        intent.setType('*/*');
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, [
-          'application/pdf',
-          'image/jpeg',
-          'image/png',
-          'image/webp',
-          'image/bmp'
-        ]);
-      } catch (mimeErr) {
-        intent.setType('application/pdf');
-      }
+  return Promise.resolve(null);
+}
 
-      const prevHandler = main.onActivityResult;
-      main.onActivityResult = function (requestCode, resultCode, data) {
-        if (requestCode !== REQ_CODE) {
-          if (typeof prevHandler === 'function') {
-            prevHandler.call(main, requestCode, resultCode, data);
-          }
-          return;
-        }
-        main.onActivityResult = prevHandler;
-        if (resultCode !== -1 || !data) {
-          resolve(null);
-          return;
-        }
-        let inputStream = null;
-        let outputStream = null;
-        let inCh = null;
-        let outCh = null;
-        try {
-          const uri = data.getData();
-          if (!uri) {
-            resolve(null);
-            return;
-          }
-          const resolver = main.getContentResolver();
-          const mime = resolver.getType(uri) || 'application/pdf';
-          let displayName = mime.includes('pdf') ? 'timetable.pdf' : 'timetable.jpg';
-          const cursor = resolver.query(uri, null, null, null, null);
-          if (cursor) {
-            if (cursor.moveToFirst()) {
-              const nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-              if (nameIdx >= 0) {
-                const n = cursor.getString(nameIdx);
-                if (n) displayName = String(n);
-              }
-            }
-            cursor.close();
-          }
-          const safeName = displayName.replace(/[^A-Za-z0-9._\-\u4e00-\u9fa5]/g, '_');
-          const destFile = new File(main.getCacheDir(), `ocr_${Date.now()}_${safeName}`);
-          inputStream = resolver.openInputStream(uri);
-          outputStream = new FileOutputStream(destFile);
-          inCh = Channels.newChannel(inputStream);
-          outCh = outputStream.getChannel();
-          const bb = ByteBuffer.allocate(8192);
-          while (inCh.read(bb) !== -1) {
-            bb.flip();
-            while (bb.hasRemaining()) {
-              outCh.write(bb);
-            }
-            bb.clear();
-          }
-          outputStream.flush();
-          resolve({
-            mode: 'app',
-            filePath: 'file://' + destFile.getAbsolutePath(),
-            name: displayName
-          });
-        } catch (err) {
-          reject(err);
-        } finally {
-          try { if (inCh) inCh.close(); } catch (e) { /* ignore */ }
-          try { if (outCh) outCh.close(); } catch (e) { /* ignore */ }
-          try { if (outputStream) outputStream.close(); } catch (e) { /* ignore */ }
-          try { if (inputStream) inputStream.close(); } catch (e) { /* ignore */ }
-        }
-      };
-      main.startActivityForResult(intent, REQ_CODE);
-    } catch (e) {
-      reject(e);
-    }
+/**
+ * 选择本地音频文件用于语音转文字（支持常见 WAV / MP3 / M4A / AAC / OGG / WebM / FLAC / AMR / MP4）
+ */
+export function pickAudioFile() {
+  // #ifdef H5
+  return pickFileInBrowser({
+    accept: 'audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac,.amr,.mp4',
+    defaultName: 'voice.wav',
+    maxBytes: MAX_UPLOAD_BYTES
+  });
+  // #endif
+
+  // #ifdef APP-PLUS
+  return pickNativeFileViaUts({
+    mimeType: '*/*',
+    extraMimeTypes: [
+      'audio/*',
+      'audio/wav',
+      'audio/x-wav',
+      'audio/mpeg',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/aac',
+      'audio/ogg',
+      'audio/webm',
+      'audio/flac',
+      'audio/amr',
+      'video/webm',
+      'application/ogg'
+    ],
+    cachePrefix: 'asr',
+    maxBytes: MAX_UPLOAD_BYTES
   });
   // #endif
 
@@ -181,11 +265,11 @@ export async function uploadForOcr(picked, extraForm = {}) {
     headers: token ? { satoken: token } : {},
     body: fd
   });
-  const json = await resp.json();
+  const json = await resp.json().catch(() => ({}));
   if (resp.status === 200 && json.code === 200) {
     return json.data;
   }
-  const msg = json.message || 'PP-OCR 解析失败';
+  const msg = json.message || `PP-OCR 解析失败 (${resp.status})`;
   uni.showToast({ title: msg, icon: 'none', duration: 3000 });
   throw new Error(msg);
   // #endif
@@ -198,7 +282,7 @@ export async function uploadForOcr(picked, extraForm = {}) {
       name: 'file',
       header: token ? { satoken: token } : {},
       formData: extraForm,
-      timeout: 120000,
+      timeout: 150000,
       sslVerify: false,
       success: (res) => {
         let body = {};
@@ -216,7 +300,9 @@ export async function uploadForOcr(picked, extraForm = {}) {
         reject(new Error(msg));
       },
       fail: (err) => {
-        const msg = '上传识别失败，请检查网络连接';
+        const msg = (err && err.errMsg)
+          ? `上传识别失败：${err.errMsg}`
+          : '上传识别失败，请检查网络连接';
         uni.showToast({ title: msg, icon: 'none', duration: 3000 });
         reject(err || new Error(msg));
       }
