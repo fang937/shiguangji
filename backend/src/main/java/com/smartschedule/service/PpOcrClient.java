@@ -65,10 +65,12 @@ public class PpOcrClient {
 
     String safeName = sanitizeFilename(originalFilename);
     String mime = detectAndValidateMime(bytes, safeName);
+    String upstreamFilename = toUpstreamAsciiFilename(mime);
     SmartScheduleProperties.PpOcr cfg = properties.getPpocr();
 
     try {
-      String jobId = submitJob(cfg.getApiUrl(), apiKey, cfg.getModel(), bytes, safeName, mime);
+      String jobId =
+          submitJob(cfg.getApiUrl(), apiKey, cfg.getModel(), bytes, upstreamFilename, mime);
       String jsonUrl =
           pollResultUrl(
               cfg.getApiUrl(), apiKey, jobId, cfg.getPollIntervalMillis(), cfg.getMaxWaitMillis());
@@ -122,7 +124,7 @@ public class PpOcrClient {
 
     HttpRequest req =
         HttpRequest.newBuilder(URI.create(apiUrl))
-            .timeout(Duration.ofSeconds(30))
+            .timeout(Duration.ofSeconds(90))
             .header("Authorization", "bearer " + apiKey)
             .header("Content-Type", "multipart/form-data; boundary=" + boundary)
             .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()))
@@ -148,13 +150,13 @@ public class PpOcrClient {
       String apiUrl, String apiKey, String jobId, long pollIntervalMs, long maxWaitMs)
       throws Exception {
     long interval = Math.max(800L, pollIntervalMs);
-    long deadline = System.currentTimeMillis() + Math.max(15000L, maxWaitMs);
+    long deadline = System.currentTimeMillis() + Math.max(30000L, maxWaitMs);
     String url = apiUrl.replaceAll("/+$", "") + "/" + jobId;
     while (System.currentTimeMillis() < deadline) {
       Thread.sleep(interval);
       HttpRequest req =
           HttpRequest.newBuilder(URI.create(url))
-              .timeout(Duration.ofSeconds(20))
+              .timeout(Duration.ofSeconds(30))
               .header("Authorization", "bearer " + apiKey)
               .GET()
               .build();
@@ -184,7 +186,7 @@ public class PpOcrClient {
 
   private String downloadText(String url) throws Exception {
     HttpRequest req =
-        HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build();
+        HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).GET().build();
     HttpResponse<String> resp =
         httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     if (resp.statusCode() != 200) {
@@ -239,6 +241,14 @@ public class PpOcrClient {
       plainBuf.append(HTML_TABLE_PATTERN.matcher(fullMarkdown).replaceAll("\n"));
     }
     return new OcrDocumentResult(model, fullMarkdown, htmlTables, plainBuf.toString());
+  }
+
+  private static String toUpstreamAsciiFilename(String mime) {
+    if ("application/pdf".equals(mime)) return "timetable.pdf";
+    if ("image/png".equals(mime)) return "timetable.png";
+    if ("image/webp".equals(mime)) return "timetable.webp";
+    if ("image/bmp".equals(mime)) return "timetable.bmp";
+    return "timetable.jpg";
   }
 
   private static String sanitizeFilename(String name) {
