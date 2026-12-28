@@ -2,7 +2,7 @@
   <el-container class="layout">
     <el-aside :width="collapsed ? '68px' : '232px'" class="aside">
       <div class="brand" :class="{ mini: collapsed }">
-        <div class="brand-logo">拾</div>
+        <img :src="appIcon" alt="拾光集" class="brand-logo" />
         <div v-show="!collapsed" class="brand-text">
           <div class="brand-name">拾光集 · 智感日程</div>
           <div class="brand-sub">运营与审计后台</div>
@@ -86,6 +86,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import appIcon from '@/assets/app-icon.png';
 import {
   DataAnalysis,
   DocumentChecked,
@@ -150,15 +151,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
   width: 42px;
   height: 42px;
   border-radius: 0;
-  background: #000;
+  background: #ffffff;
   border: 2px solid #000;
-  color: #ffffff;
-  font-family: var(--font-display);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  font-weight: 800;
+  object-fit: contain;
+  padding: 2px;
+  box-sizing: border-box;
+  display: block;
   box-shadow: none;
 }
 .brand-text {

@@ -2,7 +2,7 @@
   <div class="login-page">
     <div class="login-card">
       <div class="brand">
-        <div class="brand-logo">拾</div>
+        <img :src="appIcon" alt="拾光集" class="brand-logo" />
         <div>
           <div class="brand-name">拾光集 · AI 智能行程协同</div>
           <div class="brand-sub">Web 运营与安全审计后台</div>
@@ -53,6 +53,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import http from '@/utils/request';
+import appIcon from '@/assets/app-icon.png';
 
 const router = useRouter();
 const form = ref({ phone: '', code: '' });
@@ -130,15 +131,12 @@ async function login() {
   width: 48px;
   height: 48px;
   border-radius: 0;
-  background: #000;
+  background: #ffffff;
   border: 2px solid #000;
-  color: #ffffff;
-  font-family: var(--font-display);
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
+  object-fit: contain;
+  padding: 2px;
+  box-sizing: border-box;
+  display: block;
   box-shadow: none;
 }
 .brand-name {
