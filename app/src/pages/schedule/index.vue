@@ -15,8 +15,12 @@
     </view>
 
     <view class="action-row">
-      <view class="btn-outline flex-1" @click="goCreate">+ 新建行程</view>
-      <view class="btn-primary flex-1" @click="goPlan">AI 智能排程</view>
+      <view class="btn-17 flex-1" @click="goCreate">
+        <view class="text-container"><text class="text">+ 新建行程</text></view>
+      </view>
+      <view class="btn-17 flex-1" @click="goPlan">
+        <view class="text-container"><text class="text">AI 智能排程</text></view>
+      </view>
     </view>
 
     <view class="super-banner" @click="goTimetable">
@@ -236,36 +240,41 @@ onShow(() => {
   padding: 6rpx 4rpx 22rpx;
 }
 .date-title {
-  font-size: 44rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #000;
+  letter-spacing: 1rpx;
 }
 .date-sub {
   margin-top: 4rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .date-nav {
   display: flex;
   gap: 10rpx;
 }
 .nav-btn {
-  width: 66rpx;
+  min-width: 66rpx;
   height: 66rpx;
-  border-radius: 50%;
+  padding: 0 14rpx;
+  box-sizing: border-box;
+  border-radius: 0;
   background: #ffffff;
-  border: 1rpx solid #e5e7eb;
-  color: #374151;
+  border: 2px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .nav-btn.center {
-  background: #06c755;
-  border-color: #06c755;
-  color: #ffffff;
+  background: #ffffff;
+  border-color: #000;
+  color: #000;
   font-size: 25rpx;
 }
 .action-row {
@@ -275,19 +284,21 @@ onShow(() => {
 }
 .super-banner {
   background: #ffffff;
-  border: 1rpx solid #c3f0d5;
-  border-radius: 22rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 20rpx 22rpx;
-  margin-bottom: 18rpx;
+  margin-bottom: 28rpx;
   display: flex;
   align-items: center;
   gap: 16rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .sb-icon-wrap {
   width: 72rpx;
   height: 72rpx;
-  border-radius: 20rpx;
-  background: #e8f9ef;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -298,23 +309,25 @@ onShow(() => {
   min-width: 0;
 }
 .sb-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #111827;
+  font-size: 27rpx;
+  font-weight: 800;
+  color: #000;
 }
 .sb-sub {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .sb-btn {
   flex-shrink: 0;
   padding: 8rpx 20rpx;
   border-radius: 999rpx;
-  background: #e8f9ef;
-  color: #049c42;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 23rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .schedule-card {
   padding: 22rpx 26rpx;
@@ -329,31 +342,32 @@ onShow(() => {
   flex-direction: column;
 }
 .time {
+  font-family: var(--font-display);
   font-size: 28rpx;
   font-weight: 700;
-  color: #111827;
+  color: #000;
 }
 .time-end {
   margin-top: 2rpx;
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .timeline-bar {
   width: 6rpx;
   height: 60rpx;
-  border-radius: 999rpx;
-  background: #06c755;
+  border-radius: 0;
+  background: #000;
   margin: 0 20rpx 0 8rpx;
   flex-shrink: 0;
 }
 .timeline-bar.ok {
-  background: #10b981;
+  background: #06c755;
 }
 .timeline-bar.warn {
   background: #f59e0b;
 }
 .timeline-bar.muted {
-  background: #d1d5db;
+  background: #9aa1ab;
 }
 .schedule-main {
   flex: 1;
@@ -361,8 +375,8 @@ onShow(() => {
 }
 .schedule-title {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .schedule-meta {
   display: flex;
@@ -373,14 +387,16 @@ onShow(() => {
 }
 .meta-text {
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .remark {
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: #5c6470;
-  background: #f5f6f8;
-  border-radius: 14rpx;
+  color: #374151;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #000;
   padding: 12rpx 18rpx;
 }
 .schedule-actions {
@@ -389,15 +405,16 @@ onShow(() => {
   gap: 28rpx;
   margin-top: 14rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid #eff1f4;
+  border-top: 1.5px solid #000;
 }
 .action {
   font-size: 24rpx;
-  font-weight: 600;
-  color: #049c42;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #111827;
 }
 .action.danger {
-  color: #ef4444;
+  color: #dc2626;
 }
 .quick-card {
   padding: 6rpx 24rpx;
@@ -405,7 +422,9 @@ onShow(() => {
 .entry-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 0;
+  border: 1.5px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -413,12 +432,12 @@ onShow(() => {
   flex-shrink: 0;
 }
 .ei-green {
-  background: #e8f9ef;
+  background: #ffffff;
 }
 .ei-blue {
-  background: #eff6ff;
+  background: #ffffff;
 }
 .ei-gray {
-  background: #f2f4f7;
+  background: #ffffff;
 }
 </style>

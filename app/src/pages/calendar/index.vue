@@ -47,10 +47,14 @@
           授予日历读写权限后，即可一键导入手机日历中的单次与重复日程（会议、课表、纪念日）。
         </view>
         <view v-if="supported && !granted" class="row gap mt">
-          <view class="btn-primary flex-1" @click="requestPermissionAndLoad">
-            一键授权并读取日历
+          <view class="btn-17 flex-1" @click="requestPermissionAndLoad">
+            <view class="text-container">
+              <text class="text">一键授权并读取日历</text>
+            </view>
           </view>
-          <view class="btn-outline" @click="openSettings">系统设置</view>
+          <view class="btn-17" @click="openSettings">
+            <view class="text-container"><text class="text">系统设置</text></view>
+          </view>
         </view>
       </view>
 
@@ -128,12 +132,11 @@
           class="event-row"
           @click="toggleEvent('system', ev.uid)"
         >
-          <view
-            class="check-box"
-            :class="{ checked: isSelected('system', ev.uid) }"
-          >
-            {{ isSelected('system', ev.uid) ? '✓' : '' }}
-          </view>
+          <CheckBox
+            :checked="isSelected('system', ev.uid)"
+            size="22px"
+            class="event-check"
+          />
           <view class="event-main">
             <view class="row gap-xs">
               <text class="event-title">{{ ev.title }}</text>
@@ -147,24 +150,23 @@
               来源：{{ ev.calendarName }}
             </view>
           </view>
-          <view
-            class="import-btn"
-            @click.stop="importSingleEvent(ev, 'system')"
-          >
-            导入
+          <view class="btn-17 xs" @click.stop="importSingleEvent(ev, 'system')">
+            <view class="text-container"><text class="text">导入</text></view>
           </view>
         </view>
 
         <view
           v-if="systemEvents.length > 0"
-          class="btn-primary mt"
+          class="btn-17 mt"
           @click="importSelected('system')"
         >
-          {{
-            importing
-              ? '导入中...'
-              : `一键导入已选行程（${selectedSystemCount} 条）`
-          }}
+          <view class="text-container">
+            <text class="text">{{
+              importing
+                ? '导入中...'
+                : `一键导入已选行程（${selectedSystemCount} 条）`
+            }}</text>
+          </view>
         </view>
       </view>
 
@@ -173,8 +175,12 @@
         <view class="muted mt-s">
           将选定日期范围内的拾光集行程写入手机自带日历，配合系统闹钟双重提醒
         </view>
-        <view class="btn-outline mt" @click="exportSchedules">
-          {{ exporting ? '导出中...' : '导出行程到手机日历' }}
+        <view class="btn-17 mt" @click="exportSchedules">
+          <view class="text-container">
+            <text class="text">{{
+              exporting ? '导出中...' : '导出行程到手机日历'
+            }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -189,12 +195,16 @@
 
         <view class="ics-actions mt">
           <!-- #ifdef H5 -->
-          <view class="btn-primary flex-1" @click="chooseIcsFile">
-            选择 .ics 日历文件
+          <view class="btn-17 flex-1" @click="chooseIcsFile">
+            <view class="text-container">
+              <text class="text">选择 .ics 日历文件</text>
+            </view>
           </view>
           <!-- #endif -->
-          <view class="btn-outline flex-1" @click="fillSampleIcs">
-            加载示例日历
+          <view class="btn-17 flex-1" @click="fillSampleIcs">
+            <view class="text-container">
+              <text class="text">加载示例日历</text>
+            </view>
           </view>
         </view>
 
@@ -206,10 +216,14 @@
         />
 
         <view class="row gap mt">
-          <view class="btn-primary flex-1" @click="parseIcsInput">
-            解析日历行程
+          <view class="btn-17 flex-1" @click="parseIcsInput">
+            <view class="text-container">
+              <text class="text">解析日历行程</text>
+            </view>
           </view>
-          <view v-if="icsText" class="btn-outline" @click="clearIcs">清空</view>
+          <view v-if="icsText" class="btn-17" @click="clearIcs">
+            <view class="text-container"><text class="text">清空</text></view>
+          </view>
         </view>
       </view>
 
@@ -230,12 +244,11 @@
           class="event-row"
           @click="toggleEvent('ics', ev.uid)"
         >
-          <view
-            class="check-box"
-            :class="{ checked: isSelected('ics', ev.uid) }"
-          >
-            {{ isSelected('ics', ev.uid) ? '✓' : '' }}
-          </view>
+          <CheckBox
+            :checked="isSelected('ics', ev.uid)"
+            size="22px"
+            class="event-check"
+          />
           <view class="event-main">
             <view class="row gap-xs">
               <text class="event-title">{{ ev.title }}</text>
@@ -249,17 +262,19 @@
               {{ ev.description }}
             </view>
           </view>
-          <view class="import-btn" @click.stop="importSingleEvent(ev, 'ics')">
-            导入
+          <view class="btn-17 xs" @click.stop="importSingleEvent(ev, 'ics')">
+            <view class="text-container"><text class="text">导入</text></view>
           </view>
         </view>
 
-        <view class="btn-primary mt" @click="importSelected('ics')">
-          {{
-            importing
-              ? '导入中...'
-              : `批量导入已选行程（${selectedIcsCount} 条）`
-          }}
+        <view class="btn-17 mt" @click="importSelected('ics')">
+          <view class="text-container">
+            <text class="text">{{
+              importing
+                ? '导入中...'
+                : `批量导入已选行程（${selectedIcsCount} 条）`
+            }}</text>
+          </view>
         </view>
       </view>
 
@@ -268,8 +283,12 @@
         <view class="muted mt-s">
           导出当前选定范围（{{ startDate }} 至 {{ endDate }}）内的拾光集行程，方便导入其他日历应用
         </view>
-        <view class="btn-outline mt" @click="exportIcsFile">
-          {{ exporting ? '导出中...' : '导出 .ics 日历文件' }}
+        <view class="btn-17 mt" @click="exportIcsFile">
+          <view class="text-container">
+            <text class="text">{{
+              exporting ? '导出中...' : '导出 .ics 日历文件'
+            }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -277,6 +296,7 @@
 </template>
 
 <script setup>
+import CheckBox from '@/components/CheckBox.vue';
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { scheduleApi } from '@/api/schedule';
@@ -606,41 +626,44 @@ onShow(refreshPermission);
 <style scoped>
 .hero-card {
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  border-radius: 24rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 26rpx 28rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
+  margin-bottom: 28rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .hero-title {
+  font-family: var(--font-display);
   font-size: 32rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .hero-sub {
-  margin-top: 8rpx;
+  margin-top: 10rpx;
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
   line-height: 1.45;
 }
 .hero-badge {
   flex-shrink: 0;
   margin-left: 16rpx;
-  padding: 7rpx 18rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-size: 22rpx;
-  font-weight: 600;
+  padding: 6rpx 14rpx;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 20rpx;
+  font-weight: 700;
 }
 .tip-box {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #046c30;
+  background: #ffffff;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #4a90e2;
+  color: #111827;
   font-size: 24rpx;
   padding: 16rpx 22rpx;
-  border-radius: 14rpx;
+  border-radius: 0;
   line-height: 1.5;
 }
 .quick-ranges {
@@ -649,17 +672,19 @@ onShow(refreshPermission);
 }
 .range-chip {
   padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  color: #111827;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  border: 1rpx solid #e5e7eb;
+  font-weight: 600;
+  border: 1.5px solid #000;
 }
 .range-chip.active {
-  background: #06c755;
+  background: #000;
   color: #ffffff;
-  border-color: #06c755;
-  font-weight: 600;
+  border-color: #000;
+  font-weight: 700;
 }
 .select-bar {
   display: flex;
@@ -667,7 +692,7 @@ onShow(refreshPermission);
   justify-content: space-between;
   margin-top: 16rpx;
   padding-bottom: 10rpx;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16);
 }
 .ics-actions {
   display: flex;
@@ -678,10 +703,14 @@ onShow(refreshPermission);
   align-items: center;
   gap: 16rpx;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16);
 }
 .event-row:last-child {
   border-bottom: none;
+}
+.event-check {
+  flex-shrink: 0;
+  margin-top: 2rpx;
 }
 .check-box {
   width: 40rpx;
@@ -697,8 +726,8 @@ onShow(refreshPermission);
   flex-shrink: 0;
 }
 .check-box.checked {
-  background: #06c755;
-  border-color: #06c755;
+  background: #111827;
+  border-color: #111827;
 }
 .event-main {
   flex: 1;
@@ -712,22 +741,15 @@ onShow(refreshPermission);
 }
 .event-title {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .cal-source {
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
-.import-btn {
-  padding: 10rpx 24rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-size: 23rpx;
-  font-weight: 600;
+.event-row .btn-17 {
   flex-shrink: 0;
 }
 </style>

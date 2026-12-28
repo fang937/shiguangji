@@ -47,10 +47,9 @@
           <view class="label-inline">硬约束（不可被 AI 调整）</view>
           <view class="muted">固定课程、会议等，排程时会被锁死</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="form.hardConstraint === 1"
-          color="#06c755"
-          @change="(e) => (form.hardConstraint = e.detail.value ? 1 : 0)"
+          @change="(v) => (form.hardConstraint = v ? 1 : 0)"
         />
       </view>
 
@@ -82,9 +81,11 @@
             placeholder="纬度 24.61"
           />
         </view>
-        <view class="btn-ghost mt-s" @click="calcCommute"
-          >按当前位置计算通勤提前量</view
-        >
+        <view class="btn-17 mt-s" @click="calcCommute">
+          <view class="text-container">
+            <text class="text">按当前位置计算通勤提前量</text>
+          </view>
+        </view>
       </view>
 
       <view class="field">
@@ -102,19 +103,22 @@
           <view class="label-inline">敏感备注仅存本机</view>
           <view class="muted">开启后备注不上传云端，仅保存在本机</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="form.remarkLocalOnly === 1"
-          color="#06c755"
           @change="onLocalOnlyChange"
         />
       </view>
 
-      <view class="btn-primary" @click="save">{{
-        id ? '保存修改' : '创建行程'
-      }}</view>
-      <view v-if="id" class="btn-ghost danger-btn" @click="remove"
-        >删除行程</view
-      >
+      <view class="btn-17" @click="save">
+        <view class="text-container">
+          <text class="text">{{ id ? '保存修改' : '创建行程' }}</text>
+        </view>
+      </view>
+      <view v-if="id" class="btn-17 danger-btn" @click="remove">
+        <view class="text-container">
+          <text class="text">删除行程</text>
+        </view>
+      </view>
     </view>
 
     <TimePickerModal
@@ -131,6 +135,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import TimePickerModal from '@/components/TimePickerModal.vue';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 import { scheduleApi } from '@/api/schedule';
 import { getLocalRemark, saveLocalRemark } from '@/services/localdb';
 import { today } from '@/utils/format';
@@ -232,8 +237,8 @@ function calcCommute() {
   });
 }
 
-function onLocalOnlyChange(e) {
-  form.value.remarkLocalOnly = e.detail.value ? 1 : 0;
+function onLocalOnlyChange(value) {
+  form.value.remarkLocalOnly = value ? 1 : 0;
 }
 
 function buildDateTime(date, clock) {
@@ -369,17 +374,17 @@ onLoad((options) => {
 
 <style scoped>
 .label-inline {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: #191f28;
+  font-family: var(--font-display);
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #000;
   margin-bottom: 4rpx;
+  letter-spacing: 0.5rpx;
 }
 .remark-area {
   height: 150rpx;
 }
 .danger-btn {
   margin-top: 20rpx;
-  color: #ef4444;
-  background: #fef2f2;
 }
 </style>

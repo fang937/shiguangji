@@ -15,13 +15,19 @@
         maxlength="500"
       />
       <view class="row gap mt">
-        <view class="btn-ghost flex-1" @click="startVoice">{{
-          recording ? '识别中...' : '语音输入'
-        }}</view>
-        <view class="btn-ghost flex-1" @click="simulate">模拟通知</view>
-        <view class="btn-primary flex-1" @click="parse">{{
-          parsing ? '解析中...' : 'AI 解析'
-        }}</view>
+        <view class="btn-17 sm flex-1" @click="startVoice">
+          <view class="text-container">
+            <text class="text">{{ recording ? '识别中...' : '语音输入' }}</text>
+          </view>
+        </view>
+        <view class="btn-17 sm flex-1" @click="simulate">
+          <view class="text-container"><text class="text">模拟通知</text></view>
+        </view>
+        <view class="btn-17 sm flex-1" @click="parse">
+          <view class="text-container">
+            <text class="text">{{ parsing ? '解析中...' : 'AI 解析' }}</text>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -125,15 +131,21 @@
         />
       </view>
 
-      <view class="btn-primary save-btn" @click="confirmCreate('todo')">
-        {{ result.confidence === 1 ? '直接入库待办' : '确认加入待办' }}
-      </view>
-      <view class="row gap save-btn">
-        <view class="btn-outline flex-1" @click="confirmCreate('schedule')">
-          导入为行程
+      <view class="btn-17 mt" @click="confirmCreate('todo')">
+        <view class="text-container">
+          <text class="text">{{
+            result.confidence === 1 ? '直接入库待办' : '确认加入待办'
+          }}</text>
         </view>
-        <view class="btn-ghost flex-1" @click="confirmCreate('both')">
-          待办与行程一起导入
+      </view>
+      <view class="row gap mt">
+        <view class="btn-17 sm flex-1" @click="confirmCreate('schedule')">
+          <view class="text-container"><text class="text">导入为行程</text></view>
+        </view>
+        <view class="btn-17 sm flex-1" @click="confirmCreate('both')">
+          <view class="text-container">
+            <text class="text">待办与行程一起导入</text>
+          </view>
         </view>
       </view>
     </view>
@@ -366,19 +378,17 @@ onUnload(() => {
 }
 .chip {
   padding: 12rpx 28rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #111827;
   font-size: 24rpx;
   font-weight: 500;
 }
 .chip.active {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-weight: 600;
-}
-.save-btn {
-  margin-top: 20rpx;
+  background: #000;
+  border: 2px solid #000;
+  color: #ffffff;
+  font-weight: 700;
 }
 </style>

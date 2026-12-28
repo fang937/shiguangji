@@ -21,20 +21,26 @@
       </view>
 
       <view class="action-bar">
-        <view class="act-btn gold" @click="goOcrImport">PDF/拍照识课</view>
-        <view class="act-btn" @click="runAutoArrange">
-          {{ arranging ? '编排中...' : 'AI 空档编排' }}
+        <view class="btn-17 xs flex-1" @click="goOcrImport">
+          <view class="text-container"><text class="text">PDF/拍照识课</text></view>
         </view>
-        <view class="act-btn" @click="openAddModal(1, 1)">+ 加课程</view>
+        <view class="btn-17 xs flex-1" @click="runAutoArrange">
+          <view class="text-container">
+            <text class="text">{{ arranging ? '编排中...' : 'AI 空档编排' }}</text>
+          </view>
+        </view>
+        <view class="btn-17 xs flex-1" @click="openAddModal(1, 1)">
+          <view class="text-container"><text class="text">+ 加课程</text></view>
+        </view>
       </view>
 
       <view class="toggle-bar">
         <view class="toggle-item" @click="showOtherWeeks = !showOtherWeeks">
-          <view class="t-dot" :class="{ on: showOtherWeeks }">{{ showOtherWeeks ? '✓' : '' }}</view>
+          <CheckBox :checked="showOtherWeeks" size="17px" />
           <text class="t-text">显示非本周</text>
         </view>
         <view class="toggle-item" @click="showSchedules = !showSchedules">
-          <view class="t-dot" :class="{ on: showSchedules }">{{ showSchedules ? '✓' : '' }}</view>
+          <CheckBox :checked="showSchedules" size="17px" />
           <text class="t-text">显示待办/行程</text>
         </view>
         <view class="sync-link" @click="syncToSchedule">同步到日程</view>
@@ -134,7 +140,11 @@
     <view v-if="!loading && courses.length === 0" class="empty-float">
       <view class="empty-title">还没有导入课程表</view>
       <view class="empty-sub">上传教务 PDF 或拍照截图，PP-OCR 自动生成周课表</view>
-      <view class="btn-primary mt-s" @click="goOcrImport">立即 PDF / 拍照识课</view>
+      <view class="btn-17 mt-s" @click="goOcrImport">
+        <view class="text-container">
+          <text class="text">立即 PDF / 拍照识课</text>
+        </view>
+      </view>
     </view>
 
     <!-- 添加 / 编辑课程弹窗 -->
@@ -177,9 +187,19 @@
         </view>
 
         <view class="m-actions">
-          <view v-if="editingId" class="m-btn danger" @click="deleteCurrentCourse">删除</view>
-          <view class="m-btn ghost" @click="showCourseModal = false">取消</view>
-          <view class="m-btn primary" @click="saveCourse">保存</view>
+          <view
+            v-if="editingId"
+            class="btn-17 sm flex-1"
+            @click="deleteCurrentCourse"
+          >
+            <view class="text-container"><text class="text">删除</text></view>
+          </view>
+          <view class="btn-17 sm flex-1" @click="showCourseModal = false">
+            <view class="text-container"><text class="text">取消</text></view>
+          </view>
+          <view class="btn-17 sm flex-1" @click="saveCourse">
+            <view class="text-container"><text class="text">保存</text></view>
+          </view>
         </view>
       </view>
     </view>
@@ -200,7 +220,7 @@
             class="arrange-row"
             @click="it._checked = !it._checked"
           >
-            <view class="a-check" :class="{ on: it._checked }">{{ it._checked ? '✓' : '' }}</view>
+            <CheckBox :checked="it._checked" size="21px" class="arrange-check" />
             <view class="flex-1">
               <view class="a-title">{{ it.title }}</view>
               <view class="a-meta">
@@ -215,13 +235,17 @@
         </view>
 
         <view class="m-actions">
-          <view class="m-btn ghost" @click="showArrangeModal = false">关闭</view>
+          <view class="btn-17 sm flex-1" @click="showArrangeModal = false">
+            <view class="text-container"><text class="text">关闭</text></view>
+          </view>
           <view
             v-if="arrangeItems.length > 0"
-            class="m-btn primary"
+            class="btn-17 sm flex-1"
             @click="commitArrange"
           >
-            确认写入本周日程
+            <view class="text-container">
+              <text class="text">确认写入本周日程</text>
+            </view>
           </view>
         </view>
       </view>
@@ -230,6 +254,7 @@
 </template>
 
 <script setup>
+import CheckBox from '@/components/CheckBox.vue';
 import { computed, reactive, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { timetableApi } from '@/api/timetable';
@@ -511,13 +536,13 @@ onShow(() => {
 <style scoped>
 .tt-page {
   min-height: 100vh;
-  background: #f5f6f8;
+  background: transparent;
   display: flex;
   flex-direction: column;
 }
 .tt-header {
   background: #ffffff;
-  border-bottom: 1rpx solid #ebedf0;
+  border-bottom: 3px solid #000;
   padding: 20rpx 24rpx 18rpx;
   color: #111827;
 }
@@ -527,51 +552,37 @@ onShow(() => {
   gap: 8rpx;
 }
 .week-title {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #000;
 }
 .week-caret {
   font-size: 24rpx;
-  color: #06c755;
+  color: #000;
 }
 .now-tag {
   font-size: 20rpx;
   padding: 2rpx 12rpx;
   border-radius: 999rpx;
-  background: #e8f9ef;
-  color: #049c42;
-  border: 1rpx solid #c3f0d5;
-  font-weight: 600;
+  background: #ffffff;
+  color: #000;
+  border: 1.5px solid #000;
+  font-weight: 700;
 }
 .head-chip {
   font-size: 22rpx;
   padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: #f5f6f8;
-  color: #5c6470;
-  border: 1rpx solid #e5e7eb;
+  border-radius: 0;
+  background: #ffffff;
+  color: #111827;
+  border: 2px solid #000;
+  font-family: var(--font-display);
 }
 .action-bar {
   display: flex;
   gap: 12rpx;
   margin-top: 16rpx;
-}
-.act-btn {
-  flex: 1;
-  text-align: center;
-  padding: 12rpx 8rpx;
-  border-radius: 14rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  background: #f5f6f8;
-  color: #374151;
-  border: 1rpx solid #e5e7eb;
-}
-.act-btn.gold {
-  background: #06c755;
-  color: #ffffff;
-  border-color: #06c755;
 }
 .toggle-bar {
   display: flex;
@@ -587,45 +598,50 @@ onShow(() => {
 .t-dot {
   width: 28rpx;
   height: 28rpx;
-  border-radius: 8rpx;
-  border: 1.5rpx solid #d1d5db;
+  border-radius: 0;
+  border: 2px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 18rpx;
   color: #ffffff;
+  box-sizing: border-box;
 }
 .t-dot.on {
-  background: #06c755;
-  border-color: #06c755;
+  background: #000;
+  border-color: #000;
+  color: #ffffff;
 }
 .t-text {
   font-size: 22rpx;
-  color: #5c6470;
+  color: #4b5563;
 }
 .sync-link {
   font-size: 22rpx;
-  color: #049c42;
-  font-weight: 600;
+  font-family: var(--font-display);
+  color: #111827;
+  font-weight: 700;
 }
 .conflict-bar {
   display: flex;
   align-items: center;
   gap: 10rpx;
-  background: #fef2f2;
+  background: #ffffff;
   color: #b91c1c;
   padding: 12rpx 20rpx;
   font-size: 22rpx;
-  border-bottom: 1rpx solid #fecaca;
+  border-bottom: 2px solid #000;
 }
 .conflict-icon {
   width: 30rpx;
   height: 30rpx;
-  border-radius: 50%;
-  background: #ef4444;
+  border-radius: 0;
+  background: #dc2626;
+  border: 1.5px solid #000;
   color: #fff;
   text-align: center;
-  line-height: 30rpx;
+  line-height: 28rpx;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -637,8 +653,8 @@ onShow(() => {
 }
 .day-header {
   display: flex;
-  border-bottom: 1rpx solid #eff1f4;
-  background: #fafbfc;
+  border-bottom: 2px solid #000;
+  background: #ffffff;
 }
 .axis-head {
   width: 72rpx;
@@ -650,13 +666,14 @@ onShow(() => {
   padding: 10rpx 0;
 }
 .month-num {
+  font-family: var(--font-display);
   font-size: 26rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .month-unit {
   font-size: 18rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .day-col-head {
   flex: 1;
@@ -664,19 +681,23 @@ onShow(() => {
   flex-direction: column;
   align-items: center;
   padding: 10rpx 0;
+  border-left: 1px solid #000;
 }
 .day-col-head.today {
-  background: #e8f9ef;
-  border-bottom: 4rpx solid #06c755;
+  background: #000;
+}
+.day-col-head.today .d-name,
+.day-col-head.today .d-date {
+  color: #ffffff;
 }
 .d-name {
   font-size: 24rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .d-date {
   font-size: 18rpx;
-  color: #9aa1ab;
+  color: #4b5563;
   margin-top: 2rpx;
 }
 .grid-scroll {
@@ -691,25 +712,26 @@ onShow(() => {
 .period-axis {
   width: 72rpx;
   flex-shrink: 0;
-  background: #fafbfc;
-  border-right: 1rpx solid #eff1f4;
+  background: #ffffff;
+  border-right: 1px solid #000;
 }
 .period-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-bottom: 1rpx dashed #eff1f4;
+  border-bottom: 1px solid #000;
   box-sizing: border-box;
 }
 .p-num {
+  font-family: var(--font-display);
   font-size: 22rpx;
-  font-weight: 700;
-  color: #191f28;
+  font-weight: 800;
+  color: #000;
 }
 .p-time {
   font-size: 16rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .days-area {
   flex: 1;
@@ -718,17 +740,19 @@ onShow(() => {
 .day-col {
   flex: 1;
   position: relative;
-  border-right: 1rpx solid #f2f4f7;
+  border-right: 1px solid #000;
 }
 .empty-slot {
-  border-bottom: 1rpx dashed #f2f4f7;
+  border-bottom: 1px solid #000;
   box-sizing: border-box;
 }
 .course-block {
   position: absolute;
   left: 3rpx;
   right: 3rpx;
-  border-radius: 10rpx;
+  border-radius: 0;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
   padding: 6rpx 5rpx;
   box-sizing: border-box;
   overflow: hidden;
@@ -736,19 +760,18 @@ onShow(() => {
   flex-direction: column;
   color: #ffffff;
   z-index: 3;
-  box-shadow: 0 2rpx 6rpx rgba(17, 24, 39, 0.08);
 }
 .course-block.inactive {
-  color: #6b7280;
+  color: #374151;
   box-shadow: none;
-  border: 1rpx dashed #d1d5db;
+  border: 1.5px dashed #000;
 }
 .course-block.conflicted {
-  border: 3rpx solid #ef4444;
+  border: 3px solid #b91c1c;
 }
 .cb-name {
   font-size: 20rpx;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   word-break: break-all;
   display: -webkit-box;
@@ -771,20 +794,23 @@ onShow(() => {
 .cb-badge {
   font-size: 16rpx;
   padding: 0 6rpx;
-  border-radius: 6rpx;
-  background: rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  background: #ffffff;
+  border: 1px solid #000;
+  color: #000;
 }
 .cb-badge.muted {
-  background: #e5e7eb;
-  color: #5c6470;
+  background: #ffffff;
+  color: #374151;
 }
 .sched-block {
   position: absolute;
   left: 4rpx;
   right: 4rpx;
-  border-radius: 8rpx;
-  background: #e8f9ef;
-  border: 2rpx dashed #06c755;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
   padding: 4rpx 5rpx;
   box-sizing: border-box;
   overflow: hidden;
@@ -792,13 +818,13 @@ onShow(() => {
 }
 .sb-title {
   font-size: 18rpx;
-  color: #046c30;
-  font-weight: 600;
+  color: #000;
+  font-weight: 700;
   display: block;
 }
 .sb-time {
   font-size: 15rpx;
-  color: #049c42;
+  color: #111827;
 }
 .empty-float {
   position: fixed;
@@ -808,28 +834,29 @@ onShow(() => {
   max-width: 410px;
   bottom: 56rpx;
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
+  border: 3px solid #000;
   color: #111827;
   padding: 28rpx;
-  border-radius: 24rpx;
+  border-radius: 0;
   text-align: center;
   z-index: 10;
-  box-shadow: 0 14rpx 36rpx rgba(17, 24, 39, 0.12);
+  box-shadow: 8px 8px 0 #000;
 }
 .empty-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 28rpx;
+  font-weight: 800;
+  color: #000;
 }
 .empty-sub {
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
   margin: 8rpx 0 18rpx;
 }
 .modal-mask {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -840,24 +867,27 @@ onShow(() => {
   width: 100%;
   max-width: 660rpx;
   background: #ffffff;
-  border-radius: 26rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 28rpx;
-  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.18);
+  box-shadow: 8px 8px 0 #000;
 }
 .modal-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #111827;
+  font-family: var(--font-display);
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #000;
   margin-bottom: 18rpx;
 }
 .m-input {
   height: 76rpx;
-  background: #f5f6f8;
-  border: 1rpx solid #e8ebef;
-  border-radius: 14rpx;
+  background: #ffffff;
+  border: 2px solid #000;
+  border-radius: 0;
   padding: 0 20rpx;
   font-size: 26rpx;
   margin-bottom: 14rpx;
+  box-sizing: border-box;
 }
 .m-row {
   display: flex;
@@ -866,59 +896,40 @@ onShow(() => {
 }
 .m-picker {
   height: 72rpx;
-  line-height: 72rpx;
-  background: #f5f6f8;
-  border: 1rpx solid #e8ebef;
-  border-radius: 14rpx;
+  line-height: 64rpx;
+  background: #ffffff;
+  border: 2px solid #000;
+  border-radius: 0;
   padding: 0 18rpx;
   font-size: 24rpx;
-  color: #191f28;
+  color: #111827;
+  box-sizing: border-box;
 }
 .m-num-wrap {
   display: flex;
   align-items: center;
-  background: #f5f6f8;
-  border: 1rpx solid #e8ebef;
-  border-radius: 14rpx;
+  background: #ffffff;
+  border: 2px solid #000;
+  border-radius: 0;
   padding: 0 16rpx;
   height: 72rpx;
+  box-sizing: border-box;
 }
 .m-num-label {
+  font-family: var(--font-display);
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
   margin-right: 12rpx;
 }
 .m-num {
   flex: 1;
   font-size: 26rpx;
-  color: #191f28;
+  color: #111827;
 }
 .m-actions {
   display: flex;
   gap: 12rpx;
   margin-top: 20rpx;
-}
-.m-btn {
-  flex: 1;
-  height: 78rpx;
-  line-height: 78rpx;
-  text-align: center;
-  border-radius: 14rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-}
-.m-btn.primary {
-  background: #06c755;
-  color: #ffffff;
-}
-.m-btn.ghost {
-  background: #f2f4f7;
-  color: #5c6470;
-}
-.m-btn.danger {
-  background: #fef2f2;
-  color: #ef4444;
-  flex: 0.6;
 }
 .arrange-list {
   max-height: 460rpx;
@@ -929,13 +940,18 @@ onShow(() => {
   align-items: flex-start;
   gap: 14rpx;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1.5px solid #000;
+}
+.arrange-check {
+  margin-top: 4rpx;
+  flex-shrink: 0;
 }
 .a-check {
   width: 38rpx;
   height: 38rpx;
-  border-radius: 50%;
-  border: 2rpx solid #d1d5db;
+  border-radius: 0;
+  border: 2px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -944,30 +960,31 @@ onShow(() => {
   font-weight: 700;
   flex-shrink: 0;
   margin-top: 4rpx;
+  box-sizing: border-box;
 }
 .a-check.on {
-  background: #06c755;
-  border-color: #06c755;
+  background: #000;
+  border-color: #000;
 }
 .a-title {
   font-size: 26rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .a-meta {
   font-size: 22rpx;
-  color: #049c42;
+  color: #111827;
   margin-top: 4rpx;
 }
 .a-reason {
   font-size: 21rpx;
-  color: #6b7280;
+  color: #4b5563;
   margin-top: 4rpx;
 }
 .a-empty {
   padding: 36rpx 12rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 </style>

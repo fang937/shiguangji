@@ -6,9 +6,13 @@
           <view class="title">通知抓取总开关</view>
           <view class="muted mt-s">关闭后不再读取任何应用通知</view>
         </view>
-        <switch :checked="running" color="#06c755" @change="toggleRunning" />
+        <CubicSwitch :checked="running" @change="toggleRunning" />
       </view>
-      <view class="btn-outline mt" @click="simulate">模拟一条通知（演示）</view>
+      <view class="btn-17 mt" @click="simulate">
+        <view class="text-container">
+          <text class="text">模拟一条通知（演示）</text>
+        </view>
+      </view>
     </view>
 
     <view class="card">
@@ -22,13 +26,16 @@
           <view class="app-name">{{ app.name }}</view>
           <view class="muted">{{ app.pkg }}</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="app.enabled"
-          color="#06c755"
-          @change="(e) => toggleApp(app, e.detail.value)"
+          @change="(v) => toggleApp(app, v)"
         />
       </view>
-      <view class="btn-ghost mt" @click="revokeAllApps">一键撤回全部授权</view>
+      <view class="btn-17 mt" @click="revokeAllApps">
+        <view class="text-container">
+          <text class="text">一键撤回全部授权</text>
+        </view>
+      </view>
     </view>
 
     <view class="card">
@@ -79,6 +86,7 @@ import {
   startCapture,
   stopCapture
 } from '@/services/capture';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 
 const running = ref(false);
 const apps = ref([]);
@@ -90,8 +98,8 @@ function load() {
   logs.value = getLogs();
 }
 
-function toggleRunning(e) {
-  if (e.detail.value) {
+function toggleRunning(value) {
+  if (value) {
     startCapture();
     running.value = true;
     uni.showToast({ title: '已开启抓取', icon: 'none' });
@@ -163,40 +171,42 @@ onUnload(() => {
 
 <style scoped>
 .link {
-  color: #ef4444;
+  color: #dc2626;
+  font-family: var(--font-display);
   font-size: 25rpx;
-  font-weight: 500;
+  font-weight: 700;
 }
 .app-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16);
 }
 .app-row:last-of-type {
   border-bottom: none;
 }
 .app-name {
   font-size: 29rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .log-row {
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .log-row:last-child {
   border-bottom: none;
 }
 .log-app {
+  font-family: var(--font-display);
   font-size: 26rpx;
-  font-weight: 600;
-  color: #049c42;
+  font-weight: 700;
+  color: #000;
 }
 .log-content {
   font-size: 26rpx;
-  color: #374151;
+  color: #4b5563;
   margin-top: 8rpx;
 }
 .tip-card {

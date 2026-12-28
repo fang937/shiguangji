@@ -18,8 +18,14 @@
         </picker>
       </view>
       <view class="row gap mt">
-        <view class="btn-outline flex-1" @click="loadBusy">查看忙闲</view>
-        <view class="btn-primary flex-1" @click="loadDetail">查看完整行程</view>
+        <view class="btn-17 flex-1" @click="loadBusy">
+          <view class="text-container"><text class="text">查看忙闲</text></view>
+        </view>
+        <view class="btn-17 flex-1" @click="loadDetail">
+          <view class="text-container">
+            <text class="text">查看完整行程</text>
+          </view>
+        </view>
       </view>
       <view class="muted mt-s"
         >完整行程需对方授予“授权 2”，否则只能查看忙闲</view
@@ -104,9 +110,10 @@ onLoad((options) => {
   min-width: 210rpx;
 }
 .hint {
-  background: #e8f9ef;
-  border-color: #c3f0d5;
-  color: #049c42;
+  background: #ffffff;
+  border-color: #000;
+  box-shadow: 6px 6px 0 #4a90e2;
+  color: #111827;
   font-size: 26rpx;
 }
 .slot-card {
@@ -118,13 +125,14 @@ onLoad((options) => {
   flex-direction: column;
 }
 .time {
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .slot-main {
   flex: 1;
@@ -132,20 +140,21 @@ onLoad((options) => {
 }
 .slot-title {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .busy-block {
-  background: #f5f6f8;
-  color: #6b7280;
-  border-radius: 14rpx;
+  background: #000;
+  color: #ffffff;
+  border-radius: 0;
   padding: 18rpx;
   font-size: 26rpx;
+  font-weight: 600;
   text-align: center;
 }
 .remark {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #5c6470;
+  color: #4b5563;
 }
 </style>

@@ -43,11 +43,10 @@
           <view class="label-inline">允许查看敏感备注</view>
           <view class="muted">在授权 2 基础上再次单独授权</view>
         </view>
-        <switch
+        <CubicSwitch
           :checked="form.allowRemark === 1"
           :disabled="form.level !== 2"
-          color="#06c755"
-          @change="(e) => (form.allowRemark = e.detail.value ? 1 : 0)"
+          @change="(v) => (form.allowRemark = v ? 1 : 0)"
         />
       </view>
       <view v-if="form.level !== 2" class="muted mt-s"
@@ -68,7 +67,9 @@
         </view>
       </view>
 
-      <view class="btn-primary" @click="submit">确认授权</view>
+      <view class="btn-17" @click="submit">
+        <view class="text-container"><text class="text">确认授权</text></view>
+      </view>
     </view>
 
     <view class="card">
@@ -127,6 +128,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import { grantApi } from '@/api/grant';
 import { requireLogin } from '@/utils/auth';
 import { GRANT_STATUS_TEXT } from '@/utils/constants';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 
 const tab = ref('out');
 const outgoing = ref([]);
@@ -214,29 +216,37 @@ onShow(load);
 }
 .level {
   flex: 1;
-  border: 1.5rpx solid #e5e7eb;
-  border-radius: 18rpx;
+  border: 1.5px solid #000;
+  border-radius: 0;
   padding: 22rpx;
-  background: #f8f9fb;
+  background: #ffffff;
 }
 .level.active {
-  border-color: #06c755;
-  background: #e8f9ef;
+  border-color: #000;
+  background: #000;
+}
+.level.active .level-title {
+  color: #ffffff;
+}
+.level.active .level-desc {
+  color: #d1d5db;
 }
 .level-title {
+  font-family: var(--font-display);
   font-size: 27rpx;
-  font-weight: 600;
-  color: #111827;
+  font-weight: 700;
+  color: #000;
 }
 .level-desc {
   font-size: 22rpx;
-  color: #6b7280;
+  color: #4b5563;
   margin-top: 8rpx;
 }
 .label-inline {
+  font-family: var(--font-display);
   font-size: 28rpx;
-  font-weight: 500;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
   margin-bottom: 4rpx;
 }
 .chip-row {
@@ -245,34 +255,37 @@ onShow(load);
 }
 .chip {
   padding: 13rpx 28rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #111827;
+  font-family: var(--font-display);
   font-size: 25rpx;
-  font-weight: 500;
+  font-weight: 600;
 }
 .chip.active {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
-  font-weight: 600;
+  background: #000;
+  border: 1.5px solid #000;
+  color: #ffffff;
+  font-weight: 700;
 }
 .grant-item {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16);
 }
 .grant-item:last-child {
   border-bottom: none;
 }
 .grant-title {
   font-size: 29rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .revoke {
   margin-top: 14rpx;
-  color: #ef4444;
+  color: #dc2626;
+  font-family: var(--font-display);
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: 700;
 }
 </style>

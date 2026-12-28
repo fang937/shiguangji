@@ -19,9 +19,11 @@
       <view class="muted tip">
         综合优先级、截止时间、无时间待办与通勤缓冲生成排程，确认后才会写入行程
       </view>
-      <view class="btn-primary" @click="generate">{{
-        loading ? '生成中...' : '生成排程建议'
-      }}</view>
+      <view class="btn-17" @click="generate">
+        <view class="text-container">
+          <text class="text">{{ loading ? '生成中...' : '生成排程建议' }}</text>
+        </view>
+      </view>
     </view>
 
     <view v-if="planList.length === 0 && generated" class="card empty">
@@ -43,24 +45,29 @@
             <view class="muted">{{ item.location || '未填写地点' }}</view>
           </view>
         </view>
-        <view
-          class="check"
-          :class="{ checked: item.accepted }"
+        <CheckBox
+          :checked="item.accepted"
+          size="24px"
+          class="plan-check"
           @click="toggle(index)"
-          >{{ item.accepted ? '✓' : '' }}</view
-        >
+        />
       </view>
       <view class="reason">{{ item.reason }}</view>
     </view>
 
     <view v-if="planList.length > 0" class="bottom-bar">
       <view class="sub">已选 {{ acceptedCount }} / {{ planList.length }}</view>
-      <view class="btn-primary confirm-btn" @click="confirm">确认写入行程</view>
+      <view class="btn-17 confirm-btn" @click="confirm">
+        <view class="text-container">
+          <text class="text">确认写入行程</text>
+        </view>
+      </view>
     </view>
   </view>
 </template>
 
 <script setup>
+import CheckBox from '@/components/CheckBox.vue';
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { scheduleApi } from '@/api/schedule';
@@ -117,41 +124,54 @@ onLoad((options) => {
 }
 .date-chip {
   padding: 10rpx 22rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 24rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .time-block {
-  width: 100rpx;
+  width: 104rpx;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  padding: 6rpx 6rpx;
 }
 .time {
-  font-size: 30rpx;
+  font-family: var(--font-display);
+  font-size: 26rpx;
   font-weight: 700;
-  color: #111827;
+  color: #000;
 }
 .time-sub {
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .plan-title {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .conflict-tag {
   margin-right: 8rpx;
 }
+.plan-check {
+  margin-left: 16rpx;
+  margin-top: 4rpx;
+  flex-shrink: 0;
+}
 .check {
   width: 48rpx;
   height: 48rpx;
-  border-radius: 50%;
-  border: 3rpx solid #d1d5db;
+  border-radius: 0;
+  border: 2px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -160,30 +180,33 @@ onLoad((options) => {
   font-weight: 700;
   flex-shrink: 0;
   margin-left: 16rpx;
+  box-sizing: border-box;
 }
 .check.checked {
-  background: #06c755;
-  border-color: #06c755;
+  background: #000;
+  border-color: #000;
 }
 .reason {
   margin-top: 18rpx;
-  background: #f5f6f8;
-  color: #5c6470;
+  background: #ffffff;
+  color: #374151;
   font-size: 24rpx;
   padding: 14rpx 18rpx;
-  border-radius: 14rpx;
+  border: 1.5px solid #000;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #000;
 }
 .bottom-bar {
   position: sticky;
   bottom: 0;
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  border-radius: 22rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 20rpx 24rpx;
   display: flex;
   align-items: center;
   gap: 20rpx;
-  box-shadow: 0 -6rpx 24rpx rgba(17, 24, 39, 0.06);
+  box-shadow: 0 6px 0 #000;
 }
 .confirm-btn {
   flex: 1;

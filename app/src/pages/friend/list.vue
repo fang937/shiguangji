@@ -25,7 +25,9 @@
             type="text"
             placeholder="输入用户 ID 或手机号"
           />
-          <view class="btn-primary add-btn" @click="addFriend">申请</view>
+          <view class="btn-17 xs" @click="addFriend">
+            <view class="text-container"><text class="text">申请</text></view>
+          </view>
         </view>
         <view class="muted mt-s">
           支持用户 ID 或手机号添加，同意后即可互相授权查看忙闲
@@ -68,7 +70,9 @@
             <view class="share-msg-desc">{{ msg.content }}</view>
             <view class="share-msg-time">{{ formatTime(msg.createTime) }}</view>
           </view>
-          <view class="mini ok" @click="openShareMessage(msg)">查看导入</view>
+          <view class="btn-17 xs mini" @click="openShareMessage(msg)">
+            <view class="text-container"><text class="text">查看导入</text></view>
+          </view>
         </view>
       </view>
     </template>
@@ -91,8 +95,12 @@
           <view class="sub">{{ item.phone }}</view>
         </view>
         <view class="row gap-s">
-          <view class="mini ok" @click="accept(item)">同意</view>
-          <view class="mini" @click="reject(item)">拒绝</view>
+          <view class="btn-17 xs mini" @click="accept(item)">
+            <view class="text-container"><text class="text">同意</text></view>
+          </view>
+          <view class="btn-17 xs mini" @click="reject(item)">
+            <view class="text-container"><text class="text">拒绝</text></view>
+          </view>
         </view>
       </view>
     </view>
@@ -135,11 +143,19 @@
           <view class="sub">{{ item.phone }}</view>
         </view>
         <view class="row gap-xs">
-          <view v-if="pickMode" class="mini ok" @click="send(item)">发送</view>
+          <view v-if="pickMode" class="btn-17 xs mini" @click="send(item)">
+            <view class="text-container"><text class="text">发送</text></view>
+          </view>
           <template v-else>
-            <view class="mini ghost" @click="goGrant(item.friendId)">授权</view>
-            <view class="mini ghost" @click="goBusy(item.friendId)">看忙闲</view>
-            <view class="mini danger" @click="removeFriend(item)">删除</view>
+            <view class="btn-17 xs mini" @click="goGrant(item.friendId)">
+              <view class="text-container"><text class="text">授权</text></view>
+            </view>
+            <view class="btn-17 xs mini" @click="goBusy(item.friendId)">
+              <view class="text-container"><text class="text">看忙闲</text></view>
+            </view>
+            <view class="btn-17 xs mini" @click="removeFriend(item)">
+              <view class="text-container"><text class="text">删除</text></view>
+            </view>
           </template>
         </view>
       </view>
@@ -310,45 +326,45 @@ onUnload(() => {
 
 <style scoped>
 .pick-banner {
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
+  background: #ffffff;
+  border-color: #000;
 }
 .pick-title {
-  color: #046c30;
+  color: #000;
 }
 .pick-sub {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #049c42;
+  color: #4b5563;
 }
 .cancel-link {
+  font-family: var(--font-display);
   font-size: 25rpx;
-  color: #049c42;
+  color: #000;
   padding: 6rpx 18rpx;
-  border-radius: 999rpx;
+  border-radius: 0;
   background: #ffffff;
-  border: 1rpx solid #c3f0d5;
-  font-weight: 600;
+  border: 1.5px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  font-weight: 700;
 }
 .my-id-pill {
   padding: 8rpx 18rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .add-row {
   display: flex;
   align-items: center;
   gap: 14rpx;
 }
-.add-btn {
+.add-row .btn-17 {
   width: 144rpx;
-  height: 86rpx;
-  padding: 0;
-  font-size: 28rpx;
   flex-shrink: 0;
 }
 .contacts-entry {
@@ -356,16 +372,18 @@ onUnload(() => {
   align-items: center;
   gap: 18rpx;
   background: #ffffff;
-  border: 1rpx solid #c3f0d5;
-  border-radius: 24rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 22rpx 24rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 28rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .contacts-entry-icon {
   width: 78rpx;
   height: 78rpx;
-  border-radius: 50%;
-  background: #e8f9ef;
+  border-radius: 0;
+  border: 1.5px solid #000;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -376,31 +394,33 @@ onUnload(() => {
   min-width: 0;
 }
 .contacts-entry-title {
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 800;
+  color: #000;
 }
 .contacts-entry-desc {
   margin-top: 4rpx;
   font-size: 23rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .contacts-entry-go {
+  font-family: var(--font-display);
   font-size: 25rpx;
-  font-weight: 600;
-  color: #049c42;
+  font-weight: 700;
+  color: #000;
   flex-shrink: 0;
 }
 .share-inbox-card {
-  border-color: #c3f0d5;
-  background: #f8fdf9;
+  border-color: #000;
+  background: #ffffff;
 }
 .share-msg-row {
   display: flex;
   align-items: center;
   gap: 16rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #e8f5ee;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .share-msg-row:last-child {
   border-bottom: none;
@@ -412,24 +432,24 @@ onUnload(() => {
 }
 .share-msg-title {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .share-msg-desc {
   margin-top: 4rpx;
   font-size: 24rpx;
-  color: #5c6470;
+  color: #4b5563;
   line-height: 1.45;
 }
 .share-msg-time {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #9aa1ab;
+  color: #4b5563;
 }
 .unread-dot {
   width: 12rpx;
   height: 12rpx;
-  border-radius: 50%;
+  border-radius: 0;
   background: #06c755;
   flex-shrink: 0;
 }
@@ -441,7 +461,7 @@ onUnload(() => {
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #eff1f4;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .pending-item:last-child,
 .friend-item:last-child {
@@ -450,14 +470,15 @@ onUnload(() => {
 .avatar {
   width: 78rpx;
   height: 78rpx;
-  border-radius: 50%;
-  background: #e8f9ef;
-  color: #049c42;
+  border-radius: 0;
+  border: 2px solid #000;
+  background: #ffffff;
+  color: #000;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 800;
   margin-right: 18rpx;
   flex-shrink: 0;
 }
@@ -483,33 +504,10 @@ onUnload(() => {
 }
 .name {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
 }
 .mini {
-  padding: 9rpx 20rpx;
-  border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #5c6470;
-  font-size: 24rpx;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-}
-.mini.ok {
-  background: #06c755;
-  color: #ffffff;
-  font-weight: 600;
-}
-.mini.ghost {
-  background: #e8f9ef;
-  color: #049c42;
-  border: 1rpx solid #c3f0d5;
-}
-.mini.danger {
-  background: #fef2f2;
-  color: #ef4444;
 }
 </style>

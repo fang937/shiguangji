@@ -115,17 +115,17 @@ function renderCharts() {
       {
         type: 'pie',
         radius: ['45%', '68%'],
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderRadius: 0, borderColor: '#fff', borderWidth: 2 },
         data: [
           {
             name: '高置信识别',
             value: stats.aiSuccessRate,
-            itemStyle: { color: '#18181b' }
+            itemStyle: { color: '#000000' }
           },
           {
             name: '需人工确认',
             value: Math.max(0, 100 - stats.aiSuccessRate),
-            itemStyle: { color: '#d97706' }
+            itemStyle: { color: '#4a90e2' }
           }
         ]
       }
@@ -139,25 +139,25 @@ function renderCharts() {
     xAxis: {
       type: 'category',
       data: ['用户', '待办', '行程', '日志'],
-      axisLine: { lineStyle: { color: '#e4e4e7' } },
-      axisLabel: { color: '#71717a' }
+      axisLine: { lineStyle: { color: '#111827' } },
+      axisLabel: { color: '#4b5563' }
     },
     yAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#efeff2' } },
-      axisLabel: { color: '#71717a' }
+      splitLine: { lineStyle: { color: 'rgba(0,0,0,0.12)' } },
+      axisLabel: { color: '#4b5563' }
     },
     series: [
       {
         type: 'bar',
         barWidth: 36,
         data: [
-          { value: stats.userCount, itemStyle: { color: '#18181b' } },
-          { value: stats.todoCount, itemStyle: { color: '#d97706' } },
-          { value: stats.scheduleCount, itemStyle: { color: '#0f766e' } },
-          { value: stats.accessLogCount, itemStyle: { color: '#71717a' } }
+          { value: stats.userCount, itemStyle: { color: '#000000' } },
+          { value: stats.todoCount, itemStyle: { color: '#4a90e2' } },
+          { value: stats.scheduleCount, itemStyle: { color: '#111827' } },
+          { value: stats.accessLogCount, itemStyle: { color: '#6b7280' } }
         ],
-        itemStyle: { borderRadius: [8, 8, 0, 0] }
+        itemStyle: { borderRadius: 0 }
       }
     ]
   });

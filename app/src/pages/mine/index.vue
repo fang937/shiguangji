@@ -65,11 +65,7 @@
               : '已关闭，所有提醒正常推送'
           }}</view>
         </view>
-        <switch
-          :checked="quietEnabled"
-          color="#06c755"
-          @change="onQuietSwitch"
-        />
+        <CubicSwitch :checked="quietEnabled" @change="onQuietSwitch" />
       </view>
     </view>
 
@@ -83,7 +79,7 @@
           <view class="cell-title">通知抓取监听</view>
           <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
         </view>
-        <switch :checked="listening" color="#06c755" @change="toggleListen" />
+        <CubicSwitch :checked="listening" @change="toggleListen" />
       </view>
       <view class="cell" @click="go('/pages/capture/index')">
         <view class="cell-icon ic-green"><view class="li-icon li-sm li-doc"></view></view>
@@ -166,7 +162,29 @@
       </view>
     </view>
 
-    <view class="logout" @click="logout">退出登录</view>
+    <view class="fancy logout-btn" @click="logout">
+      <view class="top-key"></view>
+      <text class="text">退出登录</text>
+      <view class="bottom-key-1"></view>
+      <view class="bottom-key-2"></view>
+    </view>
+
+    <view v-if="logoutVisible" class="pwd-mask" @click="logoutVisible = false">
+      <view class="pwd-dialog" @click.stop>
+        <view class="pwd-title">退出登录</view>
+        <view class="confirm-text">
+          确定退出当前账号？退出后本机缓存与消息推送将一并关闭。
+        </view>
+        <view class="row gap mt">
+          <view class="btn-17 flex-1" @click="logoutVisible = false">
+            <view class="text-container"><text class="text">取消</text></view>
+          </view>
+          <view class="btn-17 flex-1" @click="confirmLogout">
+            <view class="text-container"><text class="text">确定退出</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
 
     <view v-if="pwdModalVisible" class="pwd-mask" @click="pwdModalVisible = false">
       <view class="pwd-dialog" @click.stop>
@@ -192,11 +210,11 @@
           />
         </view>
         <view class="row gap mt">
-          <view class="btn-outline flex-1" @click="pwdModalVisible = false">
-            取消
+          <view class="btn-17 flex-1" @click="pwdModalVisible = false">
+            <view class="text-container"><text class="text">取消</text></view>
           </view>
-          <view class="btn-primary flex-1" @click="submitPassword">
-            保存密码
+          <view class="btn-17 flex-1" @click="submitPassword">
+            <view class="text-container"><text class="text">保存密码</text></view>
           </view>
         </view>
       </view>
@@ -216,6 +234,7 @@
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import TimePickerModal from '@/components/TimePickerModal.vue';
+import CubicSwitch from '@/components/CubicSwitch.vue';
 import { userApi } from '@/api/user';
 import {
   clearAuth,
@@ -240,6 +259,7 @@ const unreadTotal = ref(0);
 const appVersion = ref('1.3.1');
 const hasNewVersion = ref(false);
 const pwdModalVisible = ref(false);
+const logoutVisible = ref(false);
 const pwdForm = ref({ oldPassword: '', newPassword: '' });
 
 const pickerVisible = ref(false);
@@ -325,8 +345,8 @@ async function onQuietTimeConfirm(val) {
   }
 }
 
-async function onQuietSwitch(e) {
-  const on = !!e.detail.value;
+async function onQuietSwitch(value) {
+  const on = !!value;
   if (on) {
     if (!quietStart.value) quietStart.value = '23:00';
     if (!quietEnd.value) quietEnd.value = '07:00';
@@ -344,8 +364,8 @@ async function onQuietSwitch(e) {
   }
 }
 
-function toggleListen(e) {
-  if (e.detail.value) {
+function toggleListen(value) {
+  if (value) {
     startCapture();
     listening.value = true;
     uni.showToast({ title: '已开启监听', icon: 'none' });
@@ -386,11 +406,11 @@ function go(url) {
 }
 
 async function logout() {
-  const res = await uni.showModal({
-    title: '退出登录',
-    content: '确定退出当前账号？'
-  });
-  if (!res.confirm) return;
+  logoutVisible.value = true;
+}
+
+async function confirmLogout() {
+  logoutVisible.value = false;
   await userApi.logout().catch(() => {});
   closeNotify();
   resetPushState();
@@ -411,21 +431,21 @@ onShow(load);
   display: flex;
   align-items: center;
   padding: 30rpx 26rpx;
-  border-radius: 26rpx;
+  border-radius: 0;
   background: #ffffff;
-  border: 1rpx solid #ebedf0;
-  margin-bottom: 8rpx;
-  box-shadow: 0 2rpx 10rpx rgba(17, 24, 39, 0.025);
+  border: 3px solid #000;
+  margin-bottom: 28rpx;
+  box-shadow: 6px 6px 0 #000;
 }
 .avatar {
   width: 108rpx;
   height: 108rpx;
-  border-radius: 50%;
-  background: #e8f9ef;
-  border: 2rpx solid #c3f0d5;
-  color: #049c42;
+  border-radius: 0;
+  background: #ffffff;
+  border: 2px solid #000;
+  color: #000;
   font-size: 42rpx;
-  font-weight: 700;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -440,23 +460,25 @@ onShow(load);
   gap: 12rpx;
 }
 .name {
+  font-family: var(--font-display);
   font-size: 36rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
 }
 .role-badge {
   padding: 4rpx 14rpx;
-  border-radius: 999rpx;
-  background: #e8f9ef;
-  border: 1rpx solid #c3f0d5;
-  color: #049c42;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: var(--font-display);
   font-size: 20rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .profile-meta {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: #4b5563;
 }
 .group {
   padding: 4rpx 24rpx;
@@ -464,7 +486,8 @@ onShow(load);
 .cell-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 0;
+  border: 1.5px solid #000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -472,19 +495,19 @@ onShow(load);
   flex-shrink: 0;
 }
 .ic-green {
-  background: #e8f9ef;
+  background: #ffffff;
 }
 .ic-amber {
-  background: #fff8e6;
+  background: #ffffff;
 }
 .ic-sky {
-  background: #f0f9ff;
+  background: #ffffff;
 }
 .ic-blue {
-  background: #eff6ff;
+  background: #ffffff;
 }
 .ic-gray {
-  background: #f2f4f7;
+  background: #ffffff;
 }
 .quiet-cell {
   align-items: center;
@@ -505,38 +528,125 @@ onShow(load);
   min-width: 100rpx;
   height: 62rpx;
   padding: 0 16rpx;
-  background: #f5f6f8;
-  border: 1rpx solid #e5e7eb;
-  border-radius: 14rpx;
+  background: #ffffff;
+  border: 1.5px solid #000;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #000;
+  font-family: var(--font-display);
   font-size: 25rpx;
-  font-weight: 600;
-  color: #191f28;
+  font-weight: 700;
+  color: #000;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .quiet-dash {
-  color: #9aa1ab;
+  color: #000;
   font-size: 22rpx;
 }
-.logout {
-  margin: 34rpx 0 60rpx;
-  height: 90rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.fancy {
+  background-color: transparent;
+  border: 2px solid #000;
+  border-radius: 0;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  display: block;
+  width: -webkit-fit-content;
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin: 0;
+  outline: none;
+  overflow: visible;
+  padding: 1.25em 2em;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  transition: all 0.3s ease-in-out;
+  user-select: none;
+  font-size: 13px;
+}
+.fancy::before {
+  content: ' ';
+  width: 1.5625rem;
+  height: 2px;
+  background: #000;
+  top: 50%;
+  left: 1.5em;
+  position: absolute;
+  transform: translateY(-50%);
+  transform-origin: center;
+  transition: background 0.3s linear, width 0.3s linear;
+}
+.fancy .text {
+  font-size: 1.125em;
+  line-height: 1.33333em;
+  padding-left: 2em;
+  display: block;
+  text-align: left;
+  transition: all 0.3s ease-in-out;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #000;
+}
+.fancy .top-key {
+  height: 2px;
+  width: 1.5625rem;
+  top: -2px;
+  left: 0.625rem;
+  position: absolute;
+  background: #f5f6f8;
+  transition: width 0.5s ease-out, left 0.3s ease-out;
+}
+.fancy .bottom-key-1 {
+  height: 2px;
+  width: 1.5625rem;
+  right: 1.875rem;
+  bottom: -2px;
+  position: absolute;
+  background: #f5f6f8;
+  transition: width 0.5s ease-out, right 0.3s ease-out;
+}
+.fancy .bottom-key-2 {
+  height: 2px;
+  width: 0.625rem;
+  right: 0.625rem;
+  bottom: -2px;
+  position: absolute;
+  background: #f5f6f8;
+  transition: width 0.5s ease-out, right 0.3s ease-out;
+}
+.fancy:hover {
+  color: #ffffff;
+  background: #000;
+}
+.fancy:hover::before {
+  width: 0.9375rem;
   background: #ffffff;
-  border: 1rpx solid #fecaca;
-  border-radius: 20rpx;
-  color: #ef4444;
-  font-size: 29rpx;
-  font-weight: 600;
+}
+.fancy:hover .text {
+  color: #ffffff;
+  padding-left: 1.5em;
+}
+.fancy:hover .top-key {
+  left: -2px;
+  width: 0;
+}
+.fancy:hover .bottom-key-1,
+.fancy:hover .bottom-key-2 {
+  right: 0;
+  width: 0;
+}
+.logout-btn {
+  margin: 44rpx auto 70rpx;
 }
 .pwd-mask {
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(17, 24, 39, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -546,13 +656,21 @@ onShow(load);
   width: 100%;
   max-width: 620rpx;
   background: #ffffff;
-  border-radius: 26rpx;
+  border: 3px solid #000;
+  border-radius: 0;
   padding: 34rpx 32rpx;
-  box-shadow: 0 20rpx 56rpx rgba(17, 24, 39, 0.16);
+  box-shadow: 8px 8px 0 #000;
 }
 .pwd-title {
+  font-family: var(--font-display);
   font-size: 32rpx;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 800;
+  color: #000;
+}
+.confirm-text {
+  margin-top: 18rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #4b5563;
 }
 </style>
