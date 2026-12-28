@@ -102,9 +102,12 @@
               支持单次与周期重复事件展开，导入时自动跳过已存在行程
             </view>
           </view>
-          <text class="btn-text" @click="loadSystemEvents">
-            {{ loadingSystem ? '读取中...' : '刷新读取' }}
-          </text>
+          <view class="btn-17 xs btn-refresh" @click="loadSystemEvents">
+            <view class="text-container">
+              <text class="text">{{ loadingSystem ? '读取中' : '刷新' }}</text>
+              <text v-if="!loadingSystem" class="text">读取</text>
+            </view>
+          </view>
         </view>
 
         <view v-if="systemEvents.length > 0" class="select-bar">
@@ -655,6 +658,14 @@ onShow(refreshPermission);
   font-family: var(--font-display);
   font-size: 20rpx;
   font-weight: 700;
+}
+.btn-refresh {
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  padding: 8rpx 26rpx;
+}
+.btn-refresh .text {
+  line-height: 1.3;
 }
 .tip-box {
   background: #ffffff;
