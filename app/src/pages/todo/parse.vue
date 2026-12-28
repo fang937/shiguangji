@@ -6,15 +6,13 @@
         <text class="tag info">支持多条日程</text>
       </view>
       <view class="muted mt-s">
-        直接点击「语音识别」说话，可一次连说多条日程（例如：明天上午9点到11点行政楼开会，下午3点图书馆讨论，后天晚上7点打球）
+        直接点击「语音识别」开始录音，说完点击「停止并识别」自动转为文字，支持一次连说多条日程
       </view>
       <textarea
         v-model="text"
-        :focus="areaFocus"
         class="textarea mt parse-area"
-        placeholder="点击下方「语音识别」直接开口说话，或粘贴课程通知、会议安排等多条文本..."
+        placeholder="点击下方「语音识别」录音录入，或粘贴课程通知、会议安排等多条文本..."
         maxlength="1000"
-        @blur="areaFocus = false"
       />
       <view class="row gap mt">
         <view
@@ -42,7 +40,7 @@
         </view>
       </view>
 
-      <!-- 粗野主义风格语音识别面板（支持 原生语音 → 录音转写 → 系统语音弹窗 3级级联） -->
+      <!-- 粗野主义风格语音录音识别面板（仅保留实时录音写入） -->
       <view v-if="voicePanelVisible" class="voice-panel mt">
         <view class="voice-top">
           <view class="mic-orb" :class="{ pulsing: voiceState === 'listening' }">
@@ -67,23 +65,16 @@
           <text v-else class="muted">
             {{
               voiceState === 'listening'
-                ? '请说出日程内容，说完点「停止并识别」或「继续说下一条」...'
+                ? '正在录音，请对着麦克风说话，说完点「停止并识别」...'
                 : voiceState === 'processing'
-                  ? '正在将语音转为文字，请稍候...'
-                  : '点击下方按钮开始语音识别'
+                  ? '正在将录音转为文字，请稍候...'
+                  : '点击「再录一条」或「语音识别」开始录音'
             }}
           </text>
         </view>
 
         <view v-if="voiceError" class="voice-error-box">
           <text class="voice-error-text">{{ voiceError }}</text>
-          <text class="voice-setting-link" @click="goVoiceSettings">
-            系统语音设置 ›
-          </text>
-        </view>
-
-        <view v-if="speechDiagSummary" class="voice-diag">
-          <text>{{ speechDiagSummary }}</text>
         </view>
 
         <view class="voice-actions">
@@ -98,27 +89,16 @@
             v-else-if="voiceState === 'processing'"
             class="vbtn vbtn-soft"
           >
-            转写中...
+            识别中...
           </view>
-          <view
-            v-else
-            class="vbtn vbtn-primary"
-            @click="startVoiceCapture(false)"
-          >
-            再说一条
-          </view>
-          <view class="vbtn vbtn-soft" @click="appendNextVoice">
-            继续说下一条
-          </view>
-          <view class="vbtn vbtn-ghost" data-test="btn-record-asr" @click="openRecordAsrModal">
-            录音转写
-          </view>
-          <view class="vbtn vbtn-ghost" @click="useSystemVoice">
-            系统语音
-          </view>
-          <view class="vbtn vbtn-ghost" @click="focusKeyboardVoice">
-            键盘语音
-          </view>
+          <template v-else>
+            <view class="vbtn vbtn-primary" @click="startVoiceCapture(false)">
+              重新录音
+            </view>
+            <view class="vbtn vbtn-soft" @click="startVoiceCapture(true)">
+              继续录下一条
+            </view>
+          </template>
           <view class="vbtn vbtn-cancel" @click="cancelVoicePanel">
             关闭
           </view>
@@ -316,56 +296,6 @@
       :value="dtrInitialValue"
       @confirm="onRangeModalConfirm"
     />
-
-    <!-- 录音转写方式选择弹窗（粗野主义风格：上传音频文件 / 现场开始录音） -->
-    <view
-      v-if="recordModalVisible"
-      class="record-modal-mask"
-      data-test="record-asr-modal"
-      @click="closeRecordAsrModal"
-    >
-      <view class="record-modal-box" @click.stop>
-        <view class="record-modal-head">
-          <view>
-            <text class="record-modal-title">录音转写</text>
-            <view class="record-modal-sub">选择上传本地音频文件或现场实时录音，自动转为文字</view>
-          </view>
-          <view class="record-modal-close" @click="closeRecordAsrModal">×</view>
-        </view>
-
-        <view class="record-modal-options">
-          <view
-            class="record-opt-card"
-            data-test="record-opt-upload"
-            @click="chooseUploadAudio"
-          >
-            <view class="record-opt-main">
-              <view class="record-opt-title">上传音频文件</view>
-              <view class="record-opt-desc">
-                支持 WAV / MP3 / M4A / AAC / OGG / WebM / FLAC（最大 20MB）
-              </view>
-            </view>
-            <text class="record-opt-badge">选择文件 ›</text>
-          </view>
-
-          <view
-            class="record-opt-card dark"
-            data-test="record-opt-live"
-            @click="chooseLiveRecord"
-          >
-            <view class="record-opt-main">
-              <view class="record-opt-title">开始现场录音</view>
-              <view class="record-opt-desc">
-                打开麦克风实时录制，说完点击「停止并识别」自动转写文字
-              </view>
-            </view>
-            <text class="record-opt-badge">开始录音 ›</text>
-          </view>
-        </view>
-
-        <view class="record-modal-cancel" @click="closeRecordAsrModal">取消</view>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -377,41 +307,32 @@ import DateTimeRangeModal from '@/components/DateTimeRangeModal.vue';
 import TimePickerModal from '@/components/TimePickerModal.vue';
 import { scheduleApi } from '@/api/schedule';
 import { todoApi } from '@/api/todo';
-import { pickAudioFile } from '@/services/filePicker';
 import { parseMultipleSchedules } from '@/services/multiScheduleParser';
 import { useNotification } from '@/services/notification';
 import {
-  getNativeSpeechInfo,
-  openNativeVoiceSettings,
   startAudioRecordSession,
-  startSystemSpeechIntent,
-  startVoiceSession,
-  stopVoiceSession,
-  transcribeAudioFile
+  stopVoiceSession
 } from '@/services/voice';
 import { EVENT_TYPES, TAGS } from '@/utils/constants';
 import { formatDate, today } from '@/utils/format';
 
 const todayStr = today();
 const text = ref('');
-const areaFocus = ref(false);
 const items = ref([]);
 const parsing = ref(false);
 const eventTypes = EVENT_TYPES;
 
-/* 语音识别状态 */
+/* 语音录音识别状态 */
 const voicePanelVisible = ref(false);
 const voiceState = ref('idle'); // idle | listening | processing
 const voiceModeLabel = ref('');
 const liveTranscript = ref('');
 const voiceError = ref('');
 const voiceVolume = ref(0);
-const speechDiag = ref(null);
 let voiceAppendMode = false;
 let autoParseAfterStop = false;
 
 /* 弹窗状态 */
-const recordModalVisible = ref(false);
 const tpVisible = ref(false);
 const tpIndex = ref(-1);
 const tpField = ref('start');
@@ -427,22 +348,6 @@ const waveBars = computed(() => {
   const base = voiceState.value === 'listening' ? Math.max(12, voiceVolume.value) : 10;
   const factors = [0.45, 0.78, 1, 0.72, 0.55, 0.9, 0.6];
   return factors.map((f) => Math.max(10, Math.min(54, Math.round(base * f * 0.62))));
-});
-
-const speechDiagSummary = computed(() => {
-  const info = speechDiag.value;
-  if (!info) return '';
-  if (info.brand === 'Web') {
-    return info.recognitionAvailable
-      ? '环境：浏览器支持 Web Speech（若网络失败会自动切换录音转写）'
-      : '环境：浏览器不支持 Web Speech，将自动使用录音转写';
-  }
-  const realCount = Array.isArray(info.realServices) ? info.realServices.length : 0;
-  const parts = [`${info.brand || 'Android'} API ${info.sdkInt || '-'}`];
-  parts.push(`语音服务 ${realCount} 个`);
-  if (info.onDeviceAvailable) parts.push('支持端侧离线');
-  if (info.hasIntentActivity) parts.push('支持系统弹窗');
-  return `诊断：${parts.join(' · ')}`;
 });
 
 const tpTitle = computed(() => {
@@ -550,18 +455,12 @@ function buildVoiceCallbacks() {
   };
 }
 
-function refreshSpeechDiag() {
-  speechDiag.value = getNativeSpeechInfo();
-}
-
 function toggleVoice() {
   if (voiceState.value === 'listening') {
     finishVoiceAndParse();
     return;
   }
   if (voiceState.value === 'processing') return;
-  voicePanelVisible.value = true;
-  refreshSpeechDiag();
   startVoiceCapture(Boolean(text.value.trim()));
 }
 
@@ -571,115 +470,12 @@ function startVoiceCapture(append = false) {
   autoParseAfterStop = false;
   voiceError.value = '';
   liveTranscript.value = '';
-  refreshSpeechDiag();
-  startVoiceSession(buildVoiceCallbacks());
-}
-
-function openRecordAsrModal() {
-  if (voiceState.value === 'processing') {
-    uni.showToast({ title: '正在转写中，请稍候', icon: 'none' });
-    return;
-  }
-  if (voiceState.value === 'listening') {
-    stopVoiceSession(true);
-    voiceState.value = 'idle';
-    voiceVolume.value = 0;
-  }
-  recordModalVisible.value = true;
-}
-
-function closeRecordAsrModal() {
-  recordModalVisible.value = false;
-}
-
-function chooseLiveRecord() {
-  recordModalVisible.value = false;
-  voicePanelVisible.value = true;
-  voiceAppendMode = Boolean(text.value.trim());
-  autoParseAfterStop = false;
-  voiceError.value = '';
-  liveTranscript.value = '';
-  refreshSpeechDiag();
   startAudioRecordSession(buildVoiceCallbacks());
-}
-
-async function chooseUploadAudio() {
-  recordModalVisible.value = false;
-  voicePanelVisible.value = true;
-  voiceAppendMode = Boolean(text.value.trim());
-  autoParseAfterStop = false;
-  voiceError.value = '';
-  liveTranscript.value = '';
-  refreshSpeechDiag();
-  try {
-    const picked = await pickAudioFile();
-    if (!picked) return;
-    const ok = await transcribeAudioFile(picked, buildVoiceCallbacks());
-    if (ok) {
-      uni.showToast({ title: '音频转写完成', icon: 'success' });
-    }
-  } catch (e) {
-    voiceError.value = (e && e.message) || '音频文件选择失败';
-  }
 }
 
 function finishVoiceAndParse() {
   autoParseAfterStop = true;
   stopVoiceSession(false);
-}
-
-function appendNextVoice() {
-  if (voiceState.value === 'listening') {
-    if (liveTranscript.value.trim()) {
-      appendTranscript(liveTranscript.value);
-      liveTranscript.value = '';
-    }
-    stopVoiceSession(true);
-  }
-  setTimeout(() => {
-    startVoiceCapture(true);
-  }, 180);
-}
-
-function useSystemVoice() {
-  voicePanelVisible.value = true;
-  voiceAppendMode = Boolean(text.value.trim());
-  autoParseAfterStop = false;
-  voiceError.value = '';
-  liveTranscript.value = '';
-  refreshSpeechDiag();
-  startSystemSpeechIntent({
-    onStateChange: (state, label) => {
-      voiceState.value = state;
-      if (label !== undefined) voiceModeLabel.value = label;
-    },
-    onPartial: (p) => {
-      liveTranscript.value = p;
-    },
-    onFinal: (finalText) => {
-      liveTranscript.value = finalText;
-      appendTranscript(finalText);
-      uni.showToast({ title: '已转写，可继续说或点解析', icon: 'none' });
-    },
-    onVolume: (lvl) => {
-      voiceVolume.value = Number(lvl || 0);
-    },
-    onError: (msg) => {
-      voiceError.value = msg || '系统语音识别失败';
-    }
-  });
-}
-
-function focusKeyboardVoice() {
-  areaFocus.value = false;
-  setTimeout(() => {
-    areaFocus.value = true;
-  }, 60);
-  uni.showToast({
-    title: '请点击手机键盘上的麦克风图标语音输入',
-    icon: 'none',
-    duration: 2800
-  });
 }
 
 function cancelVoicePanel() {
@@ -688,10 +484,6 @@ function cancelVoicePanel() {
   voiceState.value = 'idle';
   voiceVolume.value = 0;
   voicePanelVisible.value = false;
-}
-
-function goVoiceSettings() {
-  openNativeVoiceSettings();
 }
 
 function simulate() {
@@ -1179,119 +971,5 @@ onUnload(() => {
 }
 .save-btn {
   margin-top: 16rpx;
-}
-.record-modal-mask {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 36rpx;
-}
-.record-modal-box {
-  width: 100%;
-  max-width: 640rpx;
-  background: #ffffff;
-  border: 3px solid #000000;
-  border-radius: 0;
-  box-shadow: 8px 8px 0 #000000;
-  padding: 28rpx;
-  box-sizing: border-box;
-}
-.record-modal-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16rpx;
-  padding-bottom: 18rpx;
-  border-bottom: 2px solid #000000;
-}
-.record-modal-title {
-  font-family: var(--font-display);
-  font-size: 32rpx;
-  font-weight: 800;
-  color: #000000;
-}
-.record-modal-sub {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: #4b5563;
-  line-height: 1.45;
-}
-.record-modal-close {
-  width: 52rpx;
-  height: 52rpx;
-  border: 2px solid #000000;
-  background: #ffffff;
-  color: #000000;
-  font-family: var(--font-display);
-  font-size: 34rpx;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.record-modal-options {
-  display: flex;
-  flex-direction: column;
-  gap: 18rpx;
-  margin-top: 22rpx;
-}
-.record-opt-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  padding: 22rpx 20rpx;
-  background: #ffffff;
-  color: #000000;
-  border: 2.5px solid #000000;
-  border-radius: 0;
-  box-shadow: 4px 4px 0 #000000;
-}
-.record-opt-card.dark {
-  background: #000000;
-  color: #ffffff;
-}
-.record-opt-main {
-  flex: 1;
-  min-width: 0;
-}
-.record-opt-title {
-  font-family: var(--font-display);
-  font-size: 28rpx;
-  font-weight: 800;
-}
-.record-opt-desc {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  opacity: 0.78;
-  line-height: 1.4;
-}
-.record-opt-badge {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: 22rpx;
-  font-weight: 800;
-  padding: 8rpx 14rpx;
-  border: 2px solid currentColor;
-  white-space: nowrap;
-}
-.record-modal-cancel {
-  margin-top: 22rpx;
-  padding: 16rpx 0;
-  text-align: center;
-  background: #ffffff;
-  color: #000000;
-  border: 2px solid #000000;
-  font-family: var(--font-display);
-  font-size: 26rpx;
-  font-weight: 700;
 }
 </style>

@@ -137,7 +137,7 @@ function handleNativeEvent(rawJson) {
   }
   if (evt.type === 'record_start') {
     currentMode = 'native-record';
-    cb.onStateChange('listening', evt.label || '录音转写模式 · 请说话');
+    cb.onStateChange('listening', '正在录音 · 请说话，说完点「停止并识别」');
     return;
   }
   if (evt.type === 'record_done') {
@@ -184,7 +184,7 @@ function startUniRecorderFallback(cb) {
     currentMode = 'uni-record';
     rm.onStart(() => {
       if (activeCb === cb) {
-        cb.onStateChange('listening', '录音转写模式 · 请说话，说完点停止');
+        cb.onStateChange('listening', '正在录音 · 请说话，说完点「停止并识别」');
       }
     });
     rm.onError((err) => {
@@ -225,7 +225,7 @@ async function uploadRecordedAudio(filePathOrBlob, fileName, cb) {
     cb.onStateChange('idle', '');
     return;
   }
-  cb.onStateChange('processing', '正在上传并转写语音...');
+  cb.onStateChange('processing', '正在识别录音内容...');
   try {
     const text = await aiApi.speechToText(filePathOrBlob, fileName);
     const cleaned = String(text || '').trim();
@@ -235,11 +235,8 @@ async function uploadRecordedAudio(filePathOrBlob, fileName, cb) {
       cb.onFinal(cleaned);
     }
   } catch (e) {
-    const rawMsg = (e && e.message) || '云端语音转写暂不可用';
-    const hint = lastNativeErrorMsg
-      ? `${rawMsg}（原生识别：${lastNativeErrorMsg}）。可点「系统语音」或「键盘语音」输入`
-      : `${rawMsg}。可点「系统语音」或「键盘语音」输入`;
-    cb.onError(hint);
+    const rawMsg = (e && e.message) || '语音识别暂不可用';
+    cb.onError(`${rawMsg}，请重试`);
   } finally {
     lastNativeErrorMsg = '';
     currentMode = 'none';
@@ -633,7 +630,7 @@ async function startH5RecordAsr(cb) {
     };
 
     recorder.start();
-    cb.onStateChange('listening', '录音转写模式 · 请说话，说完点「停止并识别」');
+    cb.onStateChange('listening', '正在录音 · 请说话，说完点「停止并识别」');
     return { mode: 'web-record' };
   } catch (e) {
     if (stream) stream.getTracks().forEach((t) => t.stop());
