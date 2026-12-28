@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * 运行时 AI / ASR / PP-OCR 配置与密钥管理（参照 system 项目 OcrProviderResolver 规范）：
+ * 运行时 AI / PP-OCR 配置与密钥管理（参照 system 项目 OcrProviderResolver 规范）：
  * - 密钥写入后立即更新 SmartScheduleProperties 并持久化至 sys_config（优先于环境变量）；
  * - 管理员仅看到掩码（前4后4），绝不回显完整密钥；
  * - 非管理员调用 snapshot(false) 时完全剔除所有敏感密钥项，确保不泄漏任何密钥信息。
@@ -43,7 +43,6 @@ public class RuntimeConfigService {
 
   private List<RuntimeTarget> buildTargets() {
     SmartScheduleProperties.Deepseek deepseek = properties.getAi().getDeepseek();
-    SmartScheduleProperties.Asr asr = properties.getAi().getAsr();
     SmartScheduleProperties.PpOcr ppocr = properties.getPpocr();
     return List.of(
         new RuntimeTarget(
@@ -79,39 +78,6 @@ public class RuntimeConfigService {
             "DeepSeek 调用模型",
             deepseek::getModel,
             deepseek::setModel),
-        new RuntimeTarget(
-            "asr-api-key",
-            "ai.asr.api-key",
-            null,
-            "语音转写 ASR",
-            "ASR API Key",
-            true,
-            "硅基流动 / OpenAI 兼容语音转写 Key",
-            "语音转写 ASR API Key（管理端写入，优先于环境变量）",
-            asr::getApiKey,
-            asr::setApiKey),
-        new RuntimeTarget(
-            "asr-api-url",
-            "ai.asr.api-url",
-            null,
-            "语音转写 ASR",
-            "ASR 接口地址",
-            false,
-            "如 https://api.siliconflow.cn/v1/audio/transcriptions",
-            "语音转写 ASR 接口地址",
-            asr::getApiUrl,
-            asr::setApiUrl),
-        new RuntimeTarget(
-            "asr-model",
-            "ai.asr.model",
-            null,
-            "语音转写 ASR",
-            "ASR 模型",
-            false,
-            "如 FunAudioLLM/SenseVoiceSmall",
-            "语音转写 ASR 模型",
-            asr::getModel,
-            asr::setModel),
         new RuntimeTarget(
             "ppocr-api-key",
             "ppocr.api-key",
@@ -194,7 +160,7 @@ public class RuntimeConfigService {
           target.setter.accept(val.trim());
         }
       }
-      log.info("运行时 AI/ASR/PP-OCR 配置覆盖已校验");
+      log.info("运行时 AI/PP-OCR 配置覆盖已校验");
     } catch (Exception e) {
       log.warn("读取运行时配置覆盖失败（忽略，沿用环境变量）: {}", e.getMessage());
     }

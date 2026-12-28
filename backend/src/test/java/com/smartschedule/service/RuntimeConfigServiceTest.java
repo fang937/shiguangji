@@ -44,7 +44,6 @@ class RuntimeConfigServiceTest {
   void snapshotHidesAllSecretsForNonAdminAndMasksForAdmin() {
     SmartScheduleProperties props = new SmartScheduleProperties();
     props.getAi().getDeepseek().setApiKey("sk-deepseek-secret-9999");
-    props.getAi().getAsr().setApiKey("sk-asr-secret-4321");
     props.getPpocr().setApiKey("ppocr-secret-abcd");
 
     SysConfigMapper mapper = mock(SysConfigMapper.class);
@@ -53,7 +52,7 @@ class RuntimeConfigServiceTest {
     Map<String, Object> userSnap = service.snapshot(false);
     assertEquals(false, userSnap.get("isAdmin"));
     assertEquals(false, userSnap.get("canManageSecrets"));
-    assertEquals(3, userSnap.get("hiddenSecretCount"));
+    assertEquals(2, userSnap.get("hiddenSecretCount"));
     List<Map<String, Object>> userItems = (List<Map<String, Object>>) userSnap.get("items");
     assertTrue(userItems.stream().noneMatch(i -> Boolean.TRUE.equals(i.get("sensitive"))));
     assertFalse(userSnap.toString().contains("sk-deepseek-secret-9999"));
@@ -62,10 +61,12 @@ class RuntimeConfigServiceTest {
     Map<String, Object> adminSnap = service.snapshot(true);
     assertEquals(true, adminSnap.get("isAdmin"));
     assertEquals(true, adminSnap.get("canManageSecrets"));
+    assertEquals(2, adminSnap.get("hiddenSecretCount"));
     assertFalse(adminSnap.toString().contains("sk-deepseek-secret-9999"));
     assertTrue(adminSnap.toString().contains("sk-d****9999"));
-    assertTrue(adminSnap.toString().contains("sk-a****4321"));
     assertTrue(adminSnap.toString().contains("ppoc****abcd"));
+    assertFalse(adminSnap.toString().contains("asr-api-key"));
+    assertFalse(adminSnap.toString().contains("语音转写 ASR"));
   }
 
   @Test
@@ -114,9 +115,10 @@ class RuntimeConfigServiceTest {
     assertEquals("sk-new-key-12345", props.getAi().getDeepseek().getApiKey());
     verify(mapper).insert(any(SysConfig.class));
 
-    service.updateTarget("asr-api-key", "sk-asr-token-67890");
-    assertEquals("sk-asr-token-67890", props.getAi().getAsr().getApiKey());
+    service.updateTarget("ppocr-api-key", "ppocr-token-67890");
+    assertEquals("ppocr-token-67890", props.getPpocr().getApiKey());
 
+    assertThrows(BusinessException.class, () -> service.updateTarget("asr-api-key", "abc"));
     assertThrows(BusinessException.class, () -> service.updateTarget("deepseek-api-key", "   "));
     assertThrows(BusinessException.class, () -> service.updateTarget("unknown-target", "abc"));
   }
