@@ -296,7 +296,7 @@ async function matchFromManual() {
 async function addFromContact(item) {
   await friendApi.request(item.userId);
   item.relationStatus = 'PENDING_SENT';
-  uni.showToast({ title: `已向 ${item.contactName} 发送申请`, icon: 'success' });
+  uni.showToast({ title: `已向 ${item.contactName} 发送申请`, icon: 'none' });
 }
 
 async function acceptFromContact(item) {

@@ -807,13 +807,17 @@ async function parse() {
 }
 
 function buildTodoPayload(item) {
+  const startTime = buildDateTime(item.startDate, item.startClock);
+  const deadline =
+    buildDateTime(item.deadlineDate, item.deadlineClock) ||
+    (item.endClock ? buildDateTime(item.endDate || item.startDate, item.endClock) : null);
   return {
     title: item.title.trim(),
     description: item.description || text.value,
     location: item.location,
     tag: item.tag,
-    startTime: buildDateTime(item.startDate, item.startClock),
-    deadline: buildDateTime(item.deadlineDate, item.deadlineClock),
+    startTime,
+    deadline,
     confidence: item.confidence || 2,
     source: 3
   };
@@ -891,7 +895,7 @@ async function confirmBatch(target) {
       : target === 'schedule'
         ? `已导入${scheduleMsg}`
         : `已加入待办 ${todoOk} 条`;
-  uni.showToast({ title: toast, icon: 'success', duration: 2200 });
+  uni.showToast({ title: toast, icon: 'none', duration: 2400 });
 
   items.value = [];
   text.value = '';

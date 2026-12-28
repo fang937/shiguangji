@@ -247,10 +247,23 @@ export function pickTimetableImage() {
   });
 }
 
+function normalizeAppUploadPath(rawPath) {
+  const p = String(rawPath || '').trim();
+  if (!p) return '';
+  if (p.startsWith('file://') || p.startsWith('_doc/') || p.startsWith('_downloads/') || p.startsWith('_www/')) {
+    return p;
+  }
+  return p.startsWith('/') ? `file://${p}` : p;
+}
+
 /** 上传已选中的 PDF / 图片到后端 PP-OCR 解析接口 */
 export async function uploadForOcr(picked, extraForm = {}) {
   const token = getToken();
   const url = `${getBaseUrl()}/campus/ocr-parse`;
+  const formWithName = {
+    ...extraForm,
+    ...(picked && picked.name ? { originalFilename: picked.name } : {})
+  };
 
   // #ifdef H5
   const fd = new FormData();
@@ -276,12 +289,19 @@ export async function uploadForOcr(picked, extraForm = {}) {
 
   // #ifndef H5
   return new Promise((resolve, reject) => {
+    const uploadPath = normalizeAppUploadPath(picked && picked.filePath);
+    if (!uploadPath) {
+      const msg = '未获取到有效的文件路径，请重新选择';
+      uni.showToast({ title: msg, icon: 'none', duration: 3000 });
+      reject(new Error(msg));
+      return;
+    }
     uni.uploadFile({
       url,
-      filePath: picked.filePath,
+      filePath: uploadPath,
       name: 'file',
       header: token ? { satoken: token } : {},
-      formData: extraForm,
+      formData: formWithName,
       timeout: 150000,
       sslVerify: false,
       success: (res) => {

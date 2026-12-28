@@ -285,6 +285,7 @@ function normalizeParsedItem(raw, clauseFallback) {
   const start = raw && raw.startTime ? String(raw.startTime) : '';
   const end = raw && raw.endTime ? String(raw.endTime) : '';
   const deadline = raw && raw.deadline ? String(raw.deadline) : '';
+  const effectiveDeadline = deadline || end;
   return {
     selected: true,
     expanded: false,
@@ -299,8 +300,8 @@ function normalizeParsedItem(raw, clauseFallback) {
     startClock: start ? start.slice(11, 16) : '',
     endDate: end ? end.slice(0, 10) : start ? start.slice(0, 10) : '',
     endClock: end ? end.slice(11, 16) : '',
-    deadlineDate: deadline ? deadline.slice(0, 10) : '',
-    deadlineClock: deadline ? deadline.slice(11, 16) : ''
+    deadlineDate: effectiveDeadline ? effectiveDeadline.slice(0, 10) : '',
+    deadlineClock: effectiveDeadline ? effectiveDeadline.slice(11, 16) : ''
   };
 }
 

@@ -263,7 +263,7 @@ const quietRule = ref(defaultQuietRule());
 const quietModalVisible = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
-const appVersion = ref('1.3.5');
+const appVersion = ref('1.3.6');
 const hasNewVersion = ref(false);
 const pwdModalVisible = ref(false);
 const logoutVisible = ref(false);
@@ -363,7 +363,7 @@ async function onQuietModalConfirm(payload) {
     endTime: payload.endTime || '07:00'
   };
   await persistQuietRule(nextRule);
-  uni.showToast({ title: '免打扰规则已保存', icon: 'success' });
+  uni.showToast({ title: '免打扰规则已保存', icon: 'none' });
 }
 
 async function onQuietSwitch(value) {
@@ -422,7 +422,7 @@ async function submitPassword() {
     saveLoginPrefs({ ...prefs, phone: user.value.phone || prefs.phone, password: newPwd });
   }
   pwdModalVisible.value = false;
-  uni.showToast({ title: '登录密码设置成功', icon: 'success' });
+  uni.showToast({ title: '登录密码设置成功', icon: 'none' });
 }
 
 function go(url) {

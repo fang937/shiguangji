@@ -129,7 +129,7 @@ async function copySchedule(item) {
   copyingCode.value = item.shareCode;
   try {
     await shareApi.copy(code);
-    uni.showToast({ title: '已复制到我的日程', icon: 'success' });
+    uni.showToast({ title: '已复制到我的日程', icon: 'none' });
     details.value = details.value.filter(
       (detail) => detail.shareCode !== item.shareCode
     );

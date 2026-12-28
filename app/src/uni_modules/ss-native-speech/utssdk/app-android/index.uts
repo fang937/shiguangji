@@ -235,6 +235,20 @@ function clearPendingFilePick() : void {
   }
 }
 
+function sanitizeAsciiExt(raw : string) : string {
+  const idx = raw.lastIndexOf(".");
+  if (idx < 0 || idx == raw.length - 1) return "";
+  let out = "";
+  for (let i = idx + 1; i < raw.length && out.length < 10; i++) {
+    const ch = raw.charAt(i).toLowerCase();
+    const code : number = ch.charCodeAt(0) ?? 0;
+    if ((code >= 48 && code <= 57) || (code >= 97 && code <= 122)) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function sanitizeFileName(raw : string) : string {
   let out = "";
   for (let i = 0; i < raw.length; i++) {
@@ -245,8 +259,7 @@ function sanitizeFileName(raw : string) : string {
       (code >= 65 && code <= 90) ||
       (code >= 97 && code <= 122) ||
       ch == "." || ch == "_" || ch == "-";
-    const isCjk = code >= 0x4E00 && code <= 0x9FA5;
-    out += (isAsciiSafe || isCjk) ? ch : "_";
+    out += isAsciiSafe ? ch : "_";
   }
   return out.length > 0 ? out : "file.bin";
 }
@@ -1111,7 +1124,7 @@ export function startNativeAudioRecord() : void {
           emitState("processing", "正在打包音频并上传转写...");
           const ok = writeWavFromPcm(pcmPath, wavPath, SAMPLE_RATE);
           if (ok) {
-            emitRecordDone(wavPath, durationMs);
+            emitRecordDone("file://" + wavPath, durationMs);
           } else {
             emitRecordError("录音时间过短或未录到声音，请重试");
             emitState("idle", "");
@@ -1250,11 +1263,14 @@ export function pickNativeFile(
             }
           }
 
-          const safeName = sanitizeFileName(displayName);
-          destFile = new File(
-            appContext.getCacheDir(),
-            prefix + "_" + System.currentTimeMillis().toString() + "_" + safeName
-          );
+          let cacheExt = sanitizeAsciiExt(displayName);
+          if (cacheExt.length == 0) {
+            cacheExt = inferExtFromMime(detectedMime);
+          }
+          const cacheName =
+            prefix + "_" + System.currentTimeMillis().toString()
+            + (cacheExt.length > 0 ? ("." + cacheExt) : ".bin");
+          destFile = new File(appContext.getCacheDir(), cacheName);
 
           inputStream = resolver.openInputStream(targetUri);
           if (inputStream == null) {
@@ -1284,7 +1300,7 @@ export function pickNativeFile(
             emitFilePickError("所选文件为空，请重新选择");
             return;
           }
-          emitFilePickDone(destFile!.getAbsolutePath(), displayName, totalBytes);
+          emitFilePickDone("file://" + destFile!.getAbsolutePath(), displayName, totalBytes);
         } catch (_err) {
           if (destFile != null) {
             try { destFile!.delete(); } catch (_ed) {}

@@ -12,6 +12,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /** 全局异常处理 */
 @Slf4j
@@ -49,6 +51,12 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(MissingServletRequestParameterException.class)
   public Result<Void> handleMissingParam(MissingServletRequestParameterException e) {
     return Result.fail(ResultCode.BAD_REQUEST.getCode(), "缺少参数: " + e.getParameterName());
+  }
+
+  @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+  public Result<Void> handleMultipart(Exception e) {
+    log.warn("文件上传请求异常: {}", e.getMessage());
+    return Result.fail(ResultCode.BAD_REQUEST.getCode(), "未接收到上传文件，请重新选择文件后重试");
   }
 
   @ExceptionHandler(Exception.class)

@@ -32,9 +32,14 @@ export const aiApi = {
 
     // #ifndef H5
     return new Promise((resolve, reject) => {
+      const rawPath = String(filePathOrBlob || '').trim();
+      const uploadPath =
+        rawPath && !rawPath.startsWith('file://') && rawPath.startsWith('/')
+          ? `file://${rawPath}`
+          : rawPath;
       uni.uploadFile({
         url,
-        filePath: filePathOrBlob,
+        filePath: uploadPath,
         name: 'file',
         header: token ? { satoken: token } : {},
         timeout: 60000,

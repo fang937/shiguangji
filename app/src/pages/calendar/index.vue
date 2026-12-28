@@ -102,9 +102,12 @@
               支持单次与周期重复事件展开，导入时自动跳过已存在行程
             </view>
           </view>
-          <text class="btn-text" @click="loadSystemEvents">
-            {{ loadingSystem ? '读取中...' : '刷新读取' }}
-          </text>
+          <view class="btn-17 xs btn-refresh" @click="loadSystemEvents">
+            <view class="text-container">
+              <text class="text">{{ loadingSystem ? '读取中' : '刷新' }}</text>
+              <text v-if="!loadingSystem" class="text">读取</text>
+            </view>
+          </view>
         </view>
 
         <view v-if="systemEvents.length > 0" class="select-bar">
@@ -488,7 +491,7 @@ function parseIcsInput() {
   }
   icsEvents.value = list;
   selectedIcs.value = list.map((x) => x.uid);
-  uni.showToast({ title: `解析成功，共 ${list.length} 条行程`, icon: 'success' });
+  uni.showToast({ title: `解析成功，共 ${list.length} 条行程`, icon: 'none' });
 }
 
 function toImportPayload(ev) {
@@ -510,7 +513,7 @@ async function importSingleEvent(ev, kind) {
     if (res && res.duplicated > 0) {
       uni.showToast({ title: '该行程已存在，已自动跳过', icon: 'none' });
     } else {
-      uni.showToast({ title: '已导入为我的行程', icon: 'success' });
+      uni.showToast({ title: '已导入为我的行程', icon: 'none' });
     }
     if (kind === 'system') {
       systemEvents.value = systemEvents.value.filter((x) => x.uid !== ev.uid);
@@ -655,6 +658,14 @@ onShow(refreshPermission);
   font-family: var(--font-display);
   font-size: 20rpx;
   font-weight: 700;
+}
+.btn-refresh {
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  padding: 8rpx 26rpx;
+}
+.btn-refresh .text {
+  line-height: 1.3;
 }
 .tip-box {
   background: #ffffff;

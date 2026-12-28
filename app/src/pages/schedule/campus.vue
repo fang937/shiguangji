@@ -366,7 +366,7 @@ async function parseText() {
     }));
     items.value = list;
     selectedIds.value = list.map((x) => x._uid);
-    uni.showToast({ title: `成功识别 ${list.length} 条校园日程`, icon: 'success' });
+    uni.showToast({ title: `成功识别 ${list.length} 条校园日程`, icon: 'none' });
   } finally {
     parsing.value = false;
   }
@@ -453,7 +453,7 @@ async function runOcr(picked) {
     } else {
       uni.showToast({
         title: `识别到 ${ocrCourses.value.length} 门课程`,
-        icon: 'success'
+        icon: 'none'
       });
     }
   } finally {

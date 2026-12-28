@@ -520,7 +520,7 @@ async function commitArrange() {
   }
   await scheduleApi.confirm(chosen);
   showArrangeModal.value = false;
-  uni.showToast({ title: `已写入 ${chosen.length} 条自动编排日程`, icon: 'success' });
+  uni.showToast({ title: `已写入 ${chosen.length} 条自动编排日程`, icon: 'none' });
   load(selectedWeek.value);
 }
 

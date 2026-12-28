@@ -305,7 +305,7 @@ async function enableBrowserNotify() {
   browserNotifyState.value = res;
   notifyEnabled.value = checkAndroidNotificationEnabled();
   if (res === 'granted') {
-    uni.showToast({ title: '已开启浏览器系统通知', icon: 'success' });
+    uni.showToast({ title: '已开启浏览器系统通知', icon: 'none' });
   } else {
     uni.showToast({ title: '请在浏览器设置中允许通知权限', icon: 'none' });
   }

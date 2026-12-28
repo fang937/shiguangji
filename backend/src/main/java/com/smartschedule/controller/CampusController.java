@@ -60,11 +60,16 @@ public class CampusController {
   public Result<Map<String, Object>> ocrParse(
       @RequestParam("file") MultipartFile file,
       @RequestParam(required = false) String semesterStartDate,
-      @RequestParam(defaultValue = "2") Integer weeksAhead)
+      @RequestParam(defaultValue = "2") Integer weeksAhead,
+      @RequestParam(required = false) String originalFilename)
       throws IOException {
     if (file == null || file.isEmpty()) {
       throw new BusinessException("请先选择 PDF 课表文档或课表图片");
     }
+    String displayFilename =
+        StringUtils.hasText(originalFilename)
+            ? originalFilename.trim()
+            : file.getOriginalFilename();
     LocalDate semDate = null;
     if (StringUtils.hasText(semesterStartDate)) {
       try {
@@ -74,7 +79,7 @@ public class CampusController {
       }
     }
     PpOcrClient.OcrDocumentResult ocr =
-        ppOcrClient.parseDocument(file.getBytes(), file.getOriginalFilename());
+        ppOcrClient.parseDocument(file.getBytes(), displayFilename);
     Map<String, Object> parsed =
         TimetableDocumentParser.parse(ocr, LocalDate.now(), semDate, weeksAhead);
     String rawSource =
@@ -92,12 +97,12 @@ public class CampusController {
     int courseCount = ((Number) parsed.getOrDefault("courseCount", 0)).intValue();
     log.info(
         "PP-OCR 解析完成 file={}, htmlTables={}, courses={}, items={}, rawLen={}",
-        file.getOriginalFilename(),
+        displayFilename,
         ocr.htmlTables() == null ? 0 : ocr.htmlTables().size(),
         courseCount,
         parsed.getOrDefault("itemCount", 0),
         rawSource == null ? 0 : rawSource.length());
-    parsed.put("fileName", file.getOriginalFilename());
+    parsed.put("fileName", displayFilename);
     return Result.ok(parsed);
   }
 
