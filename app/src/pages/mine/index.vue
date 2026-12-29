@@ -70,19 +70,16 @@
       <text class="section-name">通知抓取与日历</text>
     </view>
     <view class="card group">
-      <view class="cell">
-        <view class="cell-icon ic-sky"><view class="li-icon li-sm li-radar"></view></view>
-        <view class="cell-main">
-          <view class="cell-title">通知抓取监听</view>
-          <view class="cell-desc">默认不读取任何应用，需逐一授权</view>
-        </view>
-        <CubicSwitch :checked="listening" @change="toggleListen" />
-      </view>
       <view class="cell" @click="go('/pages/capture/index')">
         <view class="cell-icon ic-green"><view class="li-icon li-sm li-doc"></view></view>
         <view class="cell-main">
-          <view class="cell-title">抓取授权与记录</view>
-          <view class="cell-desc">应用级开关、留痕查看与一键清空</view>
+          <view class="row gap-xs">
+            <view class="cell-title">抓取授权与记录</view>
+            <text class="tag" :class="listening ? 'ok' : ''">{{
+              listening ? '已开启' : '未开启'
+            }}</text>
+          </view>
+          <view class="cell-desc">通知抓取总开关、应用级授权、留痕查看与一键清空</view>
         </view>
         <text class="chevron">›</text>
       </view>
@@ -254,7 +251,7 @@ import {
   saveQuietRule
 } from '@/services/quietHours';
 import { checkForUpdates, getCurrentAppVersion } from '@/services/updater';
-import { isRunning, startCapture, stopCapture } from '@/services/capture';
+import { isRunning } from '@/services/capture';
 import { clearLocalData } from '@/services/localdb';
 import { today } from '@/utils/format';
 
@@ -263,7 +260,7 @@ const quietRule = ref(defaultQuietRule());
 const quietModalVisible = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
-const appVersion = ref('1.3.7');
+const appVersion = ref('1.3.8');
 const hasNewVersion = ref(false);
 const pwdModalVisible = ref(false);
 const logoutVisible = ref(false);
@@ -385,18 +382,6 @@ async function onQuietSwitch(value) {
     clearQuietRule(updated.id || user.value.id);
     quietRule.value = defaultQuietRule();
     uni.showToast({ title: '已关闭免打扰', icon: 'success' });
-  }
-}
-
-function toggleListen(value) {
-  if (value) {
-    startCapture();
-    listening.value = true;
-    uni.showToast({ title: '已开启监听', icon: 'none' });
-  } else {
-    stopCapture();
-    listening.value = false;
-    uni.showToast({ title: '已关闭监听', icon: 'none' });
   }
 }
 

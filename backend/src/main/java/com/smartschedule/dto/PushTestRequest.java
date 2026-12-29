@@ -6,6 +6,8 @@ import lombok.Data;
 @Data
 public class PushTestRequest {
 
+  /** 可选分类或类型：share / share_link / reminder / social / grant_changed / system */
+  private String type;
   private String title;
   private String content;
 }

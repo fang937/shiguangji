@@ -20,15 +20,38 @@ export function isSupported() {
 }
 
 function mainActivity() {
-  return plus.android.runtimeMainActivity();
+  const act = plus.android.runtimeMainActivity();
+  plus.android.importClass(act);
+  return act;
 }
 
 function resolver() {
-  return mainActivity().getContentResolver();
+  const cr = mainActivity().getContentResolver();
+  plus.android.importClass(cr);
+  return cr;
 }
 
 function importClass(name) {
   return plus.android.importClass(name);
+}
+
+function parseContentUri(uriStr) {
+  const Uri = importClass('android.net.Uri');
+  const uri = Uri.parse(uriStr);
+  plus.android.importClass(uri);
+  return uri;
+}
+
+function queryResolver(contentResolver, uri, sortOrder) {
+  return plus.android.invoke(
+    contentResolver,
+    'query',
+    uri,
+    null,
+    null,
+    null,
+    sortOrder || null
+  );
 }
 
 function checkPermission(permission) {
@@ -91,14 +114,8 @@ export function openAppSettings() {
 }
 
 function pickWritableCalendarId(contentResolver) {
-  const Calendars = importClass('android.provider.CalendarContract$Calendars');
-  const cursor = contentResolver.query(
-    Calendars.CONTENT_URI,
-    null,
-    null,
-    null,
-    null
-  );
+  const calendarsUri = parseContentUri('content://com.android.calendar/calendars');
+  const cursor = queryResolver(contentResolver, calendarsUri, null);
   if (!cursor) return null;
   plus.android.importClass(cursor);
   let calendarId = null;
@@ -137,8 +154,10 @@ export async function exportToSystemCalendar(schedules) {
     throw new Error('缺少写入日历权限，请在系统设置中开启');
   }
   const contentResolver = resolver();
-  const Events = importClass('android.provider.CalendarContract$Events');
+  const eventsUri = parseContentUri('content://com.android.calendar/events');
   const ContentValues = importClass('android.content.ContentValues');
+  const JLong = importClass('java.lang.Long');
+  const JInteger = importClass('java.lang.Integer');
   const calendarId = pickWritableCalendarId(contentResolver);
   if (calendarId === null) {
     throw new Error('手机系统日历中没有可用的日历账户');
@@ -163,18 +182,16 @@ export async function exportToSystemCalendar(schedules) {
     }
     try {
       const values = new ContentValues();
-      values.put(Events.CALENDAR_ID, calendarId);
-      values.put(Events.TITLE, schedule.title || '智能行程');
-      values.put(
-        Events.DESCRIPTION,
-        schedule.remark || '由拾光集同步'
-      );
-      values.put(Events.EVENT_LOCATION, schedule.location || '');
-      values.put(Events.DTSTART, start);
-      values.put(Events.DTEND, end);
-      values.put(Events.TIMEZONE, 'Asia/Shanghai');
-      values.put(Events.HAS_ALARM, 1);
-      contentResolver.insert(Events.CONTENT_URI, values);
+      plus.android.importClass(values);
+      values.put('calendar_id', JLong.valueOf(String(Math.floor(calendarId))));
+      values.put('title', String(schedule.title || '智能行程'));
+      values.put('description', String(schedule.remark || '由拾光集同步'));
+      values.put('eventLocation', String(schedule.location || ''));
+      values.put('dtstart', JLong.valueOf(String(Math.floor(start))));
+      values.put('dtend', JLong.valueOf(String(Math.floor(end))));
+      values.put('eventTimezone', 'Asia/Shanghai');
+      values.put('hasAlarm', JInteger.valueOf(1));
+      plus.android.invoke(contentResolver, 'insert', eventsUri, values);
       written += 1;
     } catch (e) {
       skipped += 1;
@@ -209,14 +226,10 @@ export async function importFromSystemCalendar(startDate, endDate) {
 }
 
 function queryCalendarInstances(contentResolver, startMillis, endMillis) {
-  const Instances = importClass('android.provider.CalendarContract$Instances');
-  const ContentUris = importClass('android.content.ContentUris');
-  const builder = Instances.CONTENT_URI.buildUpon();
-  ContentUris.appendId(builder, startMillis);
-  ContentUris.appendId(builder, endMillis);
-  const uri = builder.build();
-
-  const cursor = contentResolver.query(uri, null, null, null, 'begin ASC');
+  const uri = parseContentUri(
+    `content://com.android.calendar/instances/when/${Math.floor(startMillis)}/${Math.floor(endMillis)}`
+  );
+  const cursor = queryResolver(contentResolver, uri, 'begin ASC');
   if (!cursor) return [];
   plus.android.importClass(cursor);
   const result = [];
@@ -258,14 +271,8 @@ function queryCalendarInstances(contentResolver, startMillis, endMillis) {
 }
 
 function queryCalendarEventsFallback(contentResolver, startMillis, endMillis) {
-  const Events = importClass('android.provider.CalendarContract$Events');
-  const cursor = contentResolver.query(
-    Events.CONTENT_URI,
-    null,
-    null,
-    null,
-    'dtstart ASC'
-  );
+  const eventsUri = parseContentUri('content://com.android.calendar/events');
+  const cursor = queryResolver(contentResolver, eventsUri, 'dtstart ASC');
   if (!cursor) return [];
   plus.android.importClass(cursor);
   const result = [];

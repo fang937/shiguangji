@@ -288,7 +288,7 @@ async function markOneRead(item) {
 
 async function markAllRead() {
   await pushApi.markAllRead(activeType.value || undefined);
-  uni.showToast({ title: '已全部标为已读', icon: 'success' });
+  uni.showToast({ title: '已全部标为已读', icon: 'none' });
   load(true);
 }
 
@@ -323,11 +323,33 @@ async function sendTestPush() {
   if (testing.value) return;
   testing.value = true;
   try {
+    const tabType = activeType.value || 'system';
+    const presets = {
+      share: {
+        title: '行程分享推送测试',
+        content: '行程分享通知通道正常，好友分享行程后将第一时间送达并支持一键导入'
+      },
+      reminder: {
+        title: '行程提醒推送测试',
+        content: '行程提醒通知通道正常，临近日程将按设定提前准时送达'
+      },
+      social: {
+        title: '好友与授权推送测试',
+        content: '好友申请与授权变更通知通道正常，最新状态将实时同步至消息中心'
+      },
+      system: {
+        title: '拾光集实时推送测试',
+        content: '消息已通过服务端实时推送并同步存入通知中心，离线也不漏接！'
+      }
+    };
+    const preset = presets[tabType] || presets.system;
     await pushApi.test({
-      title: '拾光集实时推送测试',
-      content: '消息已通过服务端实时推送并同步存入通知中心，离线也不漏接！'
+      type: tabType,
+      title: preset.title,
+      content: preset.content
     });
-    setTimeout(() => load(true), 300);
+    uni.showToast({ title: '已发送测试推送', icon: 'none' });
+    setTimeout(() => load(true), 260);
   } finally {
     testing.value = false;
   }

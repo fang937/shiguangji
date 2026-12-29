@@ -17,11 +17,6 @@
           </view>
         </view>
         <view class="hero-sub-row">
-          <view class="btn-17 flex-1" @click="triggerFileImport">
-            <view class="text-container">
-              <text class="text">导入 .vcf / .csv</text>
-            </view>
-          </view>
           <view class="btn-17 flex-1" @click="showManual = !showManual">
             <view class="text-container">
               <text class="text">{{
@@ -32,17 +27,6 @@
         </view>
       </view>
     </view>
-
-    <!-- H5 隐藏文件选择器，用于导入手机导出的 .vcf / .csv 通讯录 -->
-    <!-- #ifdef H5 -->
-    <input
-      ref="fileInputRef"
-      type="file"
-      accept=".vcf,.csv,.txt,text/vcard,text/x-vcard"
-      style="display: none"
-      @change="onFileSelected"
-    />
-    <!-- #endif -->
 
     <view v-if="showManual" class="card">
       <view class="row-between">
@@ -180,7 +164,6 @@ const manualText = ref('');
 const keyword = ref('');
 const results = ref([]);
 const hasMatched = ref(false);
-const fileInputRef = ref(null);
 const me = ref(getUser() || {});
 
 const registeredList = computed(() => results.value.filter((x) => x.registered));
@@ -237,7 +220,7 @@ async function readNativeOrPicker() {
     if (res.mode === 'fallback') {
       showManual.value = true;
       uni.showToast({
-        title: 'H5 桌面端请导入 .vcf 文件或粘贴手机号匹配',
+        title: 'H5 桌面端请使用下方「粘贴手机号匹配」',
         icon: 'none',
         duration: 2600
       });
@@ -249,34 +232,6 @@ async function readNativeOrPicker() {
     showManual.value = true;
     uni.showToast({ title: e.message || '读取通讯录失败', icon: 'none' });
   }
-}
-
-function triggerFileImport() {
-  // #ifdef H5
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
-    fileInputRef.value.click();
-    return;
-  }
-  // #endif
-  showManual.value = true;
-  uni.showToast({ title: '请直接点击「读取手机通讯录」或手动输入', icon: 'none' });
-}
-
-function onFileSelected(e) {
-  const file = e && e.target && e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (ev) => {
-    const text = String((ev && ev.target && ev.target.result) || '');
-    const contacts = parseContactText(text);
-    if (contacts.length === 0) {
-      uni.showToast({ title: '文件中未识别到有效手机号', icon: 'none' });
-      return;
-    }
-    await matchContactList(contacts);
-  };
-  reader.readAsText(file, 'utf-8');
 }
 
 function fillSample() {

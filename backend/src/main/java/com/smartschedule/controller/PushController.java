@@ -85,22 +85,51 @@ public class PushController {
     return Result.ok(pushMessageService.status(StpUtil.getLoginIdAsLong()));
   }
 
-  /** 向当前用户发送一条测试推送，用于验证 WebSocket / 站内通知 / 系统通知链路 */
+  /** 向当前用户发送一条测试推送，用于验证 WebSocket / 站内通知 / 系统通知链路（支持按当前分类发送） */
   @PostMapping("/test")
   public Result<PushMessage> test(@RequestBody(required = false) PushTestRequest request) {
     Long userId = StpUtil.getLoginIdAsLong();
+    String rawType =
+        request != null && StringUtils.hasText(request.getType())
+            ? request.getType().trim().toLowerCase()
+            : "system";
+    String pushType;
+    String defaultTitle;
+    String defaultContent;
+    switch (rawType) {
+      case "share", "share_link" -> {
+        pushType = "share_link";
+        defaultTitle = "行程分享推送测试";
+        defaultContent = "行程分享通知通道正常，好友分享行程后将第一时间送达并支持一键导入";
+      }
+      case "reminder", "schedule_replan" -> {
+        pushType = "reminder";
+        defaultTitle = "行程提醒推送测试";
+        defaultContent = "行程提醒通知通道正常，临近日程将按设定提前准时送达";
+      }
+      case "social", "friend_request", "grant_changed" -> {
+        pushType = "grant_changed";
+        defaultTitle = "好友与授权推送测试";
+        defaultContent = "好友申请与授权变更通知通道正常，最新状态将实时同步至消息中心";
+      }
+      default -> {
+        pushType = "system";
+        defaultTitle = "拾光集推送测试";
+        defaultContent = "实时消息通道正常，日程提醒与好友分享将第一时间送达";
+      }
+    }
     String title =
         request != null && StringUtils.hasText(request.getTitle())
             ? request.getTitle().trim()
-            : "拾光集推送测试";
+            : defaultTitle;
     String content =
         request != null && StringUtils.hasText(request.getContent())
             ? request.getContent().trim()
-            : "实时消息通道正常，日程提醒与好友分享将第一时间送达";
+            : defaultContent;
     Map<String, Object> data = new LinkedHashMap<>();
     data.put("title", title);
     data.put("message", content);
-    PushMessage saved = pushService.push(userId, "system", data);
+    PushMessage saved = pushService.push(userId, pushType, data);
     return Result.ok(saved);
   }
 }
