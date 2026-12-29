@@ -45,6 +45,11 @@ public class PushService {
   }
 
   public PushMessage push(Long userId, String type, Object data) {
+    return push(userId, type, data, null);
+  }
+
+  /** Write related business state after inbox persistence, before notifying online clients. */
+  PushMessage push(Long userId, String type, Object data, Runnable afterSave) {
     String title = resolveTitle(type, data);
     String body = resolveBody(type, data);
     Long senderId = extractSenderId(data);
@@ -62,6 +67,10 @@ public class PushService {
       pushMessageMapper.insert(record);
     } catch (Exception e) {
       log.warn("站内消息入库失败 userId={}, type={}: {}", userId, type, e.getMessage());
+    }
+
+    if (afterSave != null && record.getId() != null) {
+      afterSave.run();
     }
 
     Map<String, Object> message = new LinkedHashMap<>();

@@ -78,7 +78,22 @@ public class ReminderService {
       if (stage <= sent) {
         continue;
       }
-      pushService.push(schedule.getUserId(), "reminder", buildPayload(schedule, stage));
+      // 收件箱落库后再标记。避免客户端一收到 WebSocket 就读到旧状态。
+      Runnable markReminded = () -> {
+        if (schedule.getReminded() == null || schedule.getReminded() == 0) {
+          scheduleMapper.update(
+              null,
+              Wrappers.<Schedule>lambdaUpdate()
+                  .eq(Schedule::getId, schedule.getId())
+                  .eq(Schedule::getUserId, schedule.getUserId())
+                  .eq(Schedule::getStartTime, schedule.getStartTime())
+                  .eq(Schedule::getStatus, Constants.SCHEDULE_PENDING)
+                  .set(Schedule::getReminded, 1));
+        }
+      };
+      var delivered = pushService.push(
+          schedule.getUserId(), "reminder", buildPayload(schedule, stage), markReminded);
+      if (delivered.getId() == null) markReminded.run();
       // 仅超时级别补发短信，避免日常提醒打扰
       if (stage == STAGE_OVERDUE && smsService.isEnabled()) {
         smsService.sendReminder(
@@ -87,10 +102,6 @@ public class ReminderService {
             schedule.getStartTime() == null ? "" : schedule.getStartTime().toString());
       }
       redisTemplate.opsForValue().set(key, String.valueOf(stage), Duration.ofDays(2));
-      if (schedule.getReminded() == null || schedule.getReminded() == 0) {
-        schedule.setReminded(1);
-        scheduleMapper.updateById(schedule);
-      }
     }
   }
 
