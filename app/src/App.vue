@@ -7,24 +7,25 @@ import {
   refreshUnreadCount
 } from '@/services/push';
 import { checkForUpdates, checkForUpdatesThrottled } from '@/services/updater';
-import { startCapture, isRunning } from '@/services/capture';
+import { resumeCapture, stopCapture } from '@/services/capture';
 import { initLocalDb, syncOutbox } from '@/services/localdb';
 
 export default {
   onLaunch() {
     initLocalDb();
+    uni.$on('auth_clearing', stopCapture);
+    uni.$on('auth_ready', resumeCapture);
     // 启动自动检测后端是否有新发布的更新包（免登录即可升级）
     checkForUpdates({ manual: false });
     if (isLogin()) {
       connectNotify();
       initPushClient();
-      // 仅在用户此前开启过抓取时自动恢复监听，默认不读取任何应用
-      if (isRunning()) startCapture();
     }
   },
   onShow() {
     checkForUpdatesThrottled();
     if (!isLogin()) return;
+    resumeCapture();
     connectNotify();
     initPushClient();
     checkLaunchPushPayload();

@@ -125,10 +125,12 @@ async function resolve() {
 }
 
 async function copySchedule(item) {
+  if (copyingCode.value) return;
   const code = item.shareCode || extractCode(raw.value);
   copyingCode.value = item.shareCode;
   try {
-    await shareApi.copy(code);
+    const added = await shareApi.copy(code);
+    if (added?.startTime) uni.setStorageSync('schedule_focus_date', String(added.startTime).slice(0, 10));
     uni.showToast({ title: '已复制到我的日程', icon: 'none' });
     details.value = details.value.filter(
       (detail) => detail.shareCode !== item.shareCode

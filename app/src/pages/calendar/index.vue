@@ -452,6 +452,8 @@ async function loadSystemEvents() {
     systemEvents.value = list;
     selectedSystem.value = list.map((x) => x.uid);
   } catch (e) {
+    systemEvents.value = [];
+    selectedSystem.value = [];
     uni.showToast({ title: e.message || '读取系统日历失败', icon: 'none' });
   } finally {
     loadingSystem.value = false;
@@ -587,6 +589,14 @@ async function exportSchedules() {
       return;
     }
     const result = await exportToSystemCalendar(list);
+    if (result.failed) {
+      uni.showModal({
+        title: result.written ? '部分行程写入失败' : '写入手机日历失败',
+        content: `成功 ${result.written} 条，失败 ${result.failed} 条，跳过 ${result.skipped} 条。请检查日历账户和写入权限，避免重复导出已成功的行程。`,
+        showCancel: false
+      });
+      return;
+    }
     uni.showToast({
       title: `已写入手机日历 ${result.written} 条，跳过 ${result.skipped} 条`,
       icon: 'none'

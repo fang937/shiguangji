@@ -8,6 +8,7 @@ import com.smartschedule.dto.PushTestRequest;
 import com.smartschedule.entity.PushMessage;
 import com.smartschedule.service.PushMessageService;
 import com.smartschedule.service.PushService;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.validation.Valid;
@@ -100,7 +101,7 @@ public class PushController {
       case "share", "share_link" -> {
         pushType = "share_link";
         defaultTitle = "行程分享推送测试";
-        defaultContent = "行程分享通知通道正常，好友分享行程后将第一时间送达并支持一键导入";
+        defaultContent = "打开示例预览，确认后可将一条测试行程添加到自己的日历。";
       }
       case "reminder", "schedule_replan" -> {
         pushType = "reminder";
@@ -127,6 +128,14 @@ public class PushController {
             ? request.getContent().trim()
             : defaultContent;
     Map<String, Object> data = new LinkedHashMap<>();
+    data.put("test", true);
+    if ("share_link".equals(pushType)) {
+      String code = "demo-" + LocalDate.now().plusDays(1);
+      data.put("shareCode", code);
+      data.put("link", "smartschedule://share/" + code);
+      data.put("previewTitle", "【测试】日程分享体验");
+      data.put("count", 1);
+    }
     data.put("title", title);
     data.put("message", content);
     PushMessage saved = pushService.push(userId, pushType, data);

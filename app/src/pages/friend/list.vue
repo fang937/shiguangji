@@ -170,7 +170,7 @@ import { friendApi } from '@/api/friend';
 import { shareApi } from '@/api/share';
 import { userApi } from '@/api/user';
 import { pushApi } from '@/api/push';
-import { openPushTarget, refreshUnreadCount } from '@/services/push';
+import { canOpenPush, parsePayloadData, openPushTarget, refreshUnreadCount } from '@/services/push';
 import { getUser, requireLogin } from '@/utils/auth';
 import { formatTime } from '@/utils/format';
 
@@ -204,7 +204,9 @@ async function load() {
   friends.value = list || [];
   pendingList.value = pending || [];
   sentList.value = sent || [];
-  receivedShares.value = (sharePage && sharePage.records) || [];
+  receivedShares.value = ((sharePage && sharePage.records) || []).filter(
+    (item) => canOpenPush(item) && !parsePayloadData(item.payload)?.test
+  );
   if (profile) me.value = profile;
   refreshUnreadCount();
 }

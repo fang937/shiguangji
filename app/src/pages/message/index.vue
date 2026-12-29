@@ -106,34 +106,36 @@
           <text v-if="item.isRead === 0" class="tag warn">未读</text>
         </view>
         <view class="row gap-s">
-          <view
-            v-if="item.type === 'share_link'"
-            class="btn-17 xs mini-action"
-            @click="handleAction(item)"
-          >
-            <view class="text-container"><text class="text">查看并导入</text></view>
-          </view>
-          <view
-            v-else-if="item.type === 'friend_request'"
-            class="btn-17 xs mini-action"
-            @click="handleAction(item)"
-          >
-            <view class="text-container"><text class="text">去处理</text></view>
-          </view>
-          <view
-            v-else-if="item.type === 'reminder' || item.type === 'schedule_replan'"
-            class="btn-17 xs mini-action"
-            @click="handleAction(item)"
-          >
-            <view class="text-container"><text class="text">看行程</text></view>
-          </view>
-          <view
-            v-else-if="item.type === 'grant_changed' || item.type === 'grant_revoked'"
-            class="btn-17 xs mini-action"
-            @click="handleAction(item)"
-          >
-            <view class="text-container"><text class="text">看授权</text></view>
-          </view>
+          <template v-if="canOpenPush(item)">
+            <view
+              v-if="item.type === 'share_link'"
+              class="btn-17 xs mini-action"
+              @click="handleAction(item)"
+            >
+              <view class="text-container"><text class="text">查看并导入</text></view>
+            </view>
+            <view
+              v-else-if="item.type === 'friend_request'"
+              class="btn-17 xs mini-action"
+              @click="handleAction(item)"
+            >
+              <view class="text-container"><text class="text">去处理</text></view>
+            </view>
+            <view
+              v-else-if="item.type === 'reminder' || item.type === 'schedule_replan'"
+              class="btn-17 xs mini-action"
+              @click="handleAction(item)"
+            >
+              <view class="text-container"><text class="text">看行程</text></view>
+            </view>
+            <view
+              v-else-if="item.type === 'grant_changed' || item.type === 'grant_revoked'"
+              class="btn-17 xs mini-action"
+              @click="handleAction(item)"
+            >
+              <view class="text-container"><text class="text">看授权</text></view>
+            </view>
+          </template>
           <view
             v-if="item.isRead === 0"
             class="btn-17 xs mini-action"
@@ -159,6 +161,7 @@ import { computed, ref } from 'vue';
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app';
 import { pushApi } from '@/api/push';
 import {
+  canOpenPush,
   checkAndroidNotificationEnabled,
   getBrowserNotifyState,
   openPushTarget,
@@ -327,7 +330,7 @@ async function sendTestPush() {
     const presets = {
       share: {
         title: '行程分享推送测试',
-        content: '行程分享通知通道正常，好友分享行程后将第一时间送达并支持一键导入'
+        content: '打开示例预览，确认后可将一条测试行程添加到自己的日历。'
       },
       reminder: {
         title: '行程提醒推送测试',

@@ -55,6 +55,7 @@ export function setUser(user) {
 }
 
 export function clearAuth() {
+  uni.$emit('auth_clearing');
   uni.removeStorageSync(TOKEN_KEY);
   uni.removeStorageSync(USER_KEY);
   uni.removeStorageSync('local_remark');

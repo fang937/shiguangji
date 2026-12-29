@@ -1,0 +1,1 @@
+-keep class com.smartschedule.notification.ScheduleListener { public *; }

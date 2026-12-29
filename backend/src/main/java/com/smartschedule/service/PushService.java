@@ -136,7 +136,8 @@ public class PushService {
 
   @SuppressWarnings("unchecked")
   private String resolveTitle(String type, Object data) {
-    if ("system".equals(type) && data instanceof Map<?, ?> raw) {
+    if (data instanceof Map<?, ?> raw
+        && ("system".equals(type) || Boolean.TRUE.equals(raw.get("test")))) {
       Object custom = ((Map<String, Object>) raw).get("title");
       if (custom != null && StringUtils.hasText(String.valueOf(custom))) {
         return String.valueOf(custom);

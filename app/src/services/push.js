@@ -514,6 +514,14 @@ function showSystemNotification(title, body, payload) {
   // #endif
 }
 
+// 历史版本的测试分享没有 test 标志，也没有可导入的链接。
+export function canOpenPush(payload) {
+  if (!payload) return false;
+  const data = parsePayloadData(payload.data || payload.payload) || {};
+  if (payload.type !== 'share_link') return data.test !== true;
+  return !!String(data.link || data.shareCode || '').trim();
+}
+
 /** 根据推送消息类型跳转到对应页面 */
 export function openPushTarget(payload) {
   if (!payload) return;
@@ -524,6 +532,10 @@ export function openPushTarget(payload) {
     pushApi.markRead(msgId).then(() => refreshUnreadCount()).catch(() => {});
   }
 
+  if (!canOpenPush(payload)) {
+    uni.showToast({ title: data?.test ? '测试消息，无需处理' : '此消息没有可导入的行程', icon: 'none' });
+    return;
+  }
   if (type === 'share_link') {
     const link = data.link || data.shareCode || '';
     if (link) {
@@ -592,13 +604,19 @@ export function handleIncomingPush(payload) {
 
   showSystemNotification(title, content, payload);
 
+  if (!canOpenPush(payload)) {
+    uni.$emit('notify', payload);
+    return;
+  }
   if (type === 'share_link') {
-    const link = data.link || '';
+    const link = data.link || data.shareCode || '';
     const fromName = data.fromNickname ? `好友「${data.fromNickname}」` : '好友';
     const count = data.count || 1;
     uni.showModal({
-      title: '收到好友分享的行程',
-      content: `${fromName}发来 ${count} 条行程，已存入消息中心与好友页，点击「立即查看」可直接导入`,
+      title: data.test ? '行程分享推送测试' : '收到好友分享的行程',
+      content: data.test
+        ? '已收到一条示例行程。点击「立即查看」预览，确认复制后才会加入你的行程。'
+        : `${fromName}发来 ${count} 条行程，已存入消息中心与好友页，点击「立即查看」可直接导入`,
       confirmText: '立即查看',
       cancelText: '稍后查看',
       success: (res) => {

@@ -7,8 +7,8 @@
 import { updateApi } from '@/api/update';
 import { getServerOrigin } from '@/config';
 
-const FALLBACK_VERSION_NAME = '1.3.8';
-const FALLBACK_VERSION_CODE = 138;
+const FALLBACK_VERSION_NAME = '1.3.9';
+const FALLBACK_VERSION_CODE = 139;
 const DISMISSED_CODE_KEY = 'ss_dismissed_update_code';
 
 let checking = false;

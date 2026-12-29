@@ -15,7 +15,9 @@ import com.smartschedule.mapper.ShareRecordMapper;
 import com.smartschedule.mapper.UserMapper;
 import com.smartschedule.vo.ShareLinkVO;
 import com.smartschedule.vo.SharedScheduleVO;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,6 +110,8 @@ public class ShareService {
     if (codes.isEmpty()) {
       throw new BusinessException("分享码不能为空");
     }
+    SharedScheduleVO demo = sample(codes);
+    if (demo != null) return List.of(demo);
     List<SharedScheduleVO> result = new ArrayList<>();
     for (String shareCode : codes) {
       ShareRecord share = findValidShare(shareCode);
@@ -130,6 +134,8 @@ public class ShareService {
     if (codes.isEmpty()) {
       throw new BusinessException("分享码不能为空");
     }
+    SharedScheduleVO demo = sample(codes);
+    if (demo != null) return copySample(requesterId, demo);
     ShareRecord share = findValidShare(codes.get(0));
     if (Objects.equals(share.getUserId(), requesterId)) {
       throw new BusinessException("不能复制自己分享的行程");
@@ -277,6 +283,54 @@ public class ShareService {
   }
 
   /** 从链接或分享码中取出全部分享码（多条行程以逗号分隔） */
+  // 示例使用独立的保留格式，不引用真实分享记录，也不读取其他用户的行程。
+  private SharedScheduleVO sample(List<String> codes) {
+    if (codes.size() != 1 || !codes.get(0).matches("demo-[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+      return null;
+    }
+    LocalDate date;
+    try {
+      date = LocalDate.parse(codes.get(0).substring(5));
+    } catch (DateTimeParseException e) {
+      throw new BusinessException("示例日期无效");
+    }
+    if (date.isAfter(LocalDate.now().plusDays(1)) || date.isBefore(LocalDate.now().minusDays(30))) {
+      throw new BusinessException("示例已过期，请重新发送测试推送");
+    }
+    SharedScheduleVO demo = new SharedScheduleVO();
+    demo.setShareCode(codes.get(0));
+    demo.setMasked(false);
+    demo.setLevel(Constants.GRANT_LEVEL_FULL);
+    demo.setTitle("【测试】日程分享体验");
+    demo.setStartTime(date.atTime(10, 0));
+    demo.setEndTime(date.atTime(10, 30));
+    demo.setRemark("示例行程，仅在你确认复制后添加，可随时删除。");
+    return demo;
+  }
+
+  private Schedule copySample(Long userId, SharedScheduleVO demo) {
+    // 对同一用户的并发点击串行查重。示例不产生系统提醒。
+    userMapper.selectOne(Wrappers.<User>lambdaQuery().eq(User::getId, userId).last("FOR UPDATE"));
+    Schedule existing = scheduleMapper.selectOne(
+        Wrappers.<Schedule>lambdaQuery().eq(Schedule::getUserId, userId)
+            .eq(Schedule::getSource, 3).eq(Schedule::getTitle, demo.getTitle())
+            .eq(Schedule::getStartTime, demo.getStartTime()).last("LIMIT 1"));
+    if (existing != null) return existing;
+    Schedule copy = new Schedule();
+    copy.setUserId(userId);
+    copy.setTitle(demo.getTitle());
+    copy.setStartTime(demo.getStartTime());
+    copy.setEndTime(demo.getEndTime());
+    copy.setSource(3);
+    copy.setStatus(Constants.SCHEDULE_PENDING);
+    copy.setHardConstraint(0);
+    copy.setRemarkLocalOnly(1);
+    copy.setRemindOffsetMinutes(0);
+    copy.setReminded(1);
+    scheduleMapper.insert(copy);
+    return copy;
+  }
+
   private List<String> splitCodes(String code) {
     List<String> codes = new ArrayList<>();
     if (!StringUtils.hasText(code)) {

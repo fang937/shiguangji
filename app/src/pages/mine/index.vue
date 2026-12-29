@@ -251,7 +251,7 @@ import {
   saveQuietRule
 } from '@/services/quietHours';
 import { checkForUpdates, getCurrentAppVersion } from '@/services/updater';
-import { isRunning } from '@/services/capture';
+import { isRunning, stopCapture } from '@/services/capture';
 import { clearLocalData } from '@/services/localdb';
 import { today } from '@/utils/format';
 
@@ -260,7 +260,7 @@ const quietRule = ref(defaultQuietRule());
 const quietModalVisible = ref(false);
 const listening = ref(false);
 const unreadTotal = ref(0);
-const appVersion = ref('1.3.8');
+const appVersion = ref('1.3.9');
 const hasNewVersion = ref(false);
 const pwdModalVisible = ref(false);
 const logoutVisible = ref(false);
@@ -420,6 +420,7 @@ async function logout() {
 
 async function confirmLogout() {
   logoutVisible.value = false;
+  stopCapture();
   await userApi.logout().catch(() => {});
   closeNotify();
   resetPushState();

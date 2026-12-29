@@ -249,6 +249,7 @@ async function login() {
           );
     setToken(data.token);
     setUser(data.user);
+    uni.$emit('auth_ready');
     saveLoginPrefs({
       phone: phone.value,
       password: pwdToSave,

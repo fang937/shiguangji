@@ -8,7 +8,18 @@
         </view>
         <CubicSwitch :checked="running" @change="toggleRunning" />
       </view>
-      <view class="btn-17 mt" @click="simulate">
+      <view v-if="status === 'missing'" class="muted mt-s">
+        当前安装包未包含 Android 通知服务。请安装带有通知服务的完整 APK，热更新无法添加此服务。
+      </view>
+      <view v-else-if="status === 'permission'" class="muted mt-s">
+        系统通知服务尚未连接。请授予「拾光集日程通知」通知使用权，返回后再开启总开关。
+        <view class="btn-text mt" @click="openListenerSettings">打开通知使用权设置</view>
+      </view>
+      <view v-else-if="status === 'ready'" class="muted mt-s">
+        {{ running ? '通知服务已连接，仅处理下方已授权的应用。' : '系统服务可用，当前未抓取。' }}
+        <view class="btn-text mt" @click="openListenerSettings">管理系统授权</view>
+      </view>
+      <view v-if="status === 'demo'" class="btn-17 mt" @click="simulate">
         <view class="text-container">
           <text class="text">模拟一条通知（演示）</text>
         </view>
@@ -61,9 +72,9 @@
     <view class="card tip-card">
       <view class="title">使用说明</view>
       <view class="sub mt-s"
-        >· 首次使用请在系统设置中开启本应用的通知读取与无障碍权限；</view
+        >{{ status === 'demo' ? '网页端仅支持模拟通知，不会读取设备通知。' : '仅处理开启后收到的新通知。应用进程停止期间无法处理，重新打开后恢复。' }}</view
       >
-      <view class="sub">· 如系统开启后台清理限制，建议将本应用加入后台保活白名单；</view>
+      <view class="sub">通知正文将发往服务端进行 AI 日程解析。请只授权有日程需求的应用。</view>
       <view class="sub"
         >· 仅在您主动开启对应应用开关后才会读取通知标题与摘要，随时可撤回。</view
       >
@@ -73,6 +84,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import { listenerStatus, openListenerSettings } from '@/services/notification';
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app';
 import {
   clearLogs,
@@ -89,20 +101,43 @@ import {
 import CubicSwitch from '@/components/CubicSwitch.vue';
 
 const running = ref(false);
+const status = ref(listenerStatus());
 const apps = ref([]);
 const logs = ref([]);
 
 function load() {
+  status.value = listenerStatus();
   running.value = isRunning();
   apps.value = listApps();
   logs.value = getLogs();
 }
 
-function toggleRunning(value) {
+async function toggleRunning(value) {
+  load();
   if (value) {
-    startCapture();
-    running.value = true;
-    uni.showToast({ title: '已开启抓取', icon: 'none' });
+    if (status.value === 'missing') {
+      uni.showToast({ title: '需安装含通知服务的完整 APK', icon: 'none' });
+      return;
+    }
+    if (status.value === 'permission') {
+      const { confirm } = await uni.showModal({
+        title: '需要系统通知使用权',
+        content: '允许后仍需手动开启总开关，并逐一选择应用。已选择应用的通知正文将送至服务端解析为日程。',
+        confirmText: '去设置'
+      });
+      if (confirm) openListenerSettings();
+      return;
+    }
+    if (status.value !== 'demo') {
+      const { confirm } = await uni.showModal({
+        title: '开启通知抓取？',
+        content: '仅处理你选中的应用。通知标题和摘要会保留记录，正文将发送至服务端进行 AI 解析，可能自动创建待办。你可随时关闭并清空记录。',
+        confirmText: '同意开启'
+      });
+      if (!confirm) return;
+    }
+    running.value = startCapture();
+    uni.showToast({ title: running.value ? '已开启抓取' : '监听未启动，请检查系统授权', icon: 'none' });
   } else {
     stopCapture();
     running.value = false;
@@ -112,6 +147,7 @@ function toggleRunning(value) {
 
 function toggleApp(app, enabled) {
   setAppEnabled(app.pkg, enabled);
+  running.value = isRunning();
   apps.value = listApps();
   uni.showToast({
     title: enabled ? `已授权 ${app.name}` : `已撤回 ${app.name}`,

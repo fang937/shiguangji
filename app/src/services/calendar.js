@@ -116,7 +116,7 @@ export function openAppSettings() {
 function pickWritableCalendarId(contentResolver) {
   const calendarsUri = parseContentUri('content://com.android.calendar/calendars');
   const cursor = queryResolver(contentResolver, calendarsUri, null);
-  if (!cursor) return null;
+  if (!cursor) throw new Error('无法查询手机日历账户，请检查日历权限');
   plus.android.importClass(cursor);
   let calendarId = null;
   try {
@@ -126,13 +126,12 @@ function pickWritableCalendarId(contentResolver) {
       const visibleIdx = cursor.getColumnIndex('visible');
       if (idIdx < 0) continue;
       const id = cursor.getLong(idIdx);
-      const access = accessIdx >= 0 ? cursor.getInt(accessIdx) : 700;
+      const access = accessIdx >= 0 ? cursor.getInt(accessIdx) : 0;
       const visible = visibleIdx >= 0 ? cursor.getInt(visibleIdx) : 1;
-      if (visible === 1 && access >= 500) {
+      if (id > 0 && visible === 1 && access >= 500) {
         calendarId = id;
         break;
       }
-      if (calendarId === null) calendarId = id;
     }
   } finally {
     cursor.close();
@@ -143,15 +142,15 @@ function pickWritableCalendarId(contentResolver) {
 /**
  * 将应用行程写入系统日历
  * @param {Array} schedules 行程数组（title/startTime/endTime/location/remark）
- * @returns {Promise<{written:number, skipped:number}>}
+ * @returns {Promise<{written:number, skipped:number, failed:number}>}
  */
 export async function exportToSystemCalendar(schedules) {
   if (!androidReady()) {
     throw new Error('写入手机系统日历仅在 Android App 内可用，H5 可使用下方「导出 .ics」');
   }
   const permission = await requestCalendarPermissions();
-  if (!permission.write) {
-    throw new Error('缺少写入日历权限，请在系统设置中开启');
+  if (!permission.read || !permission.write) {
+    throw new Error('导出需要日历读写权限，请在系统设置中开启');
   }
   const contentResolver = resolver();
   const eventsUri = parseContentUri('content://com.android.calendar/events');
@@ -160,11 +159,12 @@ export async function exportToSystemCalendar(schedules) {
   const JInteger = importClass('java.lang.Integer');
   const calendarId = pickWritableCalendarId(contentResolver);
   if (calendarId === null) {
-    throw new Error('手机系统日历中没有可用的日历账户');
+    throw new Error('没有可写的可见日历，请先在手机日历中启用可编辑的日历账户');
   }
 
   let written = 0;
   let skipped = 0;
+  let failed = 0;
   for (const schedule of schedules || []) {
     if (!schedule.startTime || !schedule.endTime) {
       skipped += 1;
@@ -191,13 +191,14 @@ export async function exportToSystemCalendar(schedules) {
       values.put('dtend', JLong.valueOf(String(Math.floor(end))));
       values.put('eventTimezone', 'Asia/Shanghai');
       values.put('hasAlarm', JInteger.valueOf(1));
-      plus.android.invoke(contentResolver, 'insert', eventsUri, values);
-      written += 1;
+      const inserted = plus.android.invoke(contentResolver, 'insert', eventsUri, values);
+      if (inserted) written += 1;
+      else failed += 1;
     } catch (e) {
-      skipped += 1;
+      failed += 1;
     }
   }
-  return { written, skipped };
+  return { written, skipped, failed };
 }
 
 /**
@@ -230,7 +231,7 @@ function queryCalendarInstances(contentResolver, startMillis, endMillis) {
     `content://com.android.calendar/instances/when/${Math.floor(startMillis)}/${Math.floor(endMillis)}`
   );
   const cursor = queryResolver(contentResolver, uri, 'begin ASC');
-  if (!cursor) return [];
+  if (!cursor) throw new Error('无法查询重复日程');
   plus.android.importClass(cursor);
   const result = [];
   const seen = new Set();
@@ -273,7 +274,7 @@ function queryCalendarInstances(contentResolver, startMillis, endMillis) {
 function queryCalendarEventsFallback(contentResolver, startMillis, endMillis) {
   const eventsUri = parseContentUri('content://com.android.calendar/events');
   const cursor = queryResolver(contentResolver, eventsUri, 'dtstart ASC');
-  if (!cursor) return [];
+  if (!cursor) throw new Error('系统日历查询失败，请检查日历权限和账户');
   plus.android.importClass(cursor);
   const result = [];
   try {

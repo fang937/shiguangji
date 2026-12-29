@@ -1,125 +1,18 @@
-# Android 无障碍通知读取模块
+# 拾光集 Android 通知服务
 
-用于实现 PRD 2.1「通知抓取」：通过官方无障碍服务读取通知栏标题与正文，交给 APP 内
-`services/capture.js` 完成 AI 解析、置信度分流与待办入库。**不逆向破解任何第三方应用。**
+当前入口为 ScheduleListener，使用系统 NotificationListenerService。此版本未注册旧的无障碍服务，也不需要开启无障碍权限。
 
-## 目录结构
+## 打包
 
-```
-notification-listener/
-├── build.gradle                       # Android Library 构建脚本（AGP 8.x）
-└── src/main/
-    ├── AndroidManifest.xml            # 声明 AccessibilityService
-    ├── java/com/smartschedule/notification/
-    │   └── NotificationAccessibilityService.java
-    └── res/
-        ├── values/strings.xml
-        └── xml/notification_service_config.xml
-```
+在包含 Android SDK 的离线宿主中将本目录作为 Android Library 依赖，合并 src/main/AndroidManifest.xml 并保留 consumer-rules.pro。服务通过 Native.js 调用，所以不能混淆公开类名。单独编译 H5 或 WGT 不会把原生服务写入 APK。需要在发布包验证服务声明、类名及原版签名。
 
-## 关键设计
+## 使用与数据范围
 
-- `android:accessibilityEventTypes="typeNotificationStateChanged"`：只接收通知栏事件；
-- `android:canRetrieveWindowContent="false"`：**不读取页面内容**，降低隐私风险；
-- 服务内做 1 分钟窗口去重，避免同一通知多次回调；
-- 通过应用内广播 `com.smartschedule.NOTIFICATION` 抛出 `{packageName, title, content, time}`，
-  由 JS 桥接层订阅后进入抓取链路。
+1. 在「我的 → 抓取授权与记录」进入系统通知使用权设置，允许拾光集日程通知。
+2. 返回应用，确认用途说明并手动开启总开关，逐项选择允许的应用。原有演示开关不会沿用为真实授权。
+3. 原生服务只转交已选应用的新通知，不回放历史。应用进程停止时不会处理。应用会记录标题和摘要，向服务端发送通知文本做 AI 解析，并可能创建待办。请避免授权会收到敏感信息的应用。
+4. 随时可关闭总开关、撤回单项授权、清空记录或在系统中关闭通知使用权。网页版只提供模拟功能。
 
-## 构建与集成
+## 发版自测
 
-> 当前开发机没有 Android SDK，本模块源码未在本仓库内编译；以下步骤需在具备
-> Android Studio + HBuilderX 的机器上执行。
-
-### 1. 编译 AAR
-
-```bash
-# Android Studio 新建 Library Module，导入本目录源码
-./gradlew :notification-listener:assembleRelease
-# 产物：notification-listener/build/outputs/aar/notification-listener-release.aar
-```
-
-### 2. 做 JS 桥接（UniModule）
-
-DCloud 原生插件需要一层 `UniModule` 包装，才能被 `uni.requireNativePlugin` 调用：
-
-```java
-package com.smartschedule.notification;
-
-import io.dcloud.feature.uniapp.common.UniModule;
-import io.dcloud.feature.uniapp.annotation.UniJSMethod;
-import io.dcloud.feature.uniapp.bridge.UniJSCallback;
-
-public class NotificationModule extends UniModule {
-    private BroadcastReceiver receiver;
-
-    @UniJSMethod(uiThread = true)
-    public void startListening(UniJSCallback callback) {
-        receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context context, Intent intent) {
-                Map<String, Object> data = new HashMap<>();
-                data.put("pkg", intent.getStringExtra(NotificationAccessibilityService.EXTRA_PACKAGE));
-                data.put("title", intent.getStringExtra(NotificationAccessibilityService.EXTRA_TITLE));
-                data.put("content", intent.getStringExtra(NotificationAccessibilityService.EXTRA_CONTENT));
-                data.put("time", intent.getLongExtra(NotificationAccessibilityService.EXTRA_TIME, 0));
-                callback.invoke(data);
-            }
-        };
-        mUniSDKInstance.getContext().registerReceiver(receiver,
-                new IntentFilter(NotificationAccessibilityService.ACTION_NOTIFICATION),
-                Context.RECEIVER_NOT_EXPORTED);
-    }
-
-    @UniJSMethod(uiThread = true)
-    public void stopListening() {
-        if (receiver != null) {
-            mUniSDKInstance.getContext().unregisterReceiver(receiver);
-            receiver = null;
-        }
-    }
-}
-```
-
-桥接类需在插件 `package.json` 中注册（`nativePlugins` / `uni_modules` 二选一，按 HBuilderX 版本）：
-
-```json
-{
-  "name": "notification-listener",
-  "id": "notification-listener",
-  "version": "1.0.0",
-  "description": "Android 无障碍通知读取",
-  "android": {
-    "plugins": [
-      { "type": "module", "name": "NotificationModule", "class": "com.smartschedule.notification.NotificationModule" }
-    ],
-    "dependencies": ["notification-listener-release.aar"]
-  }
-}
-```
-
-### 3. 集成到 uni-app 工程
-
-1. 将 AAR 与插件描述放到 `app/nativeplugins/notification-listener/`；
-2. `app/src/manifest.json` → `app-plus.nativePlugins` 增加该插件（HBuilderX 可视化界面亦可）；
-3. **必须使用自定义基座/云打包**，标准基座不包含原生插件；
-4. 首次运行引导用户到「设置 → 无障碍 → 智能行程通知读取」开启服务；
-5. 应用内「抓取授权」页控制的是应用级白名单，关闭开关后 JS 侧直接丢弃通知。
-
-### 4. JS 契约（已实现，无需改动页面）
-
-```js
-const plugin = uni.requireNativePlugin('notification-listener');
-plugin.startListening((notice) => {
-  // notice = { pkg, title, content, time }
-});
-plugin.stopListening();
-```
-
-`app/src/services/notification.js` 会自动尝试加载该插件；未集成时自动退化为
-「模拟通知」模式，H5 演示不受影响。
-
-## 合规与上架注意
-
-- 应用商店需在隐私政策中明确说明「无障碍服务用于读取通知生成待办」，并提供关闭入口；
-- 首次开启前展示用途说明与风险提示（PRD 九-1）；
-- 不采集通知全文，仅上传应用名 + 标题 + 60 字摘要（见 `POST /api/notification/read`）；
-- 用户可一键撤回全部授权并清空历史记录（`DELETE /api/notification/records`）。
+在 Android 实机检查未授权、仅系统授权、仅允许一个应用、撤销授权、退出账号和切换账号。用非敏感课程通知核对记录，确认未授权来源不产生记录。使用旧基座时应明确提示安装完整 APK。

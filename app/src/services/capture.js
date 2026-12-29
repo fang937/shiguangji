@@ -8,11 +8,15 @@
  */
 import { aiApi } from '@/api/ai';
 import { notificationApi } from '@/api/notification';
+import { getToken, getUser } from '@/utils/auth';
 import { useNotification } from '@/services/notification';
 
 const APPS_KEY = 'ss_capture_apps';
 const LOGS_KEY = 'ss_capture_logs';
-const RUNNING_KEY = 'ss_capture_running';
+// Never reuse a legacy demo switch as consent for real notifications.
+const RUNNING_KEY = 'ss_capture_consent_v2';
+const owner = () => getToken() && String(getUser()?.id || '');
+const scoped = (key) => key + ':' + owner();
 const LOG_LIMIT = 100;
 
 /** 可授权的应用清单（内置学习通/雨课堂/智慧树/教务与主流办公沟通应用） */
@@ -26,10 +30,10 @@ export const CAPTURE_APPS = [
   { pkg: 'com.android.mms', name: '短信' }
 ];
 
-let started = false;
+
 
 function readMap() {
-  return uni.getStorageSync(APPS_KEY) || {};
+  return uni.getStorageSync(scoped(APPS_KEY)) || {};
 }
 
 /** 读取授权列表，附带开启状态（默认全部关闭） */
@@ -44,12 +48,14 @@ export function listApps() {
 export function setAppEnabled(pkg, enabled) {
   const map = readMap();
   map[pkg] = !!enabled;
-  uni.setStorageSync(APPS_KEY, map);
+  uni.setStorageSync(scoped(APPS_KEY), map);
+  resumeCapture();
 }
 
 /** 一键撤回全部抓取授权 */
 export function revokeAll() {
-  uni.setStorageSync(APPS_KEY, {});
+  uni.setStorageSync(scoped(APPS_KEY), {});
+  resumeCapture();
 }
 
 export function isAllowed(pkg) {
@@ -61,23 +67,23 @@ export function enabledCount() {
 }
 
 export function getLogs() {
-  return uni.getStorageSync(LOGS_KEY) || [];
+  return uni.getStorageSync(scoped(LOGS_KEY)) || [];
 }
 
 export function isRunning() {
-  return uni.getStorageSync(RUNNING_KEY) === true;
+  return !!owner() && uni.getStorageSync(scoped(RUNNING_KEY)) === true && useNotification().isRunning();
 }
 
 function pushLog(record) {
   const logs = getLogs();
   logs.unshift(record);
-  uni.setStorageSync(LOGS_KEY, logs.slice(0, LOG_LIMIT));
+  uni.setStorageSync(scoped(LOGS_KEY), logs.slice(0, LOG_LIMIT));
   uni.$emit('capture_log', record);
 }
 
 /** 一键清空：本地记录 + 云端留痕 */
 export async function clearLogs() {
-  uni.removeStorageSync(LOGS_KEY);
+  uni.removeStorageSync(scoped(LOGS_KEY));
   try {
     await notificationApi.clear();
   } catch (e) {
@@ -96,6 +102,7 @@ async function handleNotice(notice) {
   // 通知标题多为“课程通知/会议提醒”这类前缀，交给 AI 的文本以正文为主
   const text = notice.content || notice.title || '';
   const time = Date.now();
+  const account = owner();
 
   pushLog({
     pkg: notice.pkg,
@@ -110,14 +117,14 @@ async function handleNotice(notice) {
     packageName: notice.pkg,
     appName,
     title: notice.title,
-    snippet: notice.content
-  });
+    snippet: (notice.content || '').slice(0, 60)
+  }).catch(() => {});
 
   uni.$emit('notification', notice);
 
   try {
     const parsed = await aiApi.parse(text);
-    if (!parsed || !parsed.title) return;
+    if (!parsed?.title || owner() !== account || !isRunning() || !isAllowed(notice.pkg)) return;
     if (parsed.confidence === 1) {
       await aiApi.createTodo(text);
       uni.showToast({
@@ -134,7 +141,7 @@ async function handleNotice(notice) {
         confirmText: '加入待办',
         cancelText: '忽略',
         success: async (res) => {
-          if (res.confirm) {
+          if (res.confirm && owner() === account && isRunning() && isAllowed(notice.pkg)) {
             await aiApi.createTodo(text);
             uni.showToast({ title: '已加入待办', icon: 'success' });
             uni.$emit('todo_created');
@@ -147,18 +154,32 @@ async function handleNotice(notice) {
   }
 }
 
-/** 启动抓取链路（App 端为 UTS 无障碍插件，H5 为模拟通知） */
+function connect() {
+  const account = owner();
+  if (!account) return false;
+  const packages = listApps().filter((app) => app.enabled).map((app) => app.pkg);
+  return useNotification().start((notice) => {
+    if (owner() === account) handleNotice(notice);
+  }, packages);
+}
+
 export function startCapture() {
-  if (started) return;
-  started = true;
-  uni.setStorageSync(RUNNING_KEY, true);
-  useNotification().start(handleNotice);
+  const ok = connect();
+  if (owner()) uni.setStorageSync(scoped(RUNNING_KEY), ok);
+  return ok;
+}
+
+export function resumeCapture() {
+  if (!owner() || uni.getStorageSync(scoped(RUNNING_KEY)) !== true) {
+    useNotification().stop();
+    return false;
+  }
+  return connect();
 }
 
 export function stopCapture() {
-  started = false;
-  uni.setStorageSync(RUNNING_KEY, false);
   useNotification().stop();
+  if (owner()) uni.removeStorageSync(scoped(RUNNING_KEY));
 }
 
 /** 手动模拟一条通知（H5 联调 / 演示降级） */

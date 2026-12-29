@@ -2,7 +2,7 @@
  * 手机联系人读取与解析服务：
  * - Android / iOS App（APP-PLUS）：动态申请 READ_CONTACTS 权限，通过 plus.contacts 读取系统通讯录
  * - 移动端 H5：支持 W3C Contact Picker API（navigator.contacts.select）
- * - 桌面端 / 通用降级：支持导入手机导出的 .vcf (vCard) / .csv / 文本批量解析
+ * - 桌面端 / 通用降级：支持粘贴联系人文本批量解析
  * 隐私原则：仅在用户主动触发读取后，向后端提交姓名与清洗后的手机号用于即时好友匹配，服务端不存储通讯录原文。
  */
 
@@ -55,7 +55,7 @@ export function getContactCapability() {
   }
   return {
     mode: 'import',
-    label: '导入通讯录文件 (.vcf / .csv) 或手机号匹配'
+    label: '粘贴手机号匹配'
   };
   // #endif
   // #ifndef APP-PLUS || H5
@@ -106,7 +106,7 @@ export async function readPhoneContacts() {
   return {
     mode: 'fallback',
     contacts: [],
-    message: '当前浏览器不支持直接读取手机通讯录，请使用 Android App、导入 .vcf 文件或输入手机号匹配'
+    message: '当前浏览器不支持直接读取通讯录，请使用手机 App 或粘贴手机号匹配'
   };
   // #endif
 
